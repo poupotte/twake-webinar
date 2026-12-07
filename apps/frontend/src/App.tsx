@@ -7,8 +7,13 @@ import { createContext, useContext, useEffect, useMemo, type ReactElement, type 
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { I18n, useI18n as useTwakeI18n } from 'twake-i18n'
 
+import de from '@/locales/de.json'
 import en from '@/locales/en.json'
+import es from '@/locales/es.json'
 import fr from '@/locales/fr.json'
+import it from '@/locales/it.json'
+import ru from '@/locales/ru.json'
+import vi from '@/locales/vi.json'
 import { AdminPage } from '@/pages/Admin'
 import { JoinPage } from '@/pages/Join'
 import { NotFoundPage } from '@/pages/NotFound'
@@ -18,7 +23,7 @@ import { RoomsPage } from '@/pages/Rooms'
 import { api, signIn, signOut, type SessionUser } from '@/session'
 import { Shell } from '@/ui/Shell'
 
-const DICTIONARIES = { en, fr } as const
+const DICTIONARIES = { en, fr, de, es, it, ru, vi } as const
 type Lang = keyof typeof DICTIONARIES
 const isLang = (value: string): value is Lang => value in DICTIONARIES
 

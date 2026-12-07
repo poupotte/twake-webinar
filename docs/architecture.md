@@ -64,8 +64,10 @@ The same as Greenlight 3, which is what migration rests on:
 
 React 19, Rsbuild, React Router, TanStack Query, `@linagora/twake-mui`,
 `twake-bar` (platform bar and app grid), `twake-oidc` (PKCE with the public
-client), `twake-i18n` (English, French). The join and public recordings pages
-need no login: they try a silent sign-in and fall back to a guest form.
+client), `twake-i18n` (English, French, German, Spanish, Italian, Russian,
+Vietnamese; `src/locales/locales.spec.ts` checks they have the same keys,
+placeholders and plural forms). The join and public recordings pages need no
+login: they try a silent sign-in and fall back to a guest form.
 
 The screens follow the other Twake apps rather than Greenlight: the twake-mui
 `Layout` with a `Sidebar` (a bottom navigation on mobile), "New room" at the
