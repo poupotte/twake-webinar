@@ -27,3 +27,9 @@ Node 24 runs the TypeScript sources directly (type stripping).
 - Isolation tests: the same with
   `RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb`, the serving role.
 
+Each sign-in creates an OAuth client on the instance for the Twake bar, and
+cozy-stack allows 50 of them per instance and per hour. A run signs user1 in
+11 times, so about four runs in the same hour make the bar lose its token
+(`/auth/token_exchange` answers 404, the Applications button is missing).
+Without redis, cozy-stack keeps that counter in memory: wait for the hour to
+end, or restart `cozyt`.
