@@ -1,0 +1,38 @@
+{
+  "name": "@twake-bbb/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@linagora/twake-bar": "^1.0.0",
+    "@linagora/twake-css": "^1.0.0",
+    "@linagora/twake-feedback": "^1.1.1",
+    "@linagora/twake-icons": "^2.14.0",
+    "@linagora/twake-mui": "^14.4.0",
+    "@linagora/twake-oidc": "^1.0.0",
+    "@linagora/twake-sdk": "^1.2.0",
+    "@mui/material": "^9.4.0",
+    "@tanstack/react-query": "^5.104.1",
+    "@twake-bbb/api-contract": "*",
+    "openid-client": "^6.8.8",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router": "^8.4.0",
+    "twake-i18n": "^0.7.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@rsbuild/core": "^2.2.11",
+    "@rsbuild/plugin-react": "^2.1.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0"
+  }
+}
