@@ -12,4 +12,9 @@ test('user1 sees the rooms page under the Twake bar, with the app in its grid', 
   const tile = page.getByRole('link', { name: 'Webinar', exact: true })
   await expect(tile).toBeVisible()
   await expect(tile).toHaveAttribute('href', /^https:\/\/bbb\.example\.com/)
+  // A room opens in a panel next to the list
+  await page.goto('/')
+  await page.getByTestId('room-row').first().getByRole('link').click()
+  await expect(page.getByTestId('room-detail')).toBeVisible()
+  await page.screenshot({ path: 'results/room.png' })
 })

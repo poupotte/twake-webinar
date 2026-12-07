@@ -67,6 +67,14 @@ React 19, Rsbuild, React Router, TanStack Query, `@linagora/twake-mui`,
 client), `twake-i18n` (English, French). The join and public recordings pages
 need no login: they try a silent sign-in and fall back to a guest form.
 
+The screens follow the other Twake apps rather than Greenlight: the twake-mui
+`Layout` with a `Sidebar` (a bottom navigation on mobile), "New room" at the
+top of it (a floating button on mobile), the rooms as a list with the room
+open in a panel next to it, sharing in a dialog, and the administration
+sections under its sidebar entry. Pages use twake-mui components and
+twake-css classes only; what twake-mui lacks lives in `src/ds/`, listed in
+[twake-mui gaps](twake-mui-gaps.md).
+
 LemonLDAP 2.21 keeps the request of a refused silent sign-in (`prompt=none`)
 in its `lemonldappdata` cookie and answers it after the next login, with a
 state that is not the expected one. `src/session.ts` restarts the sign-in

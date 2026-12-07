@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { closeAll, guestPage, signedIn } from './helpers'
+import { closeAll, guestPage, roomRow, settingSwitch, signedIn } from './helpers'
 
 test.afterEach(closeAll)
 
@@ -10,19 +10,17 @@ const FRIENDLY_ID = 'glx-imp-ort-001'
 
 test('a room imported from Greenlight goes to its owner at sign-in, link unchanged', async ({ browser }) => {
   const { page } = await signedIn(browser, 'user3')
-  const card = page.getByTestId('room-card').filter({ hasText: 'Greenlight weekly' })
-  await expect(card).toBeVisible()
-  await card.getByRole('link', { name: 'Greenlight weekly' }).click()
+  const row = roomRow(page, 'Greenlight weekly')
+  await expect(row).toBeVisible()
+  await row.getByRole('link').click()
   await expect(page).toHaveURL(new RegExp(`/rooms/${FRIENDLY_ID}$`))
-  await page.getByRole('tab', { name: 'Settings' }).click()
   await expect(page.getByTestId('code-glViewerAccessCode')).toHaveText('abc123')
-  await expect(
-    page.getByRole('switch', { name: 'Mute users when they join' }).or(page.getByRole('checkbox', { name: 'Mute users when they join' }))
-  ).toBeChecked()
+  await expect(settingSwitch(page, 'Mute users when they join')).toBeChecked()
 
   // Shared in Greenlight: shared here once user2 signs in
   const colleague = await signedIn(browser, 'user2')
-  await expect(colleague.page.getByTestId('room-card').filter({ hasText: 'Greenlight weekly' })).toContainText('Shared with you')
+  await colleague.page.goto('/shared')
+  await expect(roomRow(colleague.page, 'Greenlight weekly')).toContainText('Shared by')
 
   // The old link still opens the room
   const guest = await guestPage(browser)

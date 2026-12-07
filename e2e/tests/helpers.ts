@@ -1,4 +1,5 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 export const AUTH = process.env.AUTH_URL ?? 'https://auth.example.com'
 
@@ -31,21 +32,82 @@ export async function signedIn(browser: Browser, user: string): Promise<{ contex
   const page = await context.newPage()
   await page.goto('/')
   await signInOnPortal(page, user)
-  await expect(page.getByRole('heading', { name: /rooms/i, level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My rooms', level: 1 })).toBeVisible()
   return { context, page }
 }
 
 export const uniqueName = (prefix: string) => `${prefix} ${Date.now().toString(36)}`
 
-/** Creates a room from the rooms page and lands on its page. */
+/** Creates a room from the rooms page; its panel opens next to the list. */
 export async function createRoom(page: Page, name: string): Promise<string> {
   await page.goto('/')
-  await page.getByRole('button', { name: 'New room' }).click()
+  await page.getByRole('button', { name: 'New room' }).first().click()
   await page.getByRole('dialog').getByLabel('Room name').fill(name)
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
   await page.waitForURL(/\/rooms\/[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}$/)
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  await expect(page.getByTestId('room-title')).toHaveText(name)
   return new URL(page.url()).pathname.split('/')[2]
+}
+
+/** The row of a room in the rooms list. */
+export const roomRow = (page: Page, name: string): Locator => page.getByTestId('room-row').filter({ hasText: name })
+
+/** A switch of the room settings (or of the administration), by its label. */
+export function settingSwitch(page: Page, label: string): Locator {
+  return page.getByRole('switch', { name: label }).or(page.getByRole('checkbox', { name: label }))
+}
+
+/** Picks an action in the "more actions" menu of an element. */
+export async function moreAction(scope: Locator | Page, action: string): Promise<void> {
+  await scope.getByRole('button', { name: /^More actions for/ }).first().click()
+  const page = 'page' in scope ? scope.page() : scope
+  await page.getByRole('menuitem', { name: action }).click()
+}
+
+// Known violations of the Twake libraries, listed in docs/twake-mui-gaps.md:
+// the twake-mui palette is under 4.5:1 for its primary blue and its secondary
+// text. They are reported on each run as annotations, not hidden.
+const UPSTREAM_CONTRAST = [
+  ['#ffffff', '#0a84ff'],
+  ['#0a84ff', '#ffffff'],
+  ['#0a84ff', '#e5e8eb'],
+  ['#0a84ff', '#e6e8eb'],
+  ['#006bd8', '#d2e9ff'],
+  ['#868687', '#ffffff'],
+  ['#838384', '#f6f6f6'],
+  ['#ffffff', '#00c853']
+]
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+
+/**
+ * No WCAG 2.1 A or AA violation on the page as it is now, but the known ones
+ * of the Twake libraries. The Twake bar (twake-bar) is checked apart: its
+ * violations are reported, they belong to that library.
+ */
+export async function expectNoA11yViolations(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('#twake-bar').analyze()
+  const upstream = new Set<string>()
+  const summary: string[] = []
+  for (const violation of results.violations) {
+    for (const node of violation.nodes) {
+      const data = node.any[0]?.data as { fgColor?: string; bgColor?: string } | undefined
+      const known =
+        violation.id === 'color-contrast' &&
+        UPSTREAM_CONTRAST.some(([fg, bg]) => data?.fgColor === fg && data?.bgColor === bg)
+      if (known) upstream.add(`twake-mui color-contrast ${data?.fgColor} on ${data?.bgColor}`)
+      else {
+        const colors = data?.fgColor ? ` ${data.fgColor} on ${data.bgColor}` : ''
+        summary.push(`${violation.id} (${violation.impact}): ${node.target.join(' ')}${colors}`)
+      }
+    }
+  }
+  const bar = await new AxeBuilder({ page }).withTags(WCAG).include('#twake-bar').analyze()
+  for (const violation of bar.violations) upstream.add(`twake-bar ${violation.id} (${violation.impact})`)
+  if (upstream.size > 0) {
+    test.info().annotations.push({ type: 'upstream a11y', description: [...upstream].join('; ') })
+    console.log(`upstream a11y on ${new URL(page.url()).pathname}: ${[...upstream].join('; ')}`)
+  }
+  expect(summary, 'accessibility violations').toEqual([])
 }
 
 export const BBB_SERVER = 'https://bbb-server.example.com'

@@ -1,0 +1,38 @@
+# twake-mui gaps
+
+What the frontend builds in `apps/frontend/src/ds/` because twake-mui 14.4
+does not offer it, and what twake-mui itself gets wrong. Everything here is
+meant to move to twake-ui or disappear.
+
+| Component | Used for | Meanwhile | Where | What twake-ui would need |
+|---|---|---|---|---|
+| `SplitView` | A list with the detail of one item next to it; only one of them below `lg` | Two styled panes | Rooms list and room panel | A list and detail layout inside `Content`, as Mail has |
+| `AppFrame`, `FabSlot`, `DesktopOnly`, `ViewRoot` | The Twake bar in the page flow above the `Layout`; the floating action button above the mobile bottom navigation; a focus target for the view | Styled wrappers | Every page | `Main` reserves room for a cozy-bar top bar, not for `@linagora/twake-bar`; a slot for the mobile Fab |
+| `RowMenu` | The "more actions" button of a row | IconButton, Dots, `ActionsMenuWrapper`, focus given back to the button | Room panel, recordings, admin rooms | A trigger for `ActionsMenu`, with its label, `aria-expanded` and focus return; the menu unmounts on close so focus falls to the body |
+| `ConfirmDialog` | Confirming a deletion | `Dialog` with two buttons | Room and recording deletion | cozy-ui had one |
+| `ListItemLink` | A list row that is a router link | Cast of the props | Rooms list, admin rooms | `ListItemButton`'s type drops MUI's polymorphic `component` prop although it passes it on |
+
+## Problems in twake-mui
+
+- `NavLink` is a `div` with `role="button"`: a navigation entry should be a
+  link. The app passes `role="link"` and `aria-current`, and navigates on
+  click; there is no `href`, so a middle click does not open a new tab.
+- `Main` renders `<main>` and `Content` adds `role="main"`: two main
+  landmarks. The app passes `role={undefined}` to `Content`.
+- `ActionsMenuWrapper` returns nothing when closed, so the focus is lost when
+  the menu closes; `RowMenu` gives it back to its button.
+- The palette is under the 4.5:1 contrast of WCAG 2.1 AA for normal text:
+  the primary blue `#0a84ff` is 3.64:1 on white (white text on it too, and
+  2.96:1 on the selected navigation background `#e5e8eb` or `#e6e8eb`), the
+  secondary text `#868687` is 3.63:1 on white, the `ListSubheader` draws
+  `#838384` on `#f6f6f6`, the success `Chip` white on `#00c853` (about 2:1),
+  and the primary Fab `#006bd8` on `#d2e9ff`, all under 4.5:1. Every primary button, selected
+  navigation entry, field label and secondary list text is concerned. The
+  app keeps the Twake theme; the e2e accessibility check lists these pairs as
+  known and reports them on each run (`upstream a11y` annotation).
+
+## Problems in twake-bar
+
+- The avatar of the user menu is an `img` without `alt` (axe `image-alt`,
+  critical). The e2e check runs axe on the bar apart and reports what it
+  finds there without failing.

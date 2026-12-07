@@ -1,0 +1,177 @@
+import { Gear, Home, Icon, Plus, Sharings, Videos } from '@linagora/twake-icons'
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Content,
+  ExtendableFab,
+  Layout,
+  Main,
+  Nav,
+  NavIcon,
+  NavItem,
+  NavLink,
+  NavText,
+  Sidebar,
+  useMediaQuery,
+  useTheme
+} from '@linagora/twake-mui'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement
+} from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router'
+
+import { Banner, Footer, PlatformBar, useMe, useT } from '@/App'
+import { AppFrame, DesktopOnly, FabSlot, ViewRoot } from '@/ds/AppFrame/AppFrame'
+import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
+
+const NewRoomContext = createContext<() => void>(() => undefined)
+/** Opens the dialog that creates a room. */
+export const useNewRoom = () => useContext(NewRoomContext)
+
+interface Entry {
+  to: string
+  key: string
+  icon: typeof Home
+  match: (path: string) => boolean
+  admin?: boolean
+}
+
+const ENTRIES: Entry[] = [
+  { to: '/', key: 'nav.rooms', icon: Home, match: path => path === '/' || path.startsWith('/rooms/') },
+  { to: '/shared', key: 'nav.shared', icon: Sharings, match: path => path.startsWith('/shared') },
+  { to: '/recordings', key: 'nav.recordings', icon: Videos, match: path => path.startsWith('/recordings') },
+  { to: '/admin/rooms', key: 'nav.admin', icon: Gear, match: path => path.startsWith('/admin'), admin: true }
+]
+
+export const ADMIN_SECTIONS = ['rooms', 'recordings', 'settings', 'configuration'] as const
+
+function NavEntry({
+  to,
+  selected,
+  icon,
+  label,
+  variant = 'primary'
+}: {
+  to: string
+  selected: boolean
+  icon?: Entry['icon']
+  label: string
+  variant?: 'primary' | 'secondary'
+}): ReactElement {
+  const navigate = useNavigate()
+  return (
+    <NavItem variant={variant} selected={selected}>
+      <NavLink
+        role="link"
+        selected={selected}
+        aria-current={selected ? 'page' : undefined}
+        data-href={to}
+        onClick={() => void navigate(to)}
+      >
+        {icon && <NavIcon icon={icon} />}
+        <NavText>{label}</NavText>
+      </NavLink>
+    </NavItem>
+  )
+}
+
+export function Shell(): ReactElement {
+  const t = useT()
+  const me = useMe()
+  const theme = useTheme()
+  const mobile = useMediaQuery(theme.breakpoints.down('lg'))
+  const { pathname } = useLocation()
+  const [creating, setCreating] = useState(false)
+  const content = useRef<HTMLDivElement>(null)
+  const firstPath = useRef(pathname)
+
+  // A new view takes the focus, so that a screen reader starts reading it.
+  useEffect(() => {
+    if (pathname !== firstPath.current) {
+      firstPath.current = ''
+      content.current?.focus()
+    }
+  }, [pathname])
+
+  const entries = ENTRIES.filter(entry => !entry.admin || me.data?.isAdmin)
+  const branding = me.data?.branding ?? null
+  const openNewRoom = () => setCreating(true)
+  return (
+    <NewRoomContext.Provider value={openNewRoom}>
+      <AppFrame
+        top={
+          <>
+            <PlatformBar />
+            <Banner branding={branding} />
+          </>
+        }
+      >
+        <Layout withTopBar={false}>
+          <Sidebar aria-label={t('nav.label')}>
+            <DesktopOnly className="u-ph-1 u-pt-1">
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                startIcon={<Icon icon={Plus} />}
+                onClick={openNewRoom}
+              >
+                {t('rooms.new')}
+              </Button>
+            </DesktopOnly>
+            <Nav>
+              {entries.map(entry => (
+                <NavEntry
+                  key={entry.to}
+                  to={entry.to}
+                  selected={entry.match(pathname)}
+                  icon={entry.icon}
+                  label={t(entry.key)}
+                />
+              ))}
+              {!mobile &&
+                pathname.startsWith('/admin') &&
+                ADMIN_SECTIONS.map(section => (
+                  <NavEntry
+                    key={section}
+                    variant="secondary"
+                    to={`/admin/${section}`}
+                    selected={pathname.startsWith(`/admin/${section}`)}
+                    label={t(`admin.tabs.${section}`)}
+                  />
+                ))}
+            </Nav>
+          </Sidebar>
+          <Main>
+            <Content role={undefined}>
+              <ViewRoot ref={content} tabIndex={-1}>
+              {me.isPending ? (
+                <CircularProgress className="u-m-auto" aria-label={t('app.loading')} />
+              ) : me.isError ? (
+                <Alert severity="error" className="u-m-2">
+                  {t('app.error')}
+                </Alert>
+              ) : (
+                <Outlet />
+              )}
+              </ViewRoot>
+            </Content>
+            <Footer branding={branding} />
+          </Main>
+        </Layout>
+      </AppFrame>
+      {!pathname.startsWith('/admin') && (
+        <FabSlot>
+          <ExtendableFab color="primary" label={t('rooms.new')} icon={Plus} onClick={openNewRoom} />
+        </FabSlot>
+      )}
+      <NewRoomDialog open={creating} onClose={() => setCreating(false)} />
+    </NewRoomContext.Provider>
+  )
+}

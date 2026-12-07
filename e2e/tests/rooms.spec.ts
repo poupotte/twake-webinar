@@ -2,18 +2,25 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { closeAll, createRoom, expectInMeeting, guestPage, joinAudio, signedIn, uniqueName } from './helpers'
+import {
+  closeAll,
+  createRoom,
+  expectInMeeting,
+  guestPage,
+  joinAudio,
+  moreAction,
+  roomRow,
+  settingSwitch,
+  signedIn,
+  uniqueName
+} from './helpers'
 
 test.afterEach(closeAll)
 
 const DOMAIN = 'example.com'
 
-async function openTab(page: Page, name: string) {
-  await page.getByRole('tab', { name }).click()
-}
-
 async function toggle(page: Page, label: string, on: boolean) {
-  const control = page.getByRole('switch', { name: label }).or(page.getByRole('checkbox', { name: label }))
+  const control = settingSwitch(page, label)
   if ((await control.isChecked()) !== on) await control.click()
   await expect(control).toBeChecked({ checked: on })
 }
@@ -22,31 +29,39 @@ test('a room shared before the first sign-in reaches the colleague', async ({ br
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Shared')
   const friendlyId = await createRoom(page, name)
-  await openTab(page, 'Access')
-  const search = page.getByRole('combobox', { name: 'Search people in your organization' })
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const search = dialog.getByRole('combobox', { name: 'Search people in your organization' })
   await search.fill(`user2@${DOMAIN}`)
   await search.press('Enter')
-  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Share', exact: true }).click()
   // user2 may never have signed in here: an invite until then
-  await expect(page.getByRole('main')).toContainText(`user2@${DOMAIN}`)
+  await expect(dialog.getByTestId('members')).toContainText(`user2@${DOMAIN}`)
+  await dialog.getByRole('button', { name: 'Close' }).click()
 
   const colleague = await signedIn(browser, 'user2')
-  const card = colleague.page.getByTestId('room-card').filter({ hasText: name })
-  await expect(card).toContainText('Shared with you')
-  await expect(card).toContainText('Shared by User One')
-  await card.getByRole('link', { name }).click()
-  // A shared user may start, not manage access
+  await colleague.page.getByRole('link', { name: 'Shared with me' }).click()
+  await expect(colleague.page.getByRole('heading', { name: 'Shared with me', level: 1 })).toBeVisible()
+  const row = roomRow(colleague.page, name)
+  await expect(row).toContainText('Shared by User One')
+  await row.getByRole('link').click()
+  await expect(colleague.page).toHaveURL(new RegExp(`/shared/${friendlyId}$`))
+  // A shared user may start, not manage access or settings
   await expect(colleague.page.getByTestId('start-meeting')).toBeVisible()
-  await expect(colleague.page.getByRole('tab', { name: 'Access' })).toHaveCount(0)
+  await expect(colleague.page.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0)
+  await expect(colleague.page.getByRole('heading', { name: 'Settings' })).toHaveCount(0)
 
   await page.reload()
-  await openTab(page, 'Access')
-  await expect(page.getByTestId('members')).toContainText(`user2@${DOMAIN}`)
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await expect(page.getByRole('dialog').getByTestId('members')).toContainText(`user2@${DOMAIN}`)
 
   // Outside the share, a member of the same organization sees nothing
   const other = await signedIn(browser, 'user3')
-  await expect(other.page.getByTestId('room-card').filter({ hasText: name })).toHaveCount(0)
+  await expect(roomRow(other.page, name)).toHaveCount(0)
+  await other.page.goto('/shared')
+  await expect(roomRow(other.page, name)).toHaveCount(0)
   await other.page.goto(`/rooms/${friendlyId}`)
+  await expect(other.page.getByText('This page does not exist.')).toBeVisible()
   await expect(other.page.getByTestId('start-meeting')).toHaveCount(0)
 })
 
@@ -54,8 +69,8 @@ test('access codes and sign-in requirement guard the join page', async ({ browse
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Guarded')
   const friendlyId = await createRoom(page, name)
-  await openTab(page, 'Settings')
-  await page.getByText('Generate access code for viewers').locator('..').getByRole('button', { name: 'New code' }).click()
+  const viewerCode = page.getByTestId('room-settings').getByRole('listitem').filter({ hasText: 'Generate access code for viewers' })
+  await viewerCode.getByRole('button', { name: 'New code' }).click()
   const code = (await page.getByTestId('code-glViewerAccessCode').textContent())?.trim() ?? ''
   expect(code).toMatch(/^[a-z0-9]{6}$/)
   await toggle(page, 'Allow any user to start this meeting', true)
@@ -94,13 +109,10 @@ test('settings, presentation and rename reach BBB', async ({ browser }) => {
   const name = uniqueName('Lecture')
   await createRoom(page, name)
 
-  await openTab(page, 'Settings')
   await toggle(page, 'Mute users when they join', true)
   await page.reload()
-  await openTab(page, 'Settings')
-  await expect(page.getByRole('switch', { name: 'Mute users when they join' }).or(page.getByRole('checkbox', { name: 'Mute users when they join' }))).toBeChecked()
+  await expect(settingSwitch(page, 'Mute users when they join')).toBeChecked()
 
-  await openTab(page, 'Presentation')
   await page.getByTestId('presentation-input').setInputFiles({
     name: 'slides.pdf',
     mimeType: 'application/pdf',
@@ -109,11 +121,12 @@ test('settings, presentation and rename reach BBB', async ({ browser }) => {
   await expect(page.getByTestId('presentation-name')).toHaveText('slides.pdf')
 
   const renamed = `${name} renamed`
-  await page.getByRole('button', { name: 'Rename' }).first().click()
-  const field = page.getByRole('textbox').first()
+  await moreAction(page.getByTestId('room-detail'), 'Rename')
+  const field = page.getByRole('dialog').getByLabel('Room name')
   await field.fill(renamed)
   await field.press('Enter')
-  await expect(page.getByRole('heading', { name: renamed, level: 1 })).toBeVisible()
+  await expect(page.getByTestId('room-title')).toHaveText(renamed)
+  await expect(roomRow(page, renamed)).toBeVisible()
 
   await page.getByTestId('start-meeting').click()
   await expectInMeeting(page)
@@ -125,4 +138,16 @@ test('settings, presentation and rename reach BBB', async ({ browser }) => {
   await expect(page.getByText('Welcome To BigBlueButton')).toHaveCount(0)
   await page.waitForTimeout(5_000)
   await page.screenshot({ path: 'results/presentation.png' })
+})
+
+test('a room is deleted from its panel, after a confirmation', async ({ browser }) => {
+  const { page } = await signedIn(browser, 'user1')
+  const name = uniqueName('Doomed')
+  await createRoom(page, name)
+  await moreAction(page.getByTestId('room-detail'), 'Delete room')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText(name)
+  await dialog.getByRole('button', { name: 'Delete' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(roomRow(page, name)).toHaveCount(0)
 })

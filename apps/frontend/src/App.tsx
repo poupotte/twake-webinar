@@ -1,52 +1,26 @@
-import { SdkProvider, TwakeBar, TWAKE_BAR_HEIGHT } from '@linagora/twake-bar'
-import {
-  AlertProvider,
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Tab,
-  Tabs,
-  TwakeMuiThemeProvider,
-  Typography
-} from '@linagora/twake-mui'
+import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
+import { AlertProvider, Alert, Box, Button, Link, TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import { createSdk } from '@linagora/twake-sdk'
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery
-} from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import type { Branding, Me } from '@twake-bbb/api-contract'
-import {
-  createContext,
-  useContext,
-  useMemo,
-  type ReactElement,
-  type ReactNode
-} from 'react'
-import {
-  BrowserRouter,
-  Link as RouterLink,
-  Navigate,
-  Outlet,
-  Route,
-  Routes,
-  useLocation
-} from 'react-router'
+import { createContext, useContext, useEffect, useMemo, type ReactElement, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { I18n, useI18n as useTwakeI18n } from 'twake-i18n'
 
 import en from '@/locales/en.json'
 import fr from '@/locales/fr.json'
 import { AdminPage } from '@/pages/Admin'
 import { JoinPage } from '@/pages/Join'
+import { NotFoundPage } from '@/pages/NotFound'
 import { PublicRecordingsPage } from '@/pages/PublicRecordings'
 import { RecordingsPage } from '@/pages/Recordings'
-import { RoomPage } from '@/pages/Room'
 import { RoomsPage } from '@/pages/Rooms'
 import { api, signIn, signOut, type SessionUser } from '@/session'
+import { Shell } from '@/ui/Shell'
 
 const DICTIONARIES = { en, fr } as const
 type Lang = keyof typeof DICTIONARIES
+const isLang = (value: string): value is Lang => value in DICTIONARIES
 
 export function useT(): (key: string, options?: Record<string, unknown>) => string {
   return useTwakeI18n().t as (key: string, options?: Record<string, unknown>) => string
@@ -54,6 +28,15 @@ export function useT(): (key: string, options?: Record<string, unknown>) => stri
 
 export function useLang(): string {
   return useTwakeI18n().lang as string
+}
+
+/** Sets the title of the tab for the view: `<view> - Twake Webinar`. */
+export function useDocumentTitle(view: string | null): void {
+  const t = useT()
+  useEffect(() => {
+    const app = `Twake ${t('app.name')}`
+    document.title = view ? `${view} - ${app}` : app
+  }, [view, t])
 }
 
 const SessionContext = createContext<SessionUser | null>(null)
@@ -72,7 +55,7 @@ export function useMe() {
 function pickLang(preferred: string | null | undefined): Lang {
   for (const candidate of [preferred, ...navigator.languages]) {
     const base = candidate?.slice(0, 2).toLowerCase()
-    if (base === 'fr' || base === 'en') return base
+    if (base && isLang(base)) return base
   }
   return 'en'
 }
@@ -98,12 +81,15 @@ function Localized(): ReactElement {
   const me = useMe()
   const lang = pickLang(me.data?.language)
   const branding = me.data?.branding ?? null
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   return (
     <Themed branding={branding} dark={me.data?.theme === 'dark'}>
       <I18n
         lang={lang}
         defaultLang="en"
-        dictRequire={(code: string) => DICTIONARIES[(code as Lang) in DICTIONARIES ? (code as Lang) : 'en']}
+        dictRequire={(code: string) => DICTIONARIES[isLang(code) ? code : 'en']}
         polyglot={null}
         context={null}
       >
@@ -140,31 +126,18 @@ function AppRoutes(): ReactElement {
   return (
     <Routes>
       <Route path="/rooms/:friendlyId/join" element={<JoinPage />} />
-      <Route
-        path="/rooms/:friendlyId/public_recordings"
-        element={<PublicRecordingsPage />}
-      />
+      <Route path="/rooms/:friendlyId/public_recordings" element={<PublicRecordingsPage />} />
       <Route element={<Shell />}>
-        <Route path="/" element={<RoomsPage />} />
-        <Route path="/rooms/:friendlyId" element={<RoomPage />} />
+        <Route path="/" element={<RoomsPage scope="mine" />} />
+        <Route path="/shared" element={<RoomsPage scope="shared" />} />
+        <Route path="/rooms/:friendlyId" element={<RoomsPage scope="mine" />} />
+        <Route path="/shared/:friendlyId" element={<RoomsPage scope="shared" />} />
         <Route path="/recordings" element={<RecordingsPage />} />
         <Route path="/admin/*" element={<AdminPage />} />
         <Route path="/auth/callback" element={<Navigate to="/" replace />} />
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
-  )
-}
-
-function NotFound(): ReactElement {
-  const t = useT()
-  return (
-    <Box sx={{ p: 4 }}>
-      <Typography variant="h5">{t('app.notFound')}</Typography>
-      <Button component={RouterLink} to="/" sx={{ mt: 2 }}>
-        {t('app.back')}
-      </Button>
-    </Box>
   )
 }
 
@@ -196,71 +169,36 @@ export function PlatformBar(): ReactElement {
     />
   )
   return (
-    <Box sx={{ height: TWAKE_BAR_HEIGHT, flexShrink: 0 }} component="header">
+    // TwakeBar draws its own <header>: a wrapper only
+    <div id="twake-bar" className="u-flex-shrink-0">
       {sdk ? <SdkProvider client={sdk}>{bar}</SdkProvider> : bar}
-    </Box>
+    </div>
   )
 }
-
-const NAV = [
-  { to: '/', key: 'nav.rooms', match: (path: string) => path === '/' || /^\/rooms\//.test(path) },
-  { to: '/recordings', key: 'nav.recordings', match: (path: string) => path.startsWith('/recordings') },
-  { to: '/admin', key: 'nav.admin', match: (path: string) => path.startsWith('/admin'), admin: true }
-]
 
 export function Banner({ branding }: { branding: Branding | null }): ReactElement | null {
   if (!branding?.maintenanceBanner) return null
   return (
-    <Alert severity="warning" square sx={{ borderRadius: 0 }} data-testid="maintenance-banner">
+    <Alert severity="warning" square className="u-flex-shrink-0" data-testid="maintenance-banner">
       {branding.maintenanceBanner}
     </Alert>
   )
 }
 
-function Shell(): ReactElement {
-  const t = useT()
-  const me = useMe()
-  const { pathname } = useLocation()
-  const items = NAV.filter(item => !item.admin || me.data?.isAdmin)
-  const current = items.findIndex(item => item.match(pathname))
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <PlatformBar />
-      <Banner branding={me.data?.branding ?? null} />
-      <Box component="nav" sx={{ borderBottom: 1, borderColor: 'divider', px: 3 }}>
-        <Tabs value={current === -1 ? false : current} aria-label={t('app.name')}>
-          {items.map(item => (
-            <Tab key={item.to} label={t(item.key)} component={RouterLink} to={item.to} />
-          ))}
-        </Tabs>
-      </Box>
-      <Box component="main" sx={{ flex: 1, overflow: 'auto', p: { xs: 2, md: 4 } }}>
-        {me.isPending ? (
-          <CircularProgress aria-label={t('app.loading')} />
-        ) : me.isError ? (
-          <Alert severity="error">{t('app.error')}</Alert>
-        ) : (
-          <Outlet />
-        )}
-      </Box>
-      <Footer branding={me.data?.branding ?? null} />
-    </Box>
-  )
-}
-
 export function Footer({ branding }: { branding: Branding | null }): ReactElement | null {
+  const t = useT()
   const links = [
-    ['Help', branding?.helpUrl],
-    ['Terms', branding?.termsUrl],
-    ['Privacy', branding?.privacyUrl]
+    ['footer.help', branding?.helpUrl],
+    ['footer.terms', branding?.termsUrl],
+    ['footer.privacy', branding?.privacyUrl]
   ].filter((link): link is [string, string] => Boolean(link[1]))
   if (links.length === 0) return null
   return (
-    <Box component="footer" sx={{ display: 'flex', gap: 2, justifyContent: 'center', p: 1 }}>
-      {links.map(([label, href]) => (
-        <Typography key={label} component="a" href={href} target="_blank" rel="noreferrer" variant="caption">
-          {label}
-        </Typography>
+    <Box component="footer" className="u-flex u-flex-justify-center u-p-half u-flex-shrink-0">
+      {links.map(([key, href]) => (
+        <Link key={key} href={href} target="_blank" rel="noreferrer" variant="caption" className="u-mh-1">
+          {t(key)}
+        </Link>
       ))}
     </Box>
   )

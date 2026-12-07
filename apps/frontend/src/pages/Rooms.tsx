@@ -1,209 +1,179 @@
+import { Copy, Home, Icon, Online, Plus, Sharings } from '@linagora/twake-icons'
 import {
   Alert,
-  Box,
   Button,
-  Card,
-  CardActions,
-  CardContent,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
+  CircularProgress,
+  Empty,
+  IconButton,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  ListSkeleton,
+  ListSubheader,
   TextField,
-  Typography,
-  useAlert
+  Tooltip,
+  Typography
 } from '@linagora/twake-mui'
-import { Copy, Plus } from '@linagora/twake-icons'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { JoinOutcome, Room } from '@twake-bbb/api-contract'
-import { useState, type FormEvent, type ReactElement } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import type { Room } from '@twake-bbb/api-contract'
+import { useState, type ReactElement } from 'react'
+import { Link as RouterLink, Navigate, useParams } from 'react-router'
 
-import { useLang, useMe, useT } from '@/App'
+import { useDocumentTitle, useLang, useT } from '@/App'
+import { ListItemLink } from '@/ds/ListItemLink/ListItemLink'
+import { SplitView } from '@/ds/SplitView/SplitView'
 import { api, ApiError } from '@/session'
+import { formatDate, useCopyLink, useRoom, useStartMeeting } from '@/ui/rooms/hooks'
+import { RoomDetail } from '@/ui/rooms/RoomDetail'
+import { useNewRoom } from '@/ui/Shell'
 
-export const joinLink = (friendlyId: string) =>
-  `${window.location.origin}/rooms/${friendlyId}/join`
+type Scope = 'mine' | 'shared'
+const BASE: Record<Scope, string> = { mine: '/rooms', shared: '/shared' }
+const HOME: Record<Scope, string> = { mine: '/', shared: '/shared' }
 
-export function formatDate(value: string, lang: string): string {
-  return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value)
-  )
-}
-
-export function useStartMeeting() {
-  return useMutation({
-    mutationFn: (friendlyId: string) =>
-      api<JoinOutcome>(`/api/rooms/${friendlyId}/start`, { method: 'POST' }),
-    onSuccess: outcome => {
-      // The meeting opens on the BBB screen, in the same tab.
-      if (outcome.status === 'joined') window.location.assign(outcome.url)
-    }
-  })
-}
-
-export function CopyLinkButton({ friendlyId }: { friendlyId: string }): ReactElement {
-  const t = useT()
-  const { showAlert } = useAlert()
-  return (
-    <Button
-      variant="text"
-      startIcon={<Copy width={16} height={16} />}
-      onClick={() => {
-        void navigator.clipboard?.writeText(joinLink(friendlyId))
-        showAlert({ message: t('rooms.copied'), severity: 'success' })
-      }}
-    >
-      {t('rooms.copy')}
-    </Button>
-  )
-}
-
-function RoomCard({ room }: { room: Room }): ReactElement {
+function RoomRow({ room, scope, selected }: { room: Room; scope: Scope; selected: boolean }): ReactElement {
   const t = useT()
   const lang = useLang()
   const start = useStartMeeting()
+  const copyLink = useCopyLink()
+  const details = [
+    room.online && room.participants !== null
+      ? t('room.participants', { smart_count: room.participants })
+      : room.lastSession
+        ? t('rooms.lastSession', { date: formatDate(room.lastSession, lang) })
+        : t('rooms.noSession'),
+    room.access === 'shared' ? t('rooms.sharedBy', { name: room.owner.name ?? room.owner.email }) : null
+  ].filter(Boolean)
   return (
-    <Card variant="outlined" data-testid="room-card" sx={{ display: 'flex', flexDirection: 'column' }}>
-      <CardContent sx={{ flex: 1 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1, flexWrap: 'wrap' }}>
-          <Typography
-            variant="h6"
-            component={RouterLink}
-            to={`/rooms/${room.friendlyId}`}
-            sx={{ color: 'text.primary', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
-          >
-            {room.name}
-          </Typography>
-          {room.online && <Chip size="small" color="success" label={t('rooms.online')} />}
-          {room.access === 'shared' && <Chip size="small" label={t('rooms.shared')} />}
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          {room.lastSession
-            ? t('rooms.lastSession', { date: formatDate(room.lastSession, lang) })
-            : t('rooms.noSession')}
-        </Typography>
-        {room.access === 'shared' && (
-          <Typography variant="body2" color="text.secondary">
-            {t('rooms.sharedBy', { name: room.owner.name ?? room.owner.email })}
-          </Typography>
-        )}
-      </CardContent>
-      <CardActions sx={{ justifyContent: 'space-between' }}>
-        <CopyLinkButton friendlyId={room.friendlyId} />
+    <ListItem disablePadding divider data-testid="room-row">
+      <ListItemLink component={RouterLink} to={`${BASE[scope]}/${room.friendlyId}`} selected={selected}>
+        <ListItemIcon>
+          <Icon icon={room.online ? Online : room.access === 'shared' ? Sharings : Home} />
+        </ListItemIcon>
+        {/* A room in progress sits under the "In progress" heading */}
+        <ListItemText primary={room.name} secondary={details.join(' · ')} slotProps={{ primary: { noWrap: true } }} />
+      </ListItemLink>
+      <div className="u-flex u-flex-items-center u-flex-shrink-0 u-ph-half">
         <Button
-          variant="contained"
+          variant={room.online ? 'contained' : 'outlined'}
+          size="small"
           disabled={start.isPending}
           onClick={() => start.mutate(room.friendlyId)}
+          aria-label={`${room.online ? t('rooms.join') : t('rooms.start')} ${room.name}`}
         >
           {room.online ? t('rooms.join') : t('rooms.start')}
         </Button>
-      </CardActions>
-    </Card>
+        <Tooltip title={t('rooms.copy')}>
+          <IconButton aria-label={`${t('rooms.copy')} ${room.name}`} onClick={() => copyLink(room.friendlyId)}>
+            <Icon icon={Copy} />
+          </IconButton>
+        </Tooltip>
+      </div>
+    </ListItem>
   )
 }
 
-function NewRoomDialog({ open, onClose }: { open: boolean; onClose: () => void }): ReactElement {
+function RoomList({ scope, selected }: { scope: Scope; selected: string | undefined }): ReactElement {
   const t = useT()
-  const me = useMe()
-  const navigate = useNavigate()
-  const client = useQueryClient()
-  const [name, setName] = useState('')
-  const create = useMutation({
-    mutationFn: () => api<Room>('/api/rooms', { method: 'POST', json: { name } }),
-    onSuccess: room => {
-      void client.invalidateQueries({ queryKey: ['rooms'] })
-      setName('')
-      onClose()
-      void navigate(`/rooms/${room.friendlyId}`)
-    }
-  })
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (name.trim()) create.mutate()
-  }
-  const limitReached = create.error instanceof ApiError && create.error.code === 'room_limit'
-  return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <form onSubmit={submit}>
-        <DialogTitle>{t('rooms.new')}</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            label={t('rooms.name')}
-            value={name}
-            onChange={event => setName(event.target.value)}
-            slotProps={{ htmlInput: { maxLength: 255 } }}
-            sx={{ mt: 1 }}
-          />
-          {limitReached && (
-            <Alert severity="warning" sx={{ mt: 2 }}>
-              {t('rooms.limit', { count: me.data?.limits.roomLimit ?? 0 })}
-            </Alert>
-          )}
-          {create.isError && !limitReached && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {t('app.error')}
-            </Alert>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={onClose}>{t('rooms.cancel')}</Button>
-          <Button type="submit" variant="contained" disabled={!name.trim() || create.isPending}>
-            {t('rooms.create')}
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
-  )
-}
-
-export function RoomsPage(): ReactElement {
-  const t = useT()
-  const [creating, setCreating] = useState(false)
+  const newRoom = useNewRoom()
   const [search, setSearch] = useState('')
+  const title = scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle')
   const rooms = useQuery({
     queryKey: ['rooms'],
     queryFn: () => api<{ rooms: Room[] }>('/api/rooms'),
     refetchInterval: 15_000
   })
-  const list = (rooms.data?.rooms ?? []).filter(room =>
-    room.name.toLowerCase().includes(search.trim().toLowerCase())
-  )
+  const inScope = (rooms.data?.rooms ?? []).filter(room => (room.access === 'shared') === (scope === 'shared'))
+  const query = search.trim().toLowerCase()
+  const shown = inScope.filter(room => room.name.toLowerCase().includes(query))
+  const online = shown.filter(room => room.online)
+  const others = shown.filter(room => !room.online)
+  const renderRows = (list: Room[]) =>
+    list.map(room => <RoomRow key={room.id} room={room} scope={scope} selected={room.friendlyId === selected} />)
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 3, flexWrap: 'wrap' }}>
-        <Typography variant="h4" component="h1" sx={{ flex: 1 }}>
-          {t('rooms.title')}
+    <>
+      <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
+        <Typography variant="h3" component="h1" className="u-flex-grow-1 u-mr-1">
+          {title}
         </Typography>
-        <TextField
-          size="small"
-          label={t('rooms.search')}
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-        />
-        <Button variant="contained" startIcon={<Plus width={16} height={16} />} onClick={() => setCreating(true)}>
-          {t('rooms.new')}
-        </Button>
-      </Box>
-      {rooms.isError && <Alert severity="error">{t('app.error')}</Alert>}
-      {rooms.data && rooms.data.rooms.length === 0 && (
-        <Typography color="text.secondary">{t('rooms.empty')}</Typography>
+        {inScope.length > 0 && (
+          <TextField
+            size="small"
+            type="search"
+            label={t('rooms.search')}
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+        )}
+      </div>
+      {rooms.isPending && <ListSkeleton count={4} />}
+      {rooms.isError && (
+        <Alert severity="error" role="alert">
+          {t('app.error')}
+        </Alert>
       )}
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 2,
-          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))'
-        }}
-      >
-        {list.map(room => (
-          <RoomCard key={room.id} room={room} />
-        ))}
-      </Box>
-      <NewRoomDialog open={creating} onClose={() => setCreating(false)} />
-    </Box>
+      {rooms.data && inScope.length === 0 && (
+        <Empty
+          icon={scope === 'mine' ? Home : Sharings}
+          title={scope === 'mine' ? t('rooms.emptyTitle') : t('rooms.sharedEmptyTitle')}
+          text={scope === 'mine' ? t('rooms.empty') : t('rooms.sharedEmpty')}
+        >
+          {scope === 'mine' && (
+            <Button variant="contained" startIcon={<Icon icon={Plus} />} onClick={newRoom}>
+              {t('rooms.new')}
+            </Button>
+          )}
+        </Empty>
+      )}
+      {rooms.data && inScope.length > 0 && shown.length === 0 && (
+        <Typography color="text.secondary">{t('rooms.noMatch')}</Typography>
+      )}
+      {online.length > 0 && (
+        <List disablePadding subheader={<ListSubheader disableSticky>{t('rooms.inProgress')}</ListSubheader>}>
+          {renderRows(online)}
+        </List>
+      )}
+      {others.length > 0 && (
+        <List
+          disablePadding
+          subheader={online.length > 0 ? <ListSubheader disableSticky>{t('rooms.others')}</ListSubheader> : undefined}
+        >
+          {renderRows(others)}
+        </List>
+      )}
+    </>
+  )
+}
+
+function Detail({ friendlyId, scope }: { friendlyId: string; scope: Scope }): ReactElement {
+  const t = useT()
+  const room = useRoom(friendlyId)
+  if (room.isPending) return <CircularProgress aria-label={t('app.loading')} />
+  if (room.isError) {
+    return (
+      <Alert severity="error" role="alert">
+        {room.error instanceof ApiError && room.error.status === 404 ? t('app.notFound') : t('app.error')}
+      </Alert>
+    )
+  }
+  return <RoomDetail room={room.data} closeTo={HOME[scope]} />
+}
+
+export function RoomsPage({ scope }: { scope: Scope }): ReactElement {
+  const t = useT()
+  const { friendlyId } = useParams()
+  const room = useRoom(friendlyId)
+  useDocumentTitle(room.data?.name ?? (scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle')))
+  // A room shared with the user opens under "Shared with me"
+  if (friendlyId && scope === 'mine' && room.data?.access === 'shared') {
+    return <Navigate to={`/shared/${friendlyId}`} replace />
+  }
+  return (
+    <SplitView
+      list={<RoomList scope={scope} selected={friendlyId} />}
+      detail={friendlyId ? <Detail friendlyId={friendlyId} scope={scope} /> : undefined}
+      detailLabel={room.data?.name ?? t('room.detail')}
+    />
   )
 }

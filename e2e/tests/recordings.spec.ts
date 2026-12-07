@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { BBB_SERVER, closeAll, createRoom, expectInMeeting, guestPage, joinAudio, signedIn, uniqueName } from './helpers'
+import { BBB_SERVER, closeAll, createRoom, expectInMeeting, guestPage, joinAudio, moreAction, settingSwitch, signedIn, uniqueName } from './helpers'
 
 test.afterEach(closeAll)
 
@@ -11,8 +11,7 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Recorded')
   const friendlyId = await createRoom(page, name)
-  await page.getByRole('tab', { name: 'Settings' }).click()
-  const record = page.getByRole('switch', { name: 'Allow room to be recorded' }).or(page.getByRole('checkbox', { name: 'Allow room to be recorded' }))
+  const record = settingSwitch(page, 'Allow room to be recorded')
   await record.click()
   await expect(record).toBeChecked()
 
@@ -80,7 +79,7 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   await page.goto('/recordings')
   const listed = page.getByTestId('recording-row').filter({ hasText: name })
   await expect(listed).toHaveCount(1)
-  page.once('dialog', dialog => void dialog.accept())
-  await listed.getByRole('button', { name: 'Delete' }).click()
+  await moreAction(listed, 'Delete')
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(listed).toHaveCount(0)
 })

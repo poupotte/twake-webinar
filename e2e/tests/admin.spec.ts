@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { closeAll, createRoom, guestPage, signedIn, uniqueName } from './helpers'
+import { closeAll, createRoom, guestPage, settingSwitch, signedIn, uniqueName } from './helpers'
 
 test.afterEach(closeAll)
 
@@ -15,19 +15,21 @@ async function configure(page: Page, setting: string, value: string) {
 test('an organization admin sees its rooms and sets what members may change', async ({ browser }) => {
   const member = await signedIn(browser, 'user3')
   // A member has no administration
-  await expect(member.page.getByRole('tab', { name: 'Administration' })).toHaveCount(0)
+  await expect(member.page.getByRole('link', { name: 'Administration' })).toHaveCount(0)
   await member.page.goto('/admin/settings')
   await expect(member.page).toHaveURL(/\/$/)
   const name = uniqueName('Member room')
   const friendlyId = await createRoom(member.page, name)
 
   const { page } = await signedIn(browser, 'user1')
-  await page.getByRole('tab', { name: 'Administration' }).click()
+  await page.getByRole('link', { name: 'Administration' }).click()
+  await expect(page.getByRole('heading', { name: 'Rooms', level: 1 })).toBeVisible()
   const rooms = page.getByTestId('admin-rooms')
   await page.getByLabel('Search rooms').fill(name)
-  await expect(rooms.getByRole('row').filter({ hasText: name })).toContainText('User Three')
+  const row = rooms.getByTestId('admin-room-row').filter({ hasText: name })
+  await expect(row).toContainText('User Three')
   // The admin manages any room of the organization
-  await rooms.getByRole('link', { name }).click()
+  await row.getByRole('link').click()
   await expect(page).toHaveURL(new RegExp(`/rooms/${friendlyId}$`))
   await expect(page.getByTestId('start-meeting')).toBeVisible()
 
@@ -37,8 +39,7 @@ test('an organization admin sees its rooms and sets what members may change', as
     // Off: members do not see it at all
     await configure(page, 'Allow room to be recorded', 'Disabled')
     await member.page.goto(`/rooms/${friendlyId}`)
-    await member.page.getByRole('tab', { name: 'Settings' }).click()
-    const mute = member.page.getByRole('switch', { name: 'Mute users when they join' }).or(member.page.getByRole('checkbox', { name: 'Mute users when they join' }))
+    const mute = settingSwitch(member.page, 'Mute users when they join')
     await expect(mute).toBeChecked()
     await expect(mute).toBeDisabled()
     await expect(member.page.getByText('Set by your organization')).toBeVisible()
