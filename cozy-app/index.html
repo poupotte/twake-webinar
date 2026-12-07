@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>Twake Webinar</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="icon.svg" />
+    {{.ThemeCSS}}
+  </head>
+  <body>
+    <!--
+      The home and the bar open the app at its own URL (standalone). This page
+      is only reached without the standalone flag: it goes there too.
+    -->
+    <div role="application" data-cozy="{{.CozyData}}"></div>
+    <p id="message">Twake Webinar…</p>
+    <script src="open.js"></script>
+  </body>
+</html>

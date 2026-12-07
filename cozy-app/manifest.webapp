@@ -1,0 +1,69 @@
+{
+  "name": "Webinar",
+  "name_prefix": "Twake",
+  "slug": "bbb",
+  "version": "0.1.1",
+  "type": "webapp",
+  "standalone": true,
+  "client_url_flag": "bbb.embedded-app-url",
+  "licence": "AGPL-3.0",
+  "icon": "icon.svg",
+  "categories": [
+    "communication"
+  ],
+  "editor": "Linagora",
+  "developer": {
+    "name": "Linagora",
+    "url": "https://twake.app"
+  },
+  "default_locale": "en",
+  "locales": {
+    "en": {
+      "name": "Webinar",
+      "short_description": "Webinars and virtual classes with BigBlueButton",
+      "long_description": "Rooms with a permanent link for webinars and virtual classes: presentations, recordings and sharing, on BigBlueButton. The app runs at the URL of the bbb.embedded-app-url flag; the home and the bar open it there."
+    },
+    "fr": {
+      "name": "Webinar",
+      "short_description": "Webinaires et classes virtuelles avec BigBlueButton",
+      "long_description": "Des salles à lien permanent pour les webinaires et les classes virtuelles : présentations, enregistrements et partage, sur BigBlueButton. L'app tourne à l'URL du flag bbb.embedded-app-url ; l'accueil et la barre l'y ouvrent."
+    }
+  },
+  "routes": {
+    "/": {
+      "folder": "/",
+      "index": "index.html",
+      "public": false
+    }
+  },
+  "permissions": {
+    "apps": {
+      "description": "Required by the Twake bar to display the icons of the apps",
+      "type": "io.cozy.apps",
+      "verbs": [
+        "GET"
+      ]
+    },
+    "settings": {
+      "description": "Required by the Twake bar and to read the URL of the app",
+      "type": "io.cozy.settings",
+      "verbs": [
+        "GET"
+      ]
+    },
+    "contacts": {
+      "description": "Required by the Twake bar to display the avatar",
+      "type": "io.cozy.contacts",
+      "verbs": [
+        "GET"
+      ]
+    },
+    "files": {
+      "description": "Required by the Twake bar to get shortcuts",
+      "type": "io.cozy.files",
+      "verbs": [
+        "GET"
+      ]
+    }
+  }
+}
