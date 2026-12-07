@@ -61,28 +61,10 @@ export const organizationRoles = [
 ] as const
 export type OrganizationRole = (typeof organizationRoles)[number]
 
-export interface Branding {
-  primaryColor: string | null
-  logoUrl: string | null
-  maintenanceBanner: string | null
-  helpUrl: string | null
-  termsUrl: string | null
-  privacyUrl: string | null
-}
-
-export const brandingSchema = z.object({
-  primaryColor: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/)
-    .nullable(),
-  logoUrl: z.url({ protocol: /^https$/ }).max(2000).nullable(),
+export const organizationSettingsSchema = z.object({
+  // Shown to the members and on the join page; the rest of the branding
+  // (theme, logo, help and legal links) belongs to the workplace.
   maintenanceBanner: z.string().max(500).nullable(),
-  helpUrl: z.url({ protocol: /^https?$/ }).max(2000).nullable(),
-  termsUrl: z.url({ protocol: /^https?$/ }).max(2000).nullable(),
-  privacyUrl: z.url({ protocol: /^https?$/ }).max(2000).nullable()
-})
-
-export const organizationSettingsSchema = brandingSchema.extend({
   shareRooms: z.boolean(),
   presentationUpload: z.boolean(),
   defaultVisibility: visibility,
@@ -110,7 +92,7 @@ export interface Me {
     presentationUpload: boolean
     allowedVisibilities: Visibility[]
   }
-  branding: Branding | null
+  maintenanceBanner: string | null
   configuration: RoomConfiguration
 }
 
@@ -151,7 +133,7 @@ export interface PublicRoom {
   moderatorAccessCode: boolean
   record: boolean
   anyoneCanStart: boolean
-  branding: Branding | null
+  maintenanceBanner: string | null
   // Set when the caller is signed in and may manage the room.
   canStart: boolean
 }

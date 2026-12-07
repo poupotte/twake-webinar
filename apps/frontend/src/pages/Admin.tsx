@@ -154,8 +154,6 @@ function RecordingsAdmin(): ReactElement {
   )
 }
 
-const TEXT_FIELDS = ['primaryColor', 'logoUrl', 'maintenanceBanner', 'helpUrl', 'termsUrl', 'privacyUrl'] as const
-
 function SettingsAdmin(): ReactElement {
   const t = useT()
   const client = useQueryClient()
@@ -193,20 +191,14 @@ function SettingsAdmin(): ReactElement {
           save.mutate(draft)
         }}
       >
-        <Typography variant="h5" component="h2" className="u-mt-1">
-          {t('admin.branding')}
-        </Typography>
-        {TEXT_FIELDS.map(key => (
-          <TextField
-            key={key}
-            margin="normal"
-            label={t(`admin.${key}`)}
-            value={draft[key] ?? ''}
-            onChange={event => set(key, event.target.value.trim() === '' ? null : event.target.value)}
-            multiline={key === 'maintenanceBanner'}
-            placeholder={key === 'primaryColor' ? '#0a84ff' : undefined}
-          />
-        ))}
+        <TextField
+          margin="normal"
+          multiline
+          label={t('admin.maintenanceBanner')}
+          helperText={t('admin.maintenanceBannerHelp')}
+          value={draft.maintenanceBanner ?? ''}
+          onChange={event => set('maintenanceBanner', event.target.value.trim() === '' ? null : event.target.value)}
+        />
         <Typography variant="h5" component="h2" className="u-mt-2">
           {t('admin.features')}
         </Typography>

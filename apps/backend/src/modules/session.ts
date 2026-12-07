@@ -11,7 +11,6 @@ import {
 import { inTenant, type Tx } from '../infra/db.ts'
 import { initialSettings } from '../domain/rooms.ts'
 import {
-  brandingOf,
   emit,
   organizationSettings,
   roomConfiguration,
@@ -161,7 +160,7 @@ export async function meOf(
           presentationUpload: true,
           allowedVisibilities: ['Published', 'Unpublished']
         },
-    branding: organization ? brandingOf(organization) : null,
+    maintenanceBanner: organization?.maintenanceBanner ?? null,
     configuration
   }
 }

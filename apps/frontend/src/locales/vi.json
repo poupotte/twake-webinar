@@ -23,11 +23,6 @@
     "recordings": "Bản ghi",
     "admin": "Quản trị"
   },
-  "footer": {
-    "help": "Trợ giúp",
-    "terms": "Điều khoản",
-    "privacy": "Quyền riêng tư"
-  },
   "rooms": {
     "title": "Phòng của tôi",
     "sharedTitle": "Được chia sẻ với tôi",
@@ -153,13 +148,8 @@
     },
     "save": "Lưu",
     "saved": "Đã lưu",
-    "branding": "Thương hiệu",
-    "primaryColor": "Màu chính",
-    "logoUrl": "URL logo (https)",
     "maintenanceBanner": "Biểu ngữ bảo trì",
-    "helpUrl": "Liên kết trợ giúp",
-    "termsUrl": "Liên kết điều khoản",
-    "privacyUrl": "Liên kết quyền riêng tư",
+    "maintenanceBannerHelp": "Hiển thị cho thành viên và trên trang tham gia, cho đến khi bạn xóa nội dung.",
     "features": "Tính năng",
     "shareRooms": "Cho phép người dùng chia sẻ phòng",
     "presentationUpload": "Cho phép người dùng tải lên bài trình bày",

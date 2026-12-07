@@ -23,11 +23,6 @@
     "recordings": "Aufzeichnungen",
     "admin": "Verwaltung"
   },
-  "footer": {
-    "help": "Hilfe",
-    "terms": "Nutzungsbedingungen",
-    "privacy": "Datenschutz"
-  },
   "rooms": {
     "title": "Meine Räume",
     "sharedTitle": "Mit mir geteilt",
@@ -153,13 +148,8 @@
     },
     "save": "Speichern",
     "saved": "Gespeichert",
-    "branding": "Branding",
-    "primaryColor": "Primärfarbe",
-    "logoUrl": "Logo-URL (https)",
     "maintenanceBanner": "Wartungshinweis",
-    "helpUrl": "Link zur Hilfe",
-    "termsUrl": "Link zu den Nutzungsbedingungen",
-    "privacyUrl": "Link zum Datenschutz",
+    "maintenanceBannerHelp": "Wird den Mitgliedern und auf der Beitrittsseite angezeigt, bis Sie es leeren.",
     "features": "Funktionen",
     "shareRooms": "Benutzern das Teilen von Räumen erlauben",
     "presentationUpload": "Benutzern das Hochladen von Präsentationen erlauben",

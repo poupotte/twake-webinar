@@ -121,10 +121,6 @@ async function importSite(organizationId: string) {
     ).map(row => [row.name, row.value])
   )
   const settings: Record<string, unknown> = {}
-  if (site.PrimaryColor) settings.primaryColor = site.PrimaryColor
-  if (site.Terms) settings.termsUrl = site.Terms
-  if (site.PrivacyPolicy) settings.privacyUrl = site.PrivacyPolicy
-  if (site.HelpCenter) settings.helpUrl = site.HelpCenter
   if (site.Maintenance) settings.maintenanceBanner = site.Maintenance
   if (site.ShareRooms !== undefined) settings.shareRooms = truthy(site.ShareRooms)
   if (site.PreuploadPresentation !== undefined) {

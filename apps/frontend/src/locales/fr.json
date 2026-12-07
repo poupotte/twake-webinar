@@ -23,11 +23,6 @@
     "recordings": "Enregistrements",
     "admin": "Administration"
   },
-  "footer": {
-    "help": "Aide",
-    "terms": "Conditions d'utilisation",
-    "privacy": "Confidentialité"
-  },
   "rooms": {
     "title": "Mes salles",
     "sharedTitle": "Partagées avec moi",
@@ -153,13 +148,8 @@
     },
     "save": "Enregistrer",
     "saved": "Enregistré",
-    "branding": "Personnalisation",
-    "primaryColor": "Couleur principale",
-    "logoUrl": "Adresse du logo (https)",
     "maintenanceBanner": "Bandeau de maintenance",
-    "helpUrl": "Lien d'aide",
-    "termsUrl": "Lien des conditions d'utilisation",
-    "privacyUrl": "Lien de confidentialité",
+    "maintenanceBannerHelp": "Affiché aux membres et sur la page pour rejoindre, jusqu'à ce que vous le vidiez.",
     "features": "Fonctionnalités",
     "shareRooms": "Autoriser le partage des salles",
     "presentationUpload": "Autoriser l'import de présentations",

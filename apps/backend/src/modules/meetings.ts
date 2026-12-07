@@ -28,7 +28,6 @@ import {
 import { can, decideJoin, relationTo } from '../domain/permissions.ts'
 import { effectiveSettings, FRIENDLY_ID } from '../domain/rooms.ts'
 import {
-  brandingOf,
   emit,
   findRoom,
   findRoomById,
@@ -256,7 +255,7 @@ export function registerMeetings(
         moderatorAccessCode: settings.glModeratorAccessCode !== '',
         record: settings.record === 'true',
         anyoneCanStart: settings.glAnyoneCanStart === 'true',
-        branding: organization ? brandingOf(organization) : null,
+        maintenanceBanner: organization?.maintenanceBanner ?? null,
         canStart: can(actorOf(user), roomFacts(room), 'start')
       }
       return answer

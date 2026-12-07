@@ -26,7 +26,7 @@ import {
 } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
-import { Banner, Footer, PlatformBar, useMe, useT } from '@/App'
+import { Banner, PlatformBar, useMe, useT } from '@/App'
 import { AppFrame, DesktopOnly, FabSlot, ViewRoot } from '@/ds/AppFrame/AppFrame'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
 
@@ -100,7 +100,6 @@ export function Shell(): ReactElement {
   }, [pathname])
 
   const entries = ENTRIES.filter(entry => !entry.admin || me.data?.isAdmin)
-  const branding = me.data?.branding ?? null
   const openNewRoom = () => setCreating(true)
   return (
     <NewRoomContext.Provider value={openNewRoom}>
@@ -108,7 +107,7 @@ export function Shell(): ReactElement {
         top={
           <>
             <PlatformBar />
-            <Banner branding={branding} />
+            <Banner message={me.data?.maintenanceBanner} />
           </>
         }
       >
@@ -162,7 +161,6 @@ export function Shell(): ReactElement {
               )}
               </ViewRoot>
             </Content>
-            <Footer branding={branding} />
           </Main>
         </Layout>
       </AppFrame>

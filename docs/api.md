@@ -8,7 +8,7 @@ shapes are the zod schemas of `packages/api-contract`.
 
 | Route | |
 |---|---|
-| `GET /api/me` | The user, organization and role, `isAdmin`, limits, room configuration, branding, preferences |
+| `GET /api/me` | The user, organization and role, `isAdmin`, limits, room configuration, maintenance banner, preferences |
 | `GET /api/people?q=` | People of the organization to share with (members seen here, then the contacts service if configured) |
 | `POST /api/auth/backchannel-logout` | OIDC back-channel logout (form `logout_token`) |
 
@@ -56,7 +56,7 @@ shapes are the zod schemas of `packages/api-contract`.
 |---|---|
 | `GET /api/admin/rooms?q=` | All rooms of the organization |
 | `GET /api/admin/recordings?q=` | |
-| `GET`, `PUT /api/admin/settings` | Branding, banner, switches, limits, visibilities |
+| `GET`, `PUT /api/admin/settings` | Maintenance banner, switches, limits, visibilities |
 | `GET`, `PUT /api/admin/room-configuration` `{name, value}` | `true`, `false`, `optional` or `default_enabled` per room setting |
 
 ## BBB callbacks (same paths as Greenlight)

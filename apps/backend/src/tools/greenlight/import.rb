@@ -58,8 +58,6 @@ end
 
 site = data['site_settings']
 {
-  'PrimaryColor' => site['primaryColor'], 'Terms' => site['termsUrl'],
-  'PrivacyPolicy' => site['privacyUrl'], 'HelpCenter' => site['helpUrl'],
   'Maintenance' => site['maintenanceBanner'],
   'ShareRooms' => site['shareRooms']&.to_s, 'PreuploadPresentation' => site['presentationUpload']&.to_s,
   'DefaultRecordingVisibility' => site['defaultVisibility']

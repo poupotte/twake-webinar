@@ -23,11 +23,6 @@
     "recordings": "Recordings",
     "admin": "Administration"
   },
-  "footer": {
-    "help": "Help",
-    "terms": "Terms",
-    "privacy": "Privacy"
-  },
   "rooms": {
     "title": "My rooms",
     "sharedTitle": "Shared with me",
@@ -153,13 +148,8 @@
     },
     "save": "Save",
     "saved": "Saved",
-    "branding": "Branding",
-    "primaryColor": "Primary color",
-    "logoUrl": "Logo URL (https)",
     "maintenanceBanner": "Maintenance banner",
-    "helpUrl": "Help link",
-    "termsUrl": "Terms link",
-    "privacyUrl": "Privacy link",
+    "maintenanceBannerHelp": "Shown to members and on the join page, until you empty it.",
     "features": "Features",
     "shareRooms": "Allow users to share rooms",
     "presentationUpload": "Allow users to upload presentations",

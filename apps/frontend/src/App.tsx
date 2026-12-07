@@ -1,8 +1,8 @@
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
-import { AlertProvider, Alert, Box, Button, Link, TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import { AlertProvider, Alert, Button, TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import { createSdk } from '@linagora/twake-sdk'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import type { Branding, Me } from '@twake-bbb/api-contract'
+import type { Me } from '@twake-bbb/api-contract'
 import { createContext, useContext, useEffect, useMemo, type ReactElement, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { I18n, useI18n as useTwakeI18n } from 'twake-i18n'
@@ -85,12 +85,11 @@ export function App({ user }: { user: SessionUser | null }): ReactElement {
 function Localized(): ReactElement {
   const me = useMe()
   const lang = pickLang(me.data?.language)
-  const branding = me.data?.branding ?? null
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
   return (
-    <Themed branding={branding} dark={me.data?.theme === 'dark'}>
+    <Themed dark={me.data?.theme === 'dark'}>
       <I18n
         lang={lang}
         defaultLang="en"
@@ -106,25 +105,8 @@ function Localized(): ReactElement {
   )
 }
 
-export function Themed({
-  branding,
-  dark,
-  children
-}: {
-  branding: Branding | null
-  dark?: boolean
-  children: ReactNode
-}): ReactElement {
-  const color = branding?.primaryColor
-  const themeOptions = useMemo(
-    () => (color ? { palette: { primary: { main: color } } } : {}),
-    [color]
-  )
-  return (
-    <TwakeMuiThemeProvider mode={dark ? 'dark' : 'light'} themeOptions={themeOptions}>
-      {children}
-    </TwakeMuiThemeProvider>
-  )
+function Themed({ dark, children }: { dark?: boolean; children: ReactNode }): ReactElement {
+  return <TwakeMuiThemeProvider mode={dark ? 'dark' : 'light'}>{children}</TwakeMuiThemeProvider>
 }
 
 function AppRoutes(): ReactElement {
@@ -181,30 +163,11 @@ export function PlatformBar(): ReactElement {
   )
 }
 
-export function Banner({ branding }: { branding: Branding | null }): ReactElement | null {
-  if (!branding?.maintenanceBanner) return null
+export function Banner({ message }: { message: string | null | undefined }): ReactElement | null {
+  if (!message) return null
   return (
     <Alert severity="warning" square className="u-flex-shrink-0" data-testid="maintenance-banner">
-      {branding.maintenanceBanner}
+      {message}
     </Alert>
-  )
-}
-
-export function Footer({ branding }: { branding: Branding | null }): ReactElement | null {
-  const t = useT()
-  const links = [
-    ['footer.help', branding?.helpUrl],
-    ['footer.terms', branding?.termsUrl],
-    ['footer.privacy', branding?.privacyUrl]
-  ].filter((link): link is [string, string] => Boolean(link[1]))
-  if (links.length === 0) return null
-  return (
-    <Box component="footer" className="u-flex u-flex-justify-center u-p-half u-flex-shrink-0">
-      {links.map(([key, href]) => (
-        <Link key={key} href={href} target="_blank" rel="noreferrer" variant="caption" className="u-mh-1">
-          {t(key)}
-        </Link>
-      ))}
-    </Box>
   )
 }

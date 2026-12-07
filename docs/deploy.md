@@ -49,7 +49,8 @@ first sign-in, into the organization the SSO gives. Shares become invites.
 Recordings stay in BBB and come back by meeting id. `--organization` also
 imports the site settings and the room configuration. Running it again
 imports only new rooms. Not imported: passwords, sessions, Greenlight roles,
-and the branding image (set its URL in the administration).
+and the branding (color, logo, help and legal links), which Twake Workplace
+gives to every app.
 
 ## To Greenlight
 

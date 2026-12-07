@@ -5,7 +5,7 @@ import type { PublicRoom, Recording } from '@twake-bbb/api-contract'
 import type { ReactElement } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 
-import { Banner, Footer, PlatformBar, Themed, useDocumentTitle, useT } from '@/App'
+import { Banner, PlatformBar, useDocumentTitle, useT } from '@/App'
 import { AppFrame } from '@/ds/AppFrame/AppFrame'
 import { api } from '@/session'
 import { RecordingList } from '@/ui/recordings/RecordingList'
@@ -21,49 +21,45 @@ export function PublicRecordingsPage(): ReactElement {
     queryKey: ['recordings', 'public', friendlyId],
     queryFn: () => api<{ recordings: Recording[] }>(`/api/rooms/${friendlyId}/public-recordings`)
   })
-  const branding = room.data?.branding ?? null
   useDocumentTitle(room.data ? t('recordings.public', { name: room.data.name }) : null)
   return (
-    <Themed branding={branding}>
-      <AppFrame
-        top={
-          <>
-            <PlatformBar />
-            <Banner branding={branding} />
-          </>
-        }
-      >
-        <Layout monoColumn withTopBar={false}>
-          <Main>
-            <Content role={undefined} className="u-p-2">
-              {(room.isPending || recordings.isPending) && <CircularProgress aria-label={t('app.loading')} />}
-              {(room.isError || recordings.isError) && (
-                <Alert severity="error" role="alert">
-                  {t('app.notFound')}
-                </Alert>
-              )}
-              {room.data && recordings.data && (
-                <>
-                  <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
-                    <Typography variant="h3" component="h1" className="u-flex-grow-1 u-mr-1">
-                      {t('recordings.public', { name: room.data.name })}
-                    </Typography>
-                    <Button variant="contained" component={RouterLink} to={`/rooms/${friendlyId}/join`}>
-                      {t('join.join')}
-                    </Button>
-                  </div>
-                  {recordings.data.recordings.length === 0 ? (
-                    <Empty icon={Videos} title={t('recordings.publicEmpty')} />
-                  ) : (
-                    <RecordingList recordings={recordings.data.recordings} editable={false} allowed={[]} />
-                  )}
-                </>
-              )}
-            </Content>
-            <Footer branding={branding} />
-          </Main>
-        </Layout>
-      </AppFrame>
-    </Themed>
+    <AppFrame
+      top={
+        <>
+          <PlatformBar />
+          <Banner message={room.data?.maintenanceBanner} />
+        </>
+      }
+    >
+      <Layout monoColumn withTopBar={false}>
+        <Main>
+          <Content role={undefined} className="u-p-2">
+            {(room.isPending || recordings.isPending) && <CircularProgress aria-label={t('app.loading')} />}
+            {(room.isError || recordings.isError) && (
+              <Alert severity="error" role="alert">
+                {t('app.notFound')}
+              </Alert>
+            )}
+            {room.data && recordings.data && (
+              <>
+                <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
+                  <Typography variant="h3" component="h1" className="u-flex-grow-1 u-mr-1">
+                    {t('recordings.public', { name: room.data.name })}
+                  </Typography>
+                  <Button variant="contained" component={RouterLink} to={`/rooms/${friendlyId}/join`}>
+                    {t('join.join')}
+                  </Button>
+                </div>
+                {recordings.data.recordings.length === 0 ? (
+                  <Empty icon={Videos} title={t('recordings.publicEmpty')} />
+                ) : (
+                  <RecordingList recordings={recordings.data.recordings} editable={false} allowed={[]} />
+                )}
+              </>
+            )}
+          </Content>
+        </Main>
+      </Layout>
+    </AppFrame>
   )
 }

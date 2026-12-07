@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import {
   roomSettingNames,
   visibilities,
-  type Branding,
   type ConfigurationValue,
   type OrganizationRole,
   type OrganizationSettings,
@@ -84,12 +83,7 @@ export async function saveSettings(
 }
 
 export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
-  primaryColor: null,
-  logoUrl: null,
   maintenanceBanner: null,
-  helpUrl: null,
-  termsUrl: null,
-  privacyUrl: null,
   shareRooms: true,
   presentationUpload: true,
   defaultVisibility: 'Published',
@@ -110,17 +104,6 @@ export async function organizationSettings(
     (visibilities as readonly string[]).includes(value)
   )
   return { ...settings, blocked: row?.blocked ?? false }
-}
-
-export function brandingOf(settings: OrganizationSettings): Branding {
-  return {
-    primaryColor: settings.primaryColor,
-    logoUrl: settings.logoUrl,
-    maintenanceBanner: settings.maintenanceBanner,
-    helpUrl: settings.helpUrl,
-    termsUrl: settings.termsUrl,
-    privacyUrl: settings.privacyUrl
-  }
 }
 
 export async function roomConfiguration(
