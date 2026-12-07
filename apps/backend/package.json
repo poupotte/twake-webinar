@@ -1,0 +1,29 @@
+{
+  "name": "@twake-bbb/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node src/main.ts",
+    "migrate": "node src/tools/migrate.ts",
+    "import:greenlight": "node src/tools/importGreenlight.ts",
+    "export:organization": "node src/tools/exportOrganization.ts"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "^11.2.1",
+    "@twake-bbb/api-contract": "*",
+    "amqplib": "^0.10.9",
+    "fast-xml-parser": "^5.2.5",
+    "fastify": "^5.12.5",
+    "jose": "^6.2.12",
+    "openid-client": "^6.8.8",
+    "pino": "^10.4.0",
+    "postgres": "^3.4.9",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.7"
+  }
+}
