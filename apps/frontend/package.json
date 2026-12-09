@@ -16,7 +16,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@linagora/twake-bar": "^1.0.0",
+    "@linagora/twake-bar": "^1.4.1",
     "@linagora/twake-css": "^1.0.0",
     "@linagora/twake-feedback": "^1.1.4",
     "@linagora/twake-icons": "^2.14.0",
