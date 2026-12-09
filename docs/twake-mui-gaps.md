@@ -32,7 +32,8 @@ twake-ui component would. The lint enforces both (see
   the menu closes; `RowMenu` gives it back to its button.
 - The palette is under the 4.5:1 contrast of WCAG 2.1 AA for normal text:
   the primary blue `#0a84ff` is 3.64:1 on white (white text on it too, and
-  2.96:1 on the selected navigation background `#e5e8eb` or `#e6e8eb`), the
+  2.96:1 on the selected navigation background `#e5e8eb` or `#e6e8eb`,
+  3.19:1 on the selected list row `#f0f0f0`), the
   secondary text `#868687` is 3.63:1 on white, the `ListSubheader` draws
   `#838384` on `#f6f6f6`, the secondary text of a selected list item
   `#818182` on `#f0f0f0`, the success `Chip` and `Alert` white on `#00c853`

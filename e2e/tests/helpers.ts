@@ -102,6 +102,7 @@ const UPSTREAM_CONTRAST = [
   ['#0a84ff', '#ffffff'],
   ['#0a84ff', '#e5e8eb'],
   ['#0a84ff', '#e6e8eb'],
+  ['#0a84ff', '#f0f0f0'],
   ['#006bd8', '#d2e9ff'],
   ['#868687', '#ffffff'],
   ['#838384', '#f6f6f6'],
