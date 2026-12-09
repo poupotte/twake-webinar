@@ -154,6 +154,12 @@ export interface Recording {
   room: { friendlyId: string; name: string }
 }
 
+/** The mp4 of a recording, as BBB serves it, for Drive to download */
+export interface RecordingFile {
+  url: string
+  size: number
+}
+
 export const createRoomBody = z.object({
   name: z.string().trim().min(1).max(255)
 })

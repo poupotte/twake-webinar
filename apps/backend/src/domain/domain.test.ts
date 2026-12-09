@@ -18,6 +18,7 @@ import {
   initialSettings,
   newFriendlyId,
   newMeetingId,
+  videoFileUrl,
   visibilityOf
 } from './rooms.ts'
 
@@ -216,5 +217,18 @@ describe('recording visibility', () => {
         })
       ).toBe(visibility)
     }
+  })
+})
+
+describe('recording file', () => {
+  it('points at the mp4 of the video format, if BBB made one', () => {
+    const presentation = { type: 'presentation', url: 'https://bbb.example/playback/presentation/2.3/r1' }
+    expect(videoFileUrl([presentation])).toBe(null)
+    expect(
+      videoFileUrl([presentation, { type: 'video', url: 'https://bbb.example/playback/video/r1/' }])
+    ).toBe('https://bbb.example/playback/video/r1/video-0.m4v')
+    expect(videoFileUrl([{ type: 'video', url: 'https://bbb.example/playback/video/r1' }])).toBe(
+      'https://bbb.example/playback/video/r1/video-0.m4v'
+    )
   })
 })

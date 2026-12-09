@@ -147,3 +147,13 @@ export function visibilityOf(state: {
 
 export const isPublicVisibility = (visibility: Visibility) =>
   visibility === 'Public' || visibility === 'Public/Protected'
+
+/**
+ * The mp4 BBB publishes for a recording in its "video" format (`video.yml`:
+ * `video-0.m4v` in the playback folder), null without that format.
+ */
+export function videoFileUrl(formats: { type: string; url: string }[]): string | null {
+  const video = formats.find(format => format.type === 'video')
+  if (!video) return null
+  return new URL('video-0.m4v', video.url.endsWith('/') ? video.url : `${video.url}/`).href
+}

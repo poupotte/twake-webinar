@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import {
   recordingUpdateBody,
+  type RecordingFile,
   type Visibility
 } from '@twake-bbb/api-contract'
 import {
@@ -17,6 +18,7 @@ import {
   bbbStateOf,
   FRIENDLY_ID,
   isPublicVisibility,
+  videoFileUrl,
   visibilityOf
 } from '../domain/rooms.ts'
 import {
@@ -195,6 +197,27 @@ export function registerRecordings(
     if (outcome === 403) return reply.code(403).send({ error: 'forbidden' })
     if (outcome === 409) return reply.code(409).send({ error: 'visibility_not_allowed' })
     return outcome
+  })
+
+  // The mp4 of a recording, for the UPLOAD intent of Drive: the stack
+  // downloads it from BBB, the bytes never go through the browser. BBB
+  // serves it while the recording is published, as its playback.
+  app.get('/api/recordings/:recordId/file', async (request, reply) => {
+    const user = await requireUser(resolve, request, reply)
+    if (!user) return reply
+    const params = recordingParams.safeParse(request.params)
+    if (!params.success) return reply.code(404).send({ error: 'not_found' })
+    const url = await inTenant(deps.sql, user.tenant, async tx => {
+      const room = await recordingRoom(tx, params.data.recordId)
+      if (!room || !can(actorOf(user), roomFacts(room), 'listRecordings')) return 404
+      const [row] = await tx<Pick<RecordingRow, 'formats'>[]>`
+        select formats from recordings where record_id = ${params.data.recordId}`
+      return (row && videoFileUrl(row.formats)) ?? 409
+    })
+    if (url === 404) return reply.code(404).send({ error: 'not_found' })
+    const size = url === 409 ? null : await deps.bbb.fileSize(url)
+    if (url === 409 || size === null) return reply.code(409).send({ error: 'no_file' })
+    return { url, size } satisfies RecordingFile
   })
 
   app.delete('/api/recordings/:recordId', async (request, reply) => {

@@ -44,6 +44,8 @@ export interface Bbb {
     params: Record<string, string>
   ): Promise<void>
   deleteRecordings(recordId: string): Promise<void>
+  /** Bytes of a published file of BBB (a playback), null when it is not served */
+  fileSize(url: string): Promise<number | null>
 }
 
 export class BbbError extends Error {
@@ -191,6 +193,16 @@ export function httpBbb(options: {
     },
     async deleteRecordings(recordId) {
       await call('deleteRecordings', { recordID: recordId })
+    },
+    async fileSize(url) {
+      const response = await send(url, {
+        method: 'HEAD',
+        signal: AbortSignal.timeout(options.timeoutMs ?? 10_000)
+      })
+      const length = response.headers.get('content-length')
+      return response.ok && length !== null && /^\d+$/.test(length)
+        ? Number(length)
+        : null
     }
   }
 }

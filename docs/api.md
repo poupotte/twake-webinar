@@ -48,6 +48,7 @@ shapes are the zod schemas of `packages/api-contract`.
 | `GET /api/recordings?q=` | All recordings of the user's rooms |
 | `PATCH /api/recordings/:recordId` `{name?, visibility?}` | `409 visibility_not_allowed` |
 | `DELETE /api/recordings/:recordId` | Also in BBB |
+| `GET /api/recordings/:recordId/file` | `{url, size}` of the mp4 of BBB's "video" format, for Drive to download; `409 no_file` when BBB made none or does not serve it (unpublished) |
 | `GET /api/rooms/:fid/public-recordings` | Public ones, without login |
 
 ## Administration (organization admins and owners)
