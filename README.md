@@ -43,6 +43,21 @@ publishes `ghcr.io/<owner>/twake-webinar-<app>:latest`. A tag
 `backend-vX.Y.Z` or `frontend-vX.Y.Z`, whose version matches the app's
 `package.json`, publishes that version and a GitHub release with the app's
 commits. CodeQL runs on every pull request and every week, `npm audit` every
-week (it opens an issue labelled `security`). The end-to-end tests need the
-whole Workplace and do not run in CI.
+week (it opens an issue labelled `security`). The end-to-end tests need a
+whole Workplace, so the CI does not run them.
 
+## End-to-end tests
+
+`E2E_DOMAIN=<workplace domain> e2e/run.sh [playwright args]` runs them in the
+Playwright image against a Workplace where the app is deployed at
+`https://bbb.<domain>`, with the users user1, user2 and user3 (password: their
+name). `BASE_URL`, `AUTH_URL` and `BBB_SERVER_URL` change the addresses it
+derives from the domain. The import test needs
+`e2e/fixtures/greenlight-fake.sql` imported first.
+
+Each sign-in creates an OAuth client on the instance for the Twake bar, and
+cozy-stack allows 50 of them per instance and per hour. A run signs user1 in
+11 times, so about four runs in the same hour make the bar lose its token
+(`/auth/token_exchange` answers 404, the Applications button is missing).
+Without redis, cozy-stack keeps that counter in memory: wait for the hour to
+end, or restart cozy-stack.

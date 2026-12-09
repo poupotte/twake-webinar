@@ -80,6 +80,14 @@ again at start, as a quorum queue and a topic exchange.
   `workplaceFqdn`.
 - `twake-bbb-backend`: confidential, for introspection.
 
+## BigBlueButton
+
+- "Save to Drive" needs the "video" format of BBB, an mp4 per recording: add
+  the scripts and player of `record-and-playback/video` of the BBB release to
+  its recordings processing, next to the "presentation" format.
+- The frontend lets the workplace frame in (`CSP_FRAME_SRC`, for example
+  `https://*.<domain>`), for the intents of Drive.
+
 ## From Greenlight
 
 ```sh
