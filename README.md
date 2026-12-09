@@ -61,3 +61,7 @@ cozy-stack allows 50 of them per instance and per hour. A run signs user1 in
 (`/auth/token_exchange` answers 404, the Applications button is missing).
 Without redis, cozy-stack keeps that counter in memory: wait for the hour to
 end, or restart cozy-stack.
+
+## License
+
+GNU Affero General Public License v3.0, see [LICENSE](LICENSE).
