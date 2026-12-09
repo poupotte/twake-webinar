@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -17,11 +18,10 @@ function flatten(tree: Tree, prefix = ''): Record<string, string> {
   )
 }
 
-const dir = new URL('.', import.meta.url)
+// Vitest runs in the frontend workspace
+const dir = resolve('src/locales')
 const load = (lang: string) =>
-  flatten(
-    JSON.parse(readFileSync(new URL(`${lang}.json`, dir), 'utf8')) as Tree
-  )
+  flatten(JSON.parse(readFileSync(join(dir, `${lang}.json`), 'utf8')) as Tree)
 const languages = readdirSync(dir)
   .filter(file => file.endsWith('.json'))
   .map(file => file.replace('.json', ''))
