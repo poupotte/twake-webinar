@@ -22,10 +22,12 @@ function Button({ feedback }: { feedback: FeedbackWidget }): ReactElement {
   const theme = useTheme()
   const mobile = useMediaQuery(theme.breakpoints.down('lg'))
   const { colorScheme = 'system' } = useColorScheme()
+  // The feedback form knows light and dark only: high contrast is light
+  const formScheme = colorScheme === 'contrast' ? 'light' : colorScheme
 
   useEffect(() => {
-    feedback.setColorScheme(colorScheme)
-  }, [feedback, colorScheme])
+    feedback.setColorScheme(formScheme)
+  }, [feedback, formScheme])
 
   // Memoized: a new function detaches the form and closes it if it is open.
   const attach = useCallback(
