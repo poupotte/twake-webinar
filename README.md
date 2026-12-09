@@ -26,10 +26,13 @@ Node 24 runs the TypeScript sources directly (type stripping).
   the typecheck, the tests and the build, as the CI does. Lint and format
   settings are in `rstack.config.mjs`; `npm run format` formats.
 - Unit tests: `npx vitest run` in `apps/backend`.
-- Isolation and event tests: the same with
+- Isolation, event and route tests: the same with
   `RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb_test`, the serving
   role on a database of their own, migrated like the app's: the event tests
   write to the outbox and the inbox, which the running backend reads.
+- Schema changes: edit a `schema.ts`, run `npm run db:generate` in
+  `apps/backend` and commit the migration it writes (see
+  [deployment](docs/deploy.md#database-migrations)).
 
 ## CI
 

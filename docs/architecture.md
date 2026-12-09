@@ -11,10 +11,15 @@ browser ── bbb.<domain> ── frontend (nginx: SPA, /api proxy) ── back
 
 - **Fastify 5**, zod 4 for every input, pino logs, Prometheus metrics on a
   separate port (`METRICS_PORT`), `/health/live` and `/health/ready`.
-- **postgres.js** with plain SQL, and versioned `.sql` migrations applied
-  under an advisory lock (`MIGRATE_ON_START` or `src/tools/migrate.ts`). The
-  plan named drizzle; plain SQL was kept because every query runs inside a
-  tenant transaction and the policies are SQL anyway.
+- **Drizzle ORM** on postgres.js (ADR 067). Each module declares its tables,
+  with their policies, in a `schema.ts` (`src/modules/*/schema.ts`,
+  `src/events/schema.ts`); queries use the query builder, or the `sql`
+  template where SQL reads better. drizzle-kit generates the migrations of
+  `apps/backend/drizzle/` from those files, and the SQL functions it cannot
+  express live in `apps/backend/sql/functions/` (see its README). The owner
+  applies them at start under an advisory lock, then grants the serving role;
+  `/health/ready` stays 503 while one is pending. See
+  [deployment](deploy.md#database-migrations).
 - **Two database roles:** the owner migrates, the serving role owns nothing.
   The backend refuses to start as a superuser, with `BYPASSRLS`, or as the
   owner of a table.
