@@ -94,6 +94,7 @@ function RoomRow({
         </Button>
         <Tooltip title={t('rooms.copy')}>
           <IconButton
+            size="small"
             aria-label={`${t('rooms.copy')} ${room.name}`}
             onClick={() => {
               copyLink(room.friendlyId)
