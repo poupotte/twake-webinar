@@ -15,7 +15,7 @@ import {
   type ReactElement
 } from 'react'
 
-import { useT } from '@/App'
+import { useT } from '@/ui/i18n/useI18n'
 
 /** Asks for a new name; the caller saves it. */
 export function RenameDialog({

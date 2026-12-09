@@ -1,7 +1,7 @@
 import type { App } from '@linagora/twake-sdk'
 import { describe, expect, it } from 'vitest'
 
-import { findUploadApp, readSavedFile, recordingFileName } from './saveToDrive'
+import { findUploadApp, readSavedFile } from '@/adapters/platform/twakeDrive'
 
 const app = (slug: string, intents?: unknown): App => ({
   id: slug,
@@ -29,16 +29,6 @@ describe('findUploadApp', () => {
 
   it('is null without such an app', () => {
     expect(findUploadApp([app('mail'), app('notes', 'not a list')])).toBe(null)
-  })
-})
-
-describe('recordingFileName', () => {
-  it('dates the name of the room and keeps what a file name may hold', () => {
-    const at = new Date(2026, 11, 7, 9, 5).toISOString()
-    expect(recordingFileName('Weekly: team/ops', at)).toBe(
-      'Weekly team ops 2026-12-07 09.05.mp4'
-    )
-    expect(recordingFileName(' / ', at)).toBe('Recording 2026-12-07 09.05.mp4')
   })
 })
 

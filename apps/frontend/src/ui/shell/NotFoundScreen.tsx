@@ -3,9 +3,10 @@ import { Button, Empty } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router'
 
-import { useDocumentTitle, useT } from '@/App'
+import { useT } from '@/ui/i18n/useI18n'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
-export function NotFoundPage(): ReactElement {
+export function NotFoundScreen(): ReactElement {
   const t = useT()
   useDocumentTitle(t('app.notFound'))
   return (

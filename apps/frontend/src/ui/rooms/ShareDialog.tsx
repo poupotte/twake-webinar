@@ -15,26 +15,16 @@ import {
   TextField,
   Typography
 } from '@linagora/twake-mui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Person, RoomDetails } from '@twake-bbb/api-contract'
 import { useId, useState, type ReactElement } from 'react'
 
-import { useT } from '@/App'
-import { api } from '@/session'
-
-export function initials(person: {
-  name: string | null
-  email: string
-}): string {
-  let source = person.email
-  const name = person.name?.trim()
-  if (name) source = name
-  const parts = source.split(/[\s@.]+/).filter(Boolean)
-  return parts
-    .slice(0, 2)
-    .map(part => part[0]?.toUpperCase() ?? '')
-    .join('')
-}
+import { initials, type Person, type RoomDetails } from '@/domain/room'
+import { useT } from '@/ui/i18n/useI18n'
+import { usePeople } from '@/ui/queries/account'
+import {
+  useRemoveInvite,
+  useShareRoom,
+  useUnshareRoom
+} from '@/ui/queries/rooms'
 
 /** Who the room is shared with, and the search to share it with more people. */
 export function ShareDialog({
@@ -48,50 +38,19 @@ export function ShareDialog({
 }): ReactElement {
   const t = useT()
   const titleId = useId()
-  const client = useQueryClient()
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<(Person | string)[]>([])
-  const people = useQuery({
-    queryKey: ['people', query],
-    queryFn: () =>
-      api<{ people: Person[] }>(`/api/people?q=${encodeURIComponent(query)}`),
-    enabled: open
+  const people = usePeople(query, open)
+  const share = useShareRoom(room.friendlyId, () => {
+    setPicked([])
   })
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: ['room', room.friendlyId] })
-  const share = useMutation({
-    mutationFn: (emails: string[]) =>
-      api(`/api/rooms/${room.friendlyId}/members`, {
-        method: 'POST',
-        json: { emails }
-      }),
-    onSuccess: () => {
-      setPicked([])
-    },
-    onSettled: refresh
-  })
-  const unshare = useMutation({
-    mutationFn: (userId: string) =>
-      api(`/api/rooms/${room.friendlyId}/members/${userId}`, {
-        method: 'DELETE'
-      }),
-    onSettled: refresh
-  })
-  const uninvite = useMutation({
-    mutationFn: (email: string) =>
-      api(
-        `/api/rooms/${room.friendlyId}/invites/${encodeURIComponent(email)}`,
-        { method: 'DELETE' }
-      ),
-    onSettled: refresh
-  })
+  const unshare = useUnshareRoom(room.friendlyId)
+  const uninvite = useRemoveInvite(room.friendlyId)
   const known = new Set([
     ...room.members.map(member => member.email),
     ...room.invites
   ])
-  const options = (people.data?.people ?? []).filter(
-    person => !known.has(person.email)
-  )
+  const options = (people.data ?? []).filter(person => !known.has(person.email))
   const emailOf = (value: Person | string) =>
     typeof value === 'string' ? value.trim() : value.email
   return (

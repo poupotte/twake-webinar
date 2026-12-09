@@ -15,27 +15,26 @@ import {
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import { useQuery } from '@tanstack/react-query'
-import type { Room } from '@twake-bbb/api-contract'
 import { useState, type ReactElement } from 'react'
 import { Link as RouterLink, Navigate, useParams } from 'react-router'
 
-import { useDocumentTitle, useLang, useT } from '@/App'
+import { ApiError } from '@/application/api'
+import {
+  isInScope,
+  matchingRooms,
+  type Room,
+  type RoomScope
+} from '@/domain/room'
 import { ListItemLink } from '@/ds/ListItemLink/ListItemLink'
 import { SplitView } from '@/ds/SplitView/SplitView'
-import { api, ApiError } from '@/session'
-import {
-  formatDate,
-  useCopyLink,
-  useRoom,
-  useStartMeeting
-} from '@/ui/rooms/hooks'
+import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
+import { useRoom, useRooms, useStartMeeting } from '@/ui/queries/rooms'
 import { RoomDetail } from '@/ui/rooms/RoomDetail'
-import { useNewRoom } from '@/ui/Shell'
-
-type Scope = 'mine' | 'shared'
-const BASE: Record<Scope, string> = { mine: '/rooms', shared: '/shared' }
-const HOME: Record<Scope, string> = { mine: '/', shared: '/shared' }
+import { useCopyLink } from '@/ui/rooms/roomLink'
+import { useNewRoom } from '@/ui/shell/Shell'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
+const BASE: Record<RoomScope, string> = { mine: '/rooms', shared: '/shared' }
+const HOME: Record<RoomScope, string> = { mine: '/', shared: '/shared' }
 
 function RoomRow({
   room,
@@ -43,7 +42,7 @@ function RoomRow({
   selected
 }: {
   room: Room
-  scope: Scope
+  scope: RoomScope
   selected: boolean
 }): ReactElement {
   const t = useT()
@@ -112,23 +111,16 @@ function RoomList({
   scope,
   selected
 }: {
-  scope: Scope
+  scope: RoomScope
   selected: string | undefined
 }): ReactElement {
   const t = useT()
   const newRoom = useNewRoom()
   const [search, setSearch] = useState('')
   const title = scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle')
-  const rooms = useQuery({
-    queryKey: ['rooms'],
-    queryFn: () => api<{ rooms: Room[] }>('/api/rooms'),
-    refetchInterval: 15_000
-  })
-  const inScope = (rooms.data?.rooms ?? []).filter(
-    room => (room.access === 'shared') === (scope === 'shared')
-  )
-  const query = search.trim().toLowerCase()
-  const shown = inScope.filter(room => room.name.toLowerCase().includes(query))
+  const rooms = useRooms()
+  const inScope = (rooms.data ?? []).filter(room => isInScope(room, scope))
+  const shown = matchingRooms(inScope, search)
   const online = shown.filter(room => room.online)
   const others = shown.filter(room => !room.online)
   const renderRows = (list: Room[]) =>
@@ -223,7 +215,7 @@ function Detail({
   scope
 }: {
   friendlyId: string
-  scope: Scope
+  scope: RoomScope
 }): ReactElement {
   const t = useT()
   const room = useRoom(friendlyId)
@@ -240,7 +232,7 @@ function Detail({
   return <RoomDetail room={room.data} closeTo={HOME[scope]} />
 }
 
-export function RoomsPage({ scope }: { scope: Scope }): ReactElement {
+export function RoomsScreen({ scope }: { scope: RoomScope }): ReactElement {
   const t = useT()
   const { friendlyId } = useParams()
   const room = useRoom(friendlyId)

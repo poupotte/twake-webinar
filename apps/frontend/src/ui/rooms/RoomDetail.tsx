@@ -25,32 +25,42 @@ import {
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  roomSettingNames,
-  type Recording,
-  type RoomDetails,
-  type RoomSettingName,
-  type RoomSettings
-} from '@twake-bbb/api-contract'
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { useLang, useMe, useT } from '@/App'
+import { ApiError } from '@/application/api'
+import {
+  initials,
+  isAccessCode,
+  isForced,
+  isHidden,
+  isSettingOn,
+  ROOM_SETTING_NAMES,
+  type RoomDetails,
+  sharedWith,
+  switchedSetting
+} from '@/domain/room'
 import { ConfirmDialog } from '@/ds/ConfirmDialog/ConfirmDialog'
 import { RowMenu, type RowMenuItem } from '@/ds/RowMenu/RowMenu'
-import { RecordingList } from '@/ui/recordings/RecordingList'
+import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
+import { useMe } from '@/ui/queries/account'
+import { useResyncRecordings, useRoomRecordings } from '@/ui/queries/recordings'
 import {
-  formatDate,
-  joinLink,
-  useCopyLink,
-  useStartMeeting
-} from '@/ui/rooms/hooks'
+  useChangeSetting,
+  useDeleteRoom,
+  useGenerateAccessCode,
+  useRemovePresentation,
+  useRenameRoom,
+  useStartMeeting,
+  useUploadPresentation
+} from '@/ui/queries/rooms'
+import { RecordingList } from '@/ui/recordings/RecordingList'
 import { RenameDialog } from '@/ui/rooms/RenameDialog'
-import { initials, ShareDialog } from '@/ui/rooms/ShareDialog'
-import { api, ApiError } from '@/session'
+import { ShareDialog } from '@/ui/rooms/ShareDialog'
+import { joinLink, useCopyLink } from '@/ui/rooms/roomLink'
 
-function Section({
+/** A part of the room panel: its heading, an action, then its content */
+function DetailSection({
   title,
   action,
   children
@@ -72,34 +82,32 @@ function Section({
   )
 }
 
-function Sharing({ room }: { room: RoomDetails }): ReactElement {
+/** Who the room is shared with, and the button of the sharing dialog */
+function RoomSharing({ room }: { room: RoomDetails }): ReactElement {
   const t = useT()
   const me = useMe()
   const [open, setOpen] = useState(false)
   if (!me.data?.organizationId) {
     return (
-      <Section title={t('share.section')}>
+      <DetailSection title={t('share.section')}>
         <Typography variant="body2" color="text.secondary">
           {t('share.b2c')}
         </Typography>
-      </Section>
+      </DetailSection>
     )
   }
   if (!me.data.limits.shareRooms) {
     return (
-      <Section title={t('share.section')}>
+      <DetailSection title={t('share.section')}>
         <Typography variant="body2" color="text.secondary">
           {t('share.disabled')}
         </Typography>
-      </Section>
+      </DetailSection>
     )
   }
-  const people = [
-    ...room.members.map(member => ({ name: member.name, email: member.email })),
-    ...room.invites.map(email => ({ name: null, email }))
-  ]
+  const people = sharedWith(room)
   return (
-    <Section
+    <DetailSection
       title={t('share.section')}
       action={
         <Button
@@ -138,11 +146,12 @@ function Sharing({ room }: { room: RoomDetails }): ReactElement {
           setOpen(false)
         }}
       />
-    </Section>
+    </DetailSection>
   )
 }
 
-function Presentation({
+/** The document the meeting opens with, to upload, replace or remove */
+function RoomPresentation({
   room,
   manage
 }: {
@@ -151,29 +160,11 @@ function Presentation({
 }): ReactElement {
   const t = useT()
   const me = useMe()
-  const client = useQueryClient()
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: ['room', room.friendlyId] })
-  const upload = useMutation({
-    mutationFn: (file: File) =>
-      api(
-        `/api/rooms/${room.friendlyId}/presentation?filename=${encodeURIComponent(file.name)}`,
-        {
-          method: 'PUT',
-          body: file,
-          headers: { 'content-type': file.type || 'application/octet-stream' }
-        }
-      ),
-    onSettled: refresh
-  })
-  const remove = useMutation({
-    mutationFn: () =>
-      api(`/api/rooms/${room.friendlyId}/presentation`, { method: 'DELETE' }),
-    onSettled: refresh
-  })
+  const upload = useUploadPresentation(room.friendlyId)
+  const remove = useRemovePresentation(room.friendlyId)
   const allowed = me.data?.limits.presentationUpload !== false
   return (
-    <Section
+    <DetailSection
       title={t('presentation.title')}
       action={
         allowed && (
@@ -248,30 +239,18 @@ function Presentation({
           {t('app.error')}
         </Alert>
       )}
-    </Section>
+    </DetailSection>
   )
 }
 
-function Recordings({ room }: { room: RoomDetails }): ReactElement {
+/** The recordings of the room, and those BBB still processes */
+function RoomRecordings({ room }: { room: RoomDetails }): ReactElement {
   const t = useT()
   const me = useMe()
-  const client = useQueryClient()
-  const recordings = useQuery({
-    queryKey: ['recordings', room.friendlyId],
-    queryFn: () =>
-      api<{ recordings: Recording[] }>(
-        `/api/rooms/${room.friendlyId}/recordings`
-      )
-  })
-  const resync = useMutation({
-    mutationFn: () =>
-      api(`/api/rooms/${room.friendlyId}/recordings/resync`, {
-        method: 'POST'
-      }),
-    onSettled: () => client.invalidateQueries({ queryKey: ['recordings'] })
-  })
+  const recordings = useRoomRecordings(room.friendlyId)
+  const resync = useResyncRecordings(room.friendlyId)
   return (
-    <Section
+    <DetailSection
       title={t('recordings.title')}
       action={
         <Tooltip title={t('recordings.resync')}>
@@ -296,15 +275,14 @@ function Recordings({ room }: { room: RoomDetails }): ReactElement {
           })}
         />
       )}
-      {recordings.data?.recordings.length === 0 &&
-        room.recordingsProcessing === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            {t('recordings.empty')}
-          </Typography>
-        )}
+      {recordings.data?.length === 0 && room.recordingsProcessing === 0 && (
+        <Typography variant="body2" color="text.secondary">
+          {t('recordings.empty')}
+        </Typography>
+      )}
       {recordings.data && (
         <RecordingList
-          recordings={recordings.data.recordings}
+          recordings={recordings.data}
           editable
           saveToDrive
           allowed={
@@ -312,135 +290,101 @@ function Recordings({ room }: { room: RoomDetails }): ReactElement {
           }
         />
       )}
-    </Section>
+    </DetailSection>
   )
 }
 
-const ACCESS_CODES: readonly RoomSettingName[] = [
-  'glViewerAccessCode',
-  'glModeratorAccessCode'
-]
-
-function Settings({ room }: { room: RoomDetails }): ReactElement {
+/** The settings of the room the organization leaves to its owner */
+function RoomSettingsList({ room }: { room: RoomDetails }): ReactElement {
   const t = useT()
   const me = useMe()
-  const client = useQueryClient()
-  const configuration = me.data?.configuration
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: ['room', room.friendlyId] })
-  const update = useMutation({
-    mutationFn: ({ name, value }: { name: RoomSettingName; value: string }) =>
-      api<RoomSettings>(`/api/rooms/${room.friendlyId}/settings`, {
-        method: 'PUT',
-        json: { name, value }
-      }),
-    onSettled: refresh
-  })
-  const generate = useMutation({
-    mutationFn: (name: RoomSettingName) =>
-      api(`/api/rooms/${room.friendlyId}/access-codes/${name}`, {
-        method: 'POST'
-      }),
-    onSettled: refresh
-  })
-  const hidden = (name: RoomSettingName) =>
-    configuration?.[name] === 'false' ||
-    (name === 'record' && me.data?.limits.canRecord === false)
+  const configuration = me.data?.configuration ?? null
+  const canRecord = me.data?.limits.canRecord !== false
+  const update = useChangeSetting(room.friendlyId)
+  const generate = useGenerateAccessCode(room.friendlyId)
   const forcedNote = (forced: boolean) =>
     forced ? t('settings.forced') : undefined
   return (
-    <Section title={t('settings.title')}>
+    <DetailSection title={t('settings.title')}>
       <List disablePadding data-testid="room-settings">
-        {roomSettingNames
-          .filter(name => !hidden(name))
-          .map(name => {
-            const forced = configuration?.[name] === 'true'
-            const value = room.settings[name]
-            const labelId = `setting-${name}`
-            if (ACCESS_CODES.includes(name)) {
-              return (
-                <ListItem
-                  key={name}
-                  disableGutters
-                  divider
-                  className="u-flex-wrap"
-                >
-                  <ListItemText
-                    id={labelId}
-                    primary={t(`settings.${name}`)}
-                    secondary={forcedNote(forced)}
-                  />
-                  <div className="u-flex u-flex-items-center">
-                    {value && (
-                      <Chip
-                        label={value}
-                        data-testid={`code-${name}`}
-                        className="u-mr-half"
-                      />
-                    )}
-                    <Button
-                      size="small"
-                      onClick={() => {
-                        generate.mutate(name)
-                      }}
-                      aria-describedby={labelId}
-                    >
-                      {t('settings.regenerate')}
-                    </Button>
-                    {value && !forced && (
-                      <Button
-                        size="small"
-                        color="error"
-                        onClick={() => {
-                          update.mutate({ name, value: '' })
-                        }}
-                        aria-describedby={labelId}
-                      >
-                        {t('common.remove')}
-                      </Button>
-                    )}
-                  </div>
-                </ListItem>
-              )
-            }
-            const checked =
-              name === 'guestPolicy'
-                ? value === 'ASK_MODERATOR'
-                : value === 'true'
+        {ROOM_SETTING_NAMES.filter(
+          name => !isHidden(name, configuration, canRecord)
+        ).map(name => {
+          const forced = isForced(name, configuration)
+          const value = room.settings[name]
+          const labelId = `setting-${name}`
+          if (isAccessCode(name)) {
             return (
-              <ListItem key={name} disableGutters divider>
+              <ListItem
+                key={name}
+                disableGutters
+                divider
+                className="u-flex-wrap"
+              >
                 <ListItemText
                   id={labelId}
                   primary={t(`settings.${name}`)}
                   secondary={forcedNote(forced)}
                 />
-                <Switch
-                  edge="end"
-                  checked={checked}
-                  disabled={forced || update.isPending}
-                  slotProps={{ input: { 'aria-labelledby': labelId } }}
-                  onChange={(_event, on) => {
-                    update.mutate({
-                      name,
-                      value:
-                        name === 'guestPolicy'
-                          ? on
-                            ? 'ASK_MODERATOR'
-                            : 'ALWAYS_ACCEPT'
-                          : String(on)
-                    })
-                  }}
-                />
+                <div className="u-flex u-flex-items-center">
+                  {value && (
+                    <Chip
+                      label={value}
+                      data-testid={`code-${name}`}
+                      className="u-mr-half"
+                    />
+                  )}
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      generate.mutate(name)
+                    }}
+                    aria-describedby={labelId}
+                  >
+                    {t('settings.regenerate')}
+                  </Button>
+                  {value && !forced && (
+                    <Button
+                      size="small"
+                      color="error"
+                      onClick={() => {
+                        update.mutate({ name, value: '' })
+                      }}
+                      aria-describedby={labelId}
+                    >
+                      {t('common.remove')}
+                    </Button>
+                  )}
+                </div>
               </ListItem>
             )
-          })}
+          }
+          return (
+            <ListItem key={name} disableGutters divider>
+              <ListItemText
+                id={labelId}
+                primary={t(`settings.${name}`)}
+                secondary={forcedNote(forced)}
+              />
+              <Switch
+                edge="end"
+                checked={isSettingOn(name, value)}
+                disabled={forced || update.isPending}
+                slotProps={{ input: { 'aria-labelledby': labelId } }}
+                onChange={(_event, on) => {
+                  update.mutate({ name, value: switchedSetting(name, on) })
+                }}
+              />
+            </ListItem>
+          )
+        })}
       </List>
       {update.isError && (
         <Alert severity="error" role="alert" className="u-mt-half">
           {t('app.error')}
         </Alert>
       )}
-    </Section>
+    </DetailSection>
   )
 }
 
@@ -455,32 +399,15 @@ export function RoomDetail({
   const t = useT()
   const lang = useLang()
   const navigate = useNavigate()
-  const client = useQueryClient()
   const copyLink = useCopyLink()
   const start = useStartMeeting()
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const manage = room.access !== 'shared'
-  const rename = useMutation({
-    mutationFn: (name: string) =>
-      api(`/api/rooms/${room.friendlyId}`, { method: 'PATCH', json: { name } }),
-    onSuccess: () => {
-      setRenaming(false)
-    },
-    onSettled: () =>
-      client
-        .invalidateQueries({ queryKey: ['room'] })
-        .then(() => client.invalidateQueries({ queryKey: ['rooms'] }))
+  const rename = useRenameRoom(room.friendlyId, () => {
+    setRenaming(false)
   })
-  const remove = useMutation({
-    mutationFn: () =>
-      api(`/api/rooms/${room.friendlyId}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['rooms'] })
-      void client.invalidateQueries({ queryKey: ['admin'] })
-      void navigate(closeTo)
-    }
-  })
+  const remove = useDeleteRoom(() => void navigate(closeTo))
   const blocked =
     start.error instanceof ApiError &&
     start.error.code === 'organization_blocked'
@@ -606,10 +533,10 @@ export function RoomDetail({
           {t('app.error')}
         </Alert>
       )}
-      {manage && <Sharing room={room} />}
-      <Presentation room={room} manage={manage} />
-      <Recordings room={room} />
-      {manage && <Settings room={room} />}
+      {manage && <RoomSharing room={room} />}
+      <RoomPresentation room={room} manage={manage} />
+      <RoomRecordings room={room} />
+      {manage && <RoomSettingsList room={room} />}
       <RenameDialog
         open={renaming}
         title={t('room.renameTitle')}
@@ -632,7 +559,7 @@ export function RoomDetail({
         confirmLabel={t('common.delete')}
         cancelLabel={t('common.cancel')}
         onConfirm={() => {
-          remove.mutate()
+          remove.mutate(room.friendlyId)
         }}
         onClose={() => {
           setDeleting(false)

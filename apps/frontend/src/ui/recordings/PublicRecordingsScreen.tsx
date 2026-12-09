@@ -9,30 +9,23 @@ import {
   Main,
   Typography
 } from '@linagora/twake-mui'
-import { useQuery } from '@tanstack/react-query'
-import type { PublicRoom, Recording } from '@twake-bbb/api-contract'
 import type { ReactElement } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 
-import { Banner, PlatformBar, useDocumentTitle, useT } from '@/App'
 import { AppFrame } from '@/ds/AppFrame/AppFrame'
-import { api } from '@/session'
+import { useT } from '@/ui/i18n/useI18n'
+import { usePublicRecordings } from '@/ui/queries/recordings'
+import { usePublicRoom } from '@/ui/queries/rooms'
 import { RecordingList } from '@/ui/recordings/RecordingList'
+import { Banner } from '@/ui/shell/Banner'
+import { PlatformBar } from '@/ui/shell/PlatformBar'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
-export function PublicRecordingsPage(): ReactElement {
+export function PublicRecordingsScreen(): ReactElement {
   const t = useT()
   const { friendlyId = '' } = useParams()
-  const room = useQuery({
-    queryKey: ['public-room', friendlyId],
-    queryFn: () => api<PublicRoom>(`/api/rooms/${friendlyId}/public`)
-  })
-  const recordings = useQuery({
-    queryKey: ['recordings', 'public', friendlyId],
-    queryFn: () =>
-      api<{ recordings: Recording[] }>(
-        `/api/rooms/${friendlyId}/public-recordings`
-      )
-  })
+  const room = usePublicRoom(friendlyId)
+  const recordings = usePublicRecordings(friendlyId)
   useDocumentTitle(
     room.data ? t('recordings.public', { name: room.data.name }) : null
   )
@@ -74,11 +67,11 @@ export function PublicRecordingsPage(): ReactElement {
                     {t('join.join')}
                   </Button>
                 </div>
-                {recordings.data.recordings.length === 0 ? (
+                {recordings.data.length === 0 ? (
                   <Empty icon={Videos} title={t('recordings.publicEmpty')} />
                 ) : (
                   <RecordingList
-                    recordings={recordings.data.recordings}
+                    recordings={recordings.data}
                     editable={false}
                     allowed={[]}
                   />

@@ -7,8 +7,6 @@ import {
   DialogTitle,
   TextField
 } from '@linagora/twake-mui'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { Room } from '@twake-bbb/api-contract'
 import {
   useId,
   useRef,
@@ -18,8 +16,10 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 
-import { useMe, useT } from '@/App'
-import { api, ApiError } from '@/session'
+import { ApiError } from '@/application/api'
+import { useT } from '@/ui/i18n/useI18n'
+import { useMe } from '@/ui/queries/account'
+import { useCreateRoom } from '@/ui/queries/rooms'
 
 export function NewRoomDialog({
   open,
@@ -33,21 +33,15 @@ export function NewRoomDialog({
   const titleId = useId()
   const input = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
-  const client = useQueryClient()
   const [name, setName] = useState('')
-  const create = useMutation({
-    mutationFn: () =>
-      api<Room>('/api/rooms', { method: 'POST', json: { name } }),
-    onSuccess: room => {
-      void client.invalidateQueries({ queryKey: ['rooms'] })
-      setName('')
-      onClose()
-      void navigate(`/rooms/${room.friendlyId}`)
-    }
+  const create = useCreateRoom(room => {
+    setName('')
+    onClose()
+    void navigate(`/rooms/${room.friendlyId}`)
   })
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (name.trim()) create.mutate()
+    if (name.trim()) create.mutate(name)
   }
   const limitReached =
     create.error instanceof ApiError && create.error.code === 'room_limit'

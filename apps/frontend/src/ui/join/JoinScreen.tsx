@@ -13,8 +13,6 @@ import {
   TextField,
   Typography
 } from '@linagora/twake-mui'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import type { JoinOutcome, PublicRoom } from '@twake-bbb/api-contract'
 import {
   useEffect,
   useEffectEvent,
@@ -24,17 +22,18 @@ import {
 } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 
-import {
-  Banner,
-  PlatformBar,
-  useDocumentTitle,
-  useSessionUser,
-  useT
-} from '@/App'
+import { ApiError } from '@/application/api'
+import type { JoinRefusal } from '@/application/rooms'
 import { AppFrame } from '@/ds/AppFrame/AppFrame'
-import { api, ApiError, signIn } from '@/session'
+import { useT } from '@/ui/i18n/useI18n'
+import { useJoinMeeting, usePublicRoom } from '@/ui/queries/rooms'
+import { useWebinarApi } from '@/ui/api/WebinarApiProvider'
+import { useSession } from '@/ui/session/SessionProvider'
+import { Banner } from '@/ui/shell/Banner'
+import { PlatformBar } from '@/ui/shell/PlatformBar'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
-const REFUSALS: Record<string, string> = {
+const REFUSALS: Record<JoinRefusal, string> = {
   authentication_required: 'join.authRequired',
   access_code: 'join.badCode',
   recording_consent: 'join.consentRequired',
@@ -42,64 +41,52 @@ const REFUSALS: Record<string, string> = {
   organization_blocked: 'join.blocked'
 }
 
-export function JoinPage(): ReactElement {
+export function JoinScreen(): ReactElement {
   const t = useT()
-  const user = useSessionUser()
+  const api = useWebinarApi()
+  const { user, signIn } = useSession()
   const { friendlyId = '' } = useParams()
   const [name, setName] = useState('')
   const [accessCode, setAccessCode] = useState('')
   const [consent, setConsent] = useState(false)
   const [waiting, setWaiting] = useState(false)
-  const room = useQuery({
-    queryKey: ['public-room', friendlyId],
-    queryFn: () => api<PublicRoom>(`/api/rooms/${friendlyId}/public`)
-  })
-  const join = useMutation({
-    mutationFn: () =>
-      api<JoinOutcome>(`/api/rooms/${friendlyId}/join`, {
-        method: 'POST',
-        json: {
-          ...(user ? {} : { name: name.trim() }),
-          ...(accessCode.trim() ? { accessCode: accessCode.trim() } : {}),
-          recordingConsent: consent
-        }
-      }),
-    onSuccess: outcome => {
-      if (outcome.status === 'joined') {
-        setWaiting(false)
-        window.location.assign(outcome.url)
-      } else {
-        setWaiting(outcome.status === 'waiting')
-      }
+  const room = usePublicRoom(friendlyId)
+  const join = useJoinMeeting(friendlyId, outcome => {
+    if (outcome.status === 'joined') {
+      setWaiting(false)
+      window.location.assign(outcome.url)
+    } else {
+      setWaiting(outcome.status === 'waiting')
     }
   })
-  const joinAgain = useEffectEvent(() => {
-    join.mutate()
-  })
+  const joinNow = () => {
+    join.mutate({
+      ...(user ? {} : { name: name.trim() }),
+      ...(accessCode.trim() ? { accessCode: accessCode.trim() } : {}),
+      recordingConsent: consent
+    })
+  }
+  const joinAgain = useEffectEvent(joinNow)
 
   // Waiting: the server tells when the meeting starts; a slow poll covers a
   // stream that a proxy cut.
   useEffect(() => {
     if (!waiting) return
-    const stream = new EventSource(`/api/rooms/${friendlyId}/stream`)
-    stream.addEventListener('status', event => {
-      const { online } = JSON.parse((event as MessageEvent<string>).data) as {
-        online: boolean
-      }
+    const stop = api.watchRoomStatus(friendlyId, online => {
       if (online) joinAgain()
     })
     const poll = setInterval(() => {
       joinAgain()
     }, 20_000)
     return () => {
-      stream.close()
+      stop()
       clearInterval(poll)
     }
-  }, [waiting, friendlyId])
+  }, [api, waiting, friendlyId])
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    join.mutate()
+    joinNow()
   }
   const outcome = join.data
   const refusal =

@@ -8,18 +8,23 @@ import {
   MenuItem,
   Select
 } from '@linagora/twake-mui'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { Recording, Visibility } from '@twake-bbb/api-contract'
 import { useState, type ReactElement } from 'react'
 
-import { useLang, useT } from '@/App'
+import {
+  hasMp4,
+  visibilityChoices,
+  type Recording,
+  type Visibility
+} from '@/domain/recording'
 import { ConfirmDialog } from '@/ds/ConfirmDialog/ConfirmDialog'
 import { RowMenu } from '@/ds/RowMenu/RowMenu'
+import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
+import { useChangeRecording, useDeleteRecording } from '@/ui/queries/recordings'
+import {
+  useSaveToDrive,
+  type SaveToDrive
+} from '@/ui/recordings/useSaveToDrive'
 import { RenameDialog } from '@/ui/rooms/RenameDialog'
-import { formatDate } from '@/ui/rooms/hooks'
-import { api } from '@/session'
-
-import { useSaveToDrive, type SaveToDrive } from './useSaveToDrive'
 
 function RecordingRow({
   recording,
@@ -36,34 +41,19 @@ function RecordingRow({
 }): ReactElement {
   const t = useT()
   const lang = useLang()
-  const client = useQueryClient()
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const path = `/api/recordings/${encodeURIComponent(recording.recordId)}`
-  const refresh = () => client.invalidateQueries({ queryKey: ['recordings'] })
-  const update = useMutation({
-    mutationFn: (body: { name?: string; visibility?: Visibility }) =>
-      api(path, { method: 'PATCH', json: body }),
-    onSuccess: () => {
-      setRenaming(false)
-    },
-    onSettled: refresh
+  const update = useChangeRecording(recording.recordId, () => {
+    setRenaming(false)
   })
-  const remove = useMutation({
-    mutationFn: () => api(path, { method: 'DELETE' }),
-    onSettled: refresh
-  })
+  const remove = useDeleteRecording(recording.recordId)
   const details = [
     showRoom ? recording.room.name : null,
     formatDate(recording.recordedAt, lang),
     t('recordings.minutes', { count: recording.lengthMinutes }),
     t('recordings.users', { smart_count: recording.participants })
   ].filter(Boolean)
-  // BBB serves the mp4 of its "video" format while the recording is published
-  const canSave =
-    drive.isAvailable &&
-    recording.visibility !== 'Unpublished' &&
-    recording.formats.some(format => format.type === 'video')
+  const canSave = drive.isAvailable && hasMp4(recording)
   const driveStatus = drive.statusOf(recording.recordId)
   const menuItems = [
     ...(canSave
@@ -133,7 +123,7 @@ function RecordingRow({
               update.mutate({ visibility: event.target.value })
             }}
           >
-            {[...new Set([...allowed, recording.visibility])].map(value => (
+            {visibilityChoices(allowed, recording.visibility).map(value => (
               <MenuItem
                 key={value}
                 value={value}

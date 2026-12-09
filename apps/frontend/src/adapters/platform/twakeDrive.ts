@@ -1,27 +1,22 @@
 import type { App, Sdk } from '@linagora/twake-sdk'
 import { Intents } from 'cozy-interapp'
 
+import type { Drive, FileToSave, SavedFile } from '@/application/drive'
+
 /**
  * The folder of Drive for the files of meetings (twake-drive
  * `docs/upload-intent.md`: the stack creates it under Downloads).
  */
-export const MEETINGS_FOLDER_ID = 'io.cozy.apps/meetings'
+const MEETINGS_FOLDER_ID = 'io.cozy.apps/meetings'
 
 /** Time Drive has to say it is ready: a cross-origin frame tells no load error */
-export const DRIVE_READY_TIMEOUT_MS = 20_000
+const DRIVE_READY_TIMEOUT_MS = 20_000
 
 /**
  * Time the upload may take once Drive is ready: it reports no progress. Past
  * it the outcome is unknown, the file may still land in Drive.
  */
-export const DRIVE_UPLOAD_TIMEOUT_MS = 300_000
-
-/** A file Drive stored */
-export interface SavedFile {
-  id: string
-  name: string
-  dirId: string
-}
+const DRIVE_UPLOAD_TIMEOUT_MS = 300_000
 
 /**
  * The installed app that stores files from a URL (`UPLOAD io.cozy.files` in
@@ -44,24 +39,6 @@ export function findUploadApp(apps: readonly App[]): App | null {
       })
     }) ?? null
   )
-}
-
-const pad = (value: number) => String(value).padStart(2, '0')
-
-/**
- * `<name> <YYYY-MM-DD HH.mm>.mp4`, in local time: the recordings of a room
- * share its name. Without the characters a file name may not hold.
- */
-export function recordingFileName(name: string, recordedAt: string): string {
-  const date = new Date(recordedAt)
-  const stamp = `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}`
-  const base = Array.from(name, char =>
-    char.charCodeAt(0) < 0x20 || '/\\:*?"<>|'.includes(char) ? ' ' : char
-  )
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return `${base || 'Recording'} ${stamp}.mp4`
 }
 
 function readString(value: unknown): string | null {
@@ -91,20 +68,14 @@ export function readSavedFile(
 /**
  * One file into the meetings folder of Drive, through its UPLOAD intent
  * from a URL: the stack downloads it, the browser never sees its bytes.
- * The frame of the intent has no interface and goes in `element`, hidden.
- * Resolves with what Drive stored, null when it took too long or stored
- * something else; rejects when Drive answers an error.
  */
-export async function saveUrlToDrive(
+async function saveUrlToDrive(
   sdk: Sdk,
-  file: { url: string; name: string; size: number },
+  file: FileToSave,
   element: HTMLElement,
-  frameTitle: string,
-  {
-    readyTimeout = DRIVE_READY_TIMEOUT_MS,
-    uploadTimeout = DRIVE_UPLOAD_TIMEOUT_MS
-  }: { readyTimeout?: number; uploadTimeout?: number } = {}
+  frameTitle: string
 ): Promise<SavedFile | null> {
+  const readyTimeout = DRIVE_READY_TIMEOUT_MS
   const started = new Intents({ client: sdk })
     .create('UPLOAD', 'io.cozy.files', {
       url: file.url,
@@ -116,7 +87,7 @@ export async function saveUrlToDrive(
   const late = new Promise<null>(resolve => {
     timer = setTimeout(() => {
       resolve(null)
-    }, readyTimeout + uploadTimeout)
+    }, readyTimeout + DRIVE_UPLOAD_TIMEOUT_MS)
   })
   try {
     const document = await Promise.race([started, late])
@@ -125,5 +96,24 @@ export async function saveUrlToDrive(
     clearTimeout(timer)
     // A stopped intent never settles; stopping a settled one is harmless
     started.stop()
+  }
+}
+
+/**
+ * Drive on the person's Workplace, through the platform client: the UPLOAD
+ * intent of `io.cozy.files` with cozy-interapp, as Twake Mail saves its
+ * attachments.
+ */
+export function twakeDrive(sdk: Sdk): Drive {
+  return {
+    // The client keeps the apps for the page, the bar asks for them too
+    findUploadApp: async () =>
+      findUploadApp(await sdk.getAllApps())?.slug ?? null,
+    saveUrl: (file, container, frameTitle) =>
+      saveUrlToDrive(sdk, file, container, frameTitle),
+    fileUrl: (appSlug, fileId) =>
+      sdk
+        .getAppURL(appSlug, `#/file/${encodeURIComponent(fileId)}`)
+        .catch(() => null)
   }
 }

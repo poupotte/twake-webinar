@@ -6,26 +6,20 @@ import {
   TextField,
   Typography
 } from '@linagora/twake-mui'
-import { useQuery } from '@tanstack/react-query'
-import type { Recording } from '@twake-bbb/api-contract'
 import { useState, type ReactElement } from 'react'
 
-import { useDocumentTitle, useMe, useT } from '@/App'
-import { api } from '@/session'
+import { useT } from '@/ui/i18n/useI18n'
+import { useMe } from '@/ui/queries/account'
+import { useMyRecordings } from '@/ui/queries/recordings'
 import { RecordingList } from '@/ui/recordings/RecordingList'
+import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
-export function RecordingsPage(): ReactElement {
+export function RecordingsScreen(): ReactElement {
   const t = useT()
   const me = useMe()
   const [q, setQ] = useState('')
   useDocumentTitle(t('recordings.title'))
-  const recordings = useQuery({
-    queryKey: ['recordings', 'mine', q],
-    queryFn: () =>
-      api<{ recordings: Recording[] }>(
-        `/api/recordings?q=${encodeURIComponent(q)}`
-      )
-  })
+  const recordings = useMyRecordings(q)
   return (
     <div className="u-p-2 u-ov-auto">
       <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
@@ -52,16 +46,16 @@ export function RecordingsPage(): ReactElement {
           {t('app.error')}
         </Alert>
       )}
-      {recordings.data?.recordings.length === 0 && (
+      {recordings.data?.length === 0 && (
         <Empty
           icon={Videos}
           title={t('recordings.emptyTitle')}
           text={q ? t('recordings.noMatch') : t('recordings.emptyText')}
         />
       )}
-      {recordings.data && recordings.data.recordings.length > 0 && (
+      {recordings.data && recordings.data.length > 0 && (
         <RecordingList
-          recordings={recordings.data.recordings}
+          recordings={recordings.data}
           editable
           showRoom
           saveToDrive

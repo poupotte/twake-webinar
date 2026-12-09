@@ -1,12 +1,13 @@
 import { Button, useAlert } from '@linagora/twake-mui'
 import { useQuery } from '@tanstack/react-query'
-import type { Recording, RecordingFile } from '@twake-bbb/api-contract'
 import { useCallback, useState, type ReactElement } from 'react'
 
-import { useT, useWorkplaceSdk } from '@/App'
-import { api, ApiError } from '@/session'
-
-import { findUploadApp, recordingFileName, saveUrlToDrive } from './saveToDrive'
+import { ApiError } from '@/application/api'
+import { recordingFileName, type Recording } from '@/domain/recording'
+import { useWebinarApi } from '@/ui/api/WebinarApiProvider'
+import { useDrive } from '@/ui/drive/DriveProvider'
+import { useT } from '@/ui/i18n/useI18n'
+import { keys } from '@/ui/queries/keys'
 
 export type DriveSaveStatus = 'idle' | 'saving' | 'saved'
 
@@ -29,16 +30,16 @@ export interface SaveToDrive {
 export function useSaveToDrive(isEnabled: boolean): SaveToDrive {
   const t = useT()
   const { showAlert } = useAlert()
-  const sdk = useWorkplaceSdk()
-  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- one SDK per session, whose token stays out of the key
-  const apps = useQuery({
-    queryKey: ['workplace', 'apps'],
-    // The client keeps the apps for the page, the bar asks for them too
-    queryFn: () => (sdk ? sdk.getAllApps() : Promise.resolve([])),
-    enabled: isEnabled && sdk !== null,
+  const api = useWebinarApi()
+  const drive = useDrive()
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- one Drive per session, whose token stays out of the key
+  const uploadApp = useQuery({
+    queryKey: keys.uploadApp(),
+    queryFn: () => (drive ? drive.findUploadApp() : Promise.resolve(null)),
+    enabled: isEnabled && drive !== null,
     staleTime: 5 * 60_000
   })
-  const uploadApp = apps.data ? findUploadApp(apps.data) : null
+  const appSlug = uploadApp.data ?? null
   const [statuses, setStatuses] = useState<
     ReadonlyMap<string, DriveSaveStatus>
   >(new Map())
@@ -50,16 +51,13 @@ export function useSaveToDrive(isEnabled: boolean): SaveToDrive {
 
   const save = useCallback(
     (recording: Recording): void => {
-      if (sdk === null || container === null || uploadApp === null) return
+      if (drive === null || container === null || appSlug === null) return
       const { recordId } = recording
       setStatus(recordId, 'saving')
       void (async () => {
         try {
-          const file = await api<RecordingFile>(
-            `/api/recordings/${encodeURIComponent(recordId)}/file`
-          )
-          const saved = await saveUrlToDrive(
-            sdk,
+          const file = await api.recordingFile(recordId)
+          const saved = await drive.saveUrl(
             {
               ...file,
               name: recordingFileName(recording.name, recording.recordedAt)
@@ -70,9 +68,7 @@ export function useSaveToDrive(isEnabled: boolean): SaveToDrive {
           if (saved === null)
             throw new Error('Drive stored no file of the expected size')
           setStatus(recordId, 'saved')
-          const href = await sdk
-            .getAppURL(uploadApp.slug, `#/file/${encodeURIComponent(saved.id)}`)
-            .catch(() => null)
+          const href = await drive.fileUrl(appSlug, saved.id)
           showAlert({
             message: t('recordings.drive.stored', { name: saved.name }),
             severity: 'success',
@@ -103,11 +99,11 @@ export function useSaveToDrive(isEnabled: boolean): SaveToDrive {
         }
       })()
     },
-    [sdk, container, uploadApp, setStatus, showAlert, t]
+    [api, drive, container, appSlug, setStatus, showAlert, t]
   )
 
   return {
-    isAvailable: isEnabled && uploadApp !== null,
+    isAvailable: isEnabled && appSlug !== null,
     statusOf: recordId => statuses.get(recordId) ?? 'idle',
     save,
     frames: <div ref={setContainer} hidden data-testid="drive-frames" />

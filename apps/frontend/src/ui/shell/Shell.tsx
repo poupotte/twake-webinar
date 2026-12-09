@@ -26,14 +26,18 @@ import {
 } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
-import { Banner, PlatformBar, useMe, useT } from '@/App'
 import {
   AppFrame,
   DesktopOnly,
   FabSlot,
   ViewRoot
 } from '@/ds/AppFrame/AppFrame'
+import { ADMIN_SECTIONS } from '@/ui/admin/sections'
+import { useT } from '@/ui/i18n/useI18n'
+import { useMe } from '@/ui/queries/account'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
+import { Banner } from '@/ui/shell/Banner'
+import { PlatformBar } from '@/ui/shell/PlatformBar'
 
 const NewRoomContext = createContext<() => void>(() => undefined)
 /** Opens the dialog that creates a room. */
@@ -74,13 +78,6 @@ const ENTRIES: Entry[] = [
     admin: true
   }
 ]
-
-export const ADMIN_SECTIONS = [
-  'rooms',
-  'recordings',
-  'settings',
-  'configuration'
-] as const
 
 function NavEntry({
   to,
