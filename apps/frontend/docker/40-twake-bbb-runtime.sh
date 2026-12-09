@@ -20,7 +20,7 @@ echo "resolver ${RESOLVER:-127.0.0.11} valid=10s ipv6=off;" >>"$OUT/upstream.con
 origin() { printf '%s' "$1" | sed -E 's#^(https?://[^/]+).*$#\1#'; }
 sso=$(origin "${SSO_BASE_URL:-}")
 connect="'self' $sso ${CSP_CONNECT_SRC:-}"
-frame="'self' $sso"
+frame="'self' $sso ${CSP_FRAME_SRC:-}"
 img="'self' data: blob: https:"
 cat >"$OUT/security-headers.conf" <<CONF
 add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src $img; font-src 'self' data:; connect-src $connect; frame-src $frame; frame-ancestors 'self'; base-uri 'self'; form-action 'self' $sso" always;

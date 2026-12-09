@@ -117,7 +117,17 @@
     "Unpublished": "Non publié",
     "Protected": "Protégé",
     "Public": "Public",
-    "Public/Protected": "Public et protégé"
+    "Public/Protected": "Public et protégé",
+    "drive": {
+      "save": "Enregistrer dans Drive",
+      "saving": "Enregistrement dans Drive…",
+      "saved": "Enregistré dans Drive",
+      "stored": "« %{name} » est enregistré dans Drive.",
+      "open": "Voir dans Drive",
+      "noFile": "Cet enregistrement n'a pas encore de fichier vidéo à enregistrer.",
+      "failed": "L'enregistrement n'a pas pu être enregistré dans Drive. Réessayez plus tard.",
+      "frameTitle": "Twake Drive"
+    }
   },
   "join": {
     "pageTitle": "Rejoindre %{name}",

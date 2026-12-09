@@ -19,6 +19,8 @@ export interface RowMenuItem {
   icon: IconProps['icon']
   onClick: () => void
   danger?: boolean
+  /** Shown but not chosen: an action under way or done */
+  disabled?: boolean
 }
 
 export interface RowMenuProps {
@@ -64,6 +66,7 @@ export function RowMenu({ label, items, ...rest }: RowMenuProps): ReactElement |
             <ActionsMenuItem
               key={item.label}
               autoFocus={index === 0}
+              disabled={item.disabled}
               onClick={() => {
                 setOpen(false)
                 // A dialog the action opens gives the focus back to the button

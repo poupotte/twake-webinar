@@ -1,6 +1,6 @@
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
 import { AlertProvider, Alert, Button, TwakeMuiThemeProvider } from '@linagora/twake-mui'
-import { createSdk } from '@linagora/twake-sdk'
+import { createSdk, type Sdk } from '@linagora/twake-sdk'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import type { Me } from '@twake-bbb/api-contract'
 import { createContext, useContext, useEffect, useMemo, type ReactElement, type ReactNode } from 'react'
@@ -47,6 +47,10 @@ export function useDocumentTitle(view: string | null): void {
 const SessionContext = createContext<SessionUser | null>(null)
 export const useSessionUser = () => useContext(SessionContext)
 
+/** The client of the user's Twake Workplace: the bar, the intents of Drive */
+const WorkplaceContext = createContext<Sdk | null>(null)
+export const useWorkplaceSdk = () => useContext(WorkplaceContext)
+
 export function useMe() {
   const user = useSessionUser()
   return useQuery({
@@ -70,13 +74,22 @@ const queryClient = new QueryClient({
 })
 
 export function App({ user }: { user: SessionUser | null }): ReactElement {
+  const sdk = useMemo(
+    () =>
+      user?.workplaceFqdn && user.idToken
+        ? createSdk({ platformURL: `https://${user.workplaceFqdn}`, idToken: user.idToken })
+        : null,
+    [user]
+  )
   return (
     <SessionContext.Provider value={user}>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <Localized />
-        </BrowserRouter>
-      </QueryClientProvider>
+      <WorkplaceContext.Provider value={sdk}>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <Localized />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </WorkplaceContext.Provider>
     </SessionContext.Provider>
   )
 }
@@ -131,13 +144,7 @@ function AppRoutes(): ReactElement {
 export function PlatformBar(): ReactElement {
   const t = useT()
   const user = useSessionUser()
-  const sdk = useMemo(
-    () =>
-      user?.workplaceFqdn && user.idToken
-        ? createSdk({ platformURL: `https://${user.workplaceFqdn}`, idToken: user.idToken })
-        : null,
-    [user]
-  )
+  const sdk = useWorkplaceSdk()
   const app = {
     slug: 'bbb',
     name: t('app.name'),

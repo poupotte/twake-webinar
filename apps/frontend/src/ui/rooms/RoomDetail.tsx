@@ -223,6 +223,7 @@ function Recordings({ room }: { room: RoomDetails }): ReactElement {
         <RecordingList
           recordings={recordings.data.recordings}
           editable
+          saveToDrive
           allowed={me.data?.limits.allowedVisibilities ?? ['Published', 'Unpublished']}
         />
       )}

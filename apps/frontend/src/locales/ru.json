@@ -117,7 +117,17 @@
     "Unpublished": "Не опубликована",
     "Protected": "Защищена",
     "Public": "Публичная",
-    "Public/Protected": "Публичная/защищена"
+    "Public/Protected": "Публичная/защищена",
+    "drive": {
+      "save": "Сохранить в Drive",
+      "saving": "Сохранение в Drive…",
+      "saved": "Сохранено в Drive",
+      "stored": "«%{name}» сохранён в Drive.",
+      "open": "Открыть в Drive",
+      "noFile": "У этой записи пока нет видеофайла для сохранения.",
+      "failed": "Не удалось сохранить запись в Drive. Повторите попытку позже.",
+      "frameTitle": "Twake Drive"
+    }
   },
   "join": {
     "pageTitle": "Присоединиться к «%{name}»",

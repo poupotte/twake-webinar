@@ -41,6 +41,8 @@ workplace stacks the bar talks to).
 ```sh
 GREENLIGHT_DATABASE_URL=postgres://<read-only>@<greenlight-db>/greenlight \
 DATABASE_MIGRATION_URL=postgres://twake_bbb_owner:...@<db>/twake_bbb \
+- The frontend lets the workplace frame in (`CSP_FRAME_SRC`, here
+  `https://*.<domain>`), for the intents of Drive.
 node src/tools/importGreenlight.ts --storage /path/to/greenlight/storage [--organization <org_id>] [--dry-run]
 ```
 

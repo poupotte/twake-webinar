@@ -22,6 +22,7 @@
     "@mui/material": "^9.4.0",
     "@tanstack/react-query": "^5.104.1",
     "@twake-bbb/api-contract": "*",
+    "cozy-interapp": "0.24.2",
     "openid-client": "^6.8.8",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

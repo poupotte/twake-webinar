@@ -117,7 +117,17 @@
     "Unpublished": "Unpublished",
     "Protected": "Protected",
     "Public": "Public",
-    "Public/Protected": "Public/Protected"
+    "Public/Protected": "Public/Protected",
+    "drive": {
+      "save": "Save to Drive",
+      "saving": "Saving to Drive…",
+      "saved": "Saved to Drive",
+      "stored": "\"%{name}\" is saved in Drive.",
+      "open": "See in Drive",
+      "noFile": "This recording has no video file to save yet.",
+      "failed": "The recording could not be saved to Drive. Try again later.",
+      "frameTitle": "Twake Drive"
+    }
   },
   "join": {
     "pageTitle": "Join %{name}",

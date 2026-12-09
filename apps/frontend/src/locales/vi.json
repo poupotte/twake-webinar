@@ -117,7 +117,17 @@
     "Unpublished": "Chưa xuất bản",
     "Protected": "Được bảo vệ",
     "Public": "Công khai",
-    "Public/Protected": "Công khai/Được bảo vệ"
+    "Public/Protected": "Công khai/Được bảo vệ",
+    "drive": {
+      "save": "Lưu vào Drive",
+      "saving": "Đang lưu vào Drive…",
+      "saved": "Đã lưu vào Drive",
+      "stored": "\"%{name}\" đã được lưu vào Drive.",
+      "open": "Xem trong Drive",
+      "noFile": "Bản ghi này chưa có tệp video để lưu.",
+      "failed": "Không thể lưu bản ghi vào Drive. Vui lòng thử lại sau.",
+      "frameTitle": "Twake Drive"
+    }
   },
   "join": {
     "pageTitle": "Tham gia %{name}",

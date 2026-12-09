@@ -39,6 +39,7 @@ export function RecordingsPage(): ReactElement {
           recordings={recordings.data.recordings}
           editable
           showRoom
+          saveToDrive
           allowed={me.data?.limits.allowedVisibilities ?? []}
         />
       )}

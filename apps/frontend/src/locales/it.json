@@ -117,7 +117,17 @@
     "Unpublished": "Non pubblicata",
     "Protected": "Protetta",
     "Public": "Pubblica",
-    "Public/Protected": "Pubblica/Protetta"
+    "Public/Protected": "Pubblica/Protetta",
+    "drive": {
+      "save": "Salva in Drive",
+      "saving": "Salvataggio in Drive…",
+      "saved": "Salvato in Drive",
+      "stored": "«%{name}» è salvato in Drive.",
+      "open": "Vedi in Drive",
+      "noFile": "Questa registrazione non ha ancora un file video da salvare.",
+      "failed": "Impossibile salvare la registrazione in Drive. Riprova più tardi.",
+      "frameTitle": "Twake Drive"
+    }
   },
   "join": {
     "pageTitle": "Partecipa a %{name}",

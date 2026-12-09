@@ -1,4 +1,4 @@
-import { Icon, Pen, Trash, Videos } from '@linagora/twake-icons'
+import { Drive, Icon, Pen, Trash, Videos } from '@linagora/twake-icons'
 import {
   Button,
   List,
@@ -19,16 +19,20 @@ import { RenameDialog } from '@/ui/rooms/RenameDialog'
 import { formatDate } from '@/ui/rooms/hooks'
 import { api } from '@/session'
 
+import { useSaveToDrive, type SaveToDrive } from './useSaveToDrive'
+
 function RecordingRow({
   recording,
   editable,
   allowed,
-  showRoom
+  showRoom,
+  drive
 }: {
   recording: Recording
   editable: boolean
   allowed: readonly Visibility[]
   showRoom: boolean
+  drive: SaveToDrive
 }): ReactElement {
   const t = useT()
   const lang = useLang()
@@ -52,6 +56,30 @@ function RecordingRow({
     t('recordings.minutes', { count: recording.lengthMinutes }),
     t('recordings.users', { smart_count: recording.participants })
   ].filter(Boolean)
+  // BBB serves the mp4 of its "video" format while the recording is published
+  const canSave =
+    drive.isAvailable &&
+    recording.visibility !== 'Unpublished' &&
+    recording.formats.some(format => format.type === 'video')
+  const driveStatus = drive.statusOf(recording.recordId)
+  const menuItems = [
+    ...(canSave
+      ? [
+          {
+            label: t(`recordings.drive.${driveStatus === 'idle' ? 'save' : driveStatus}`),
+            icon: Drive,
+            disabled: driveStatus !== 'idle',
+            onClick: () => drive.save(recording)
+          }
+        ]
+      : []),
+    ...(editable
+      ? [
+          { label: t('common.rename'), icon: Pen, onClick: () => setRenaming(true) },
+          { label: t('common.delete'), icon: Trash, danger: true, onClick: () => setDeleting(true) }
+        ]
+      : [])
+  ]
   return (
     <ListItem divider data-testid="recording-row" className="u-flex-wrap">
       <ListItemIcon>
@@ -79,14 +107,8 @@ function RecordingRow({
             ))}
           </Select>
         ) : null}
-        {editable && (
-          <RowMenu
-            label={t('common.moreActions', { name: recording.name })}
-            items={[
-              { label: t('common.rename'), icon: Pen, onClick: () => setRenaming(true) },
-              { label: t('common.delete'), icon: Trash, danger: true, onClick: () => setDeleting(true) }
-            ]}
-          />
+        {menuItems.length > 0 && (
+          <RowMenu label={t('common.moreActions', { name: recording.name })} items={menuItems} />
         )}
       </div>
       <RenameDialog
@@ -117,24 +139,33 @@ export function RecordingList({
   recordings,
   editable,
   allowed,
-  showRoom = false
+  showRoom = false,
+  saveToDrive = false
 }: {
   recordings: Recording[]
   editable: boolean
   allowed: readonly Visibility[]
   showRoom?: boolean
+  /** Offers "Save to Drive", to the users who may list the recordings */
+  saveToDrive?: boolean
 }): ReactElement {
+  const drive = useSaveToDrive(saveToDrive)
   return (
-    <List disablePadding data-testid="recordings-list">
-      {recordings.map(recording => (
-        <RecordingRow
-          key={recording.recordId}
-          recording={recording}
-          editable={editable}
-          allowed={allowed}
-          showRoom={showRoom}
-        />
-      ))}
-    </List>
+    <>
+      <List disablePadding data-testid="recordings-list">
+        {recordings.map(recording => (
+          <RecordingRow
+            key={recording.recordId}
+            recording={recording}
+            editable={editable}
+            allowed={allowed}
+            showRoom={showRoom}
+            drive={drive}
+          />
+        ))}
+      </List>
+      {/* The frames of the UPLOAD intents of Drive: no interface */}
+      <div ref={drive.frameContainerRef} hidden data-testid="drive-frames" />
+    </>
   )
 }

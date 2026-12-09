@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { BBB_SERVER, closeAll, createRoom, expectInMeeting, guestPage, joinAudio, moreAction, settingSwitch, signedIn, uniqueName } from './helpers'
+import { BBB_SERVER, closeAll, createRoom, expectInMeeting, expectNoA11yViolations, guestPage, joinAudio, moreAction, settingSwitch, signedIn, uniqueName } from './helpers'
 
 test.afterEach(closeAll)
 
@@ -41,8 +41,15 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   if (await confirm.first().isVisible({ timeout: 5_000 }).catch(() => false)) await confirm.first().click()
 
   // meeting_ended reached the app: the recording is on its way
+  // (BBB may be done with a short recording a few seconds later, so the
+  // recording itself counts too)
   await page.goto(`/rooms/${friendlyId}`)
-  await expect(page.getByText(/1 recording processing/)).toBeVisible({ timeout: 90_000 })
+  await expect(async () => {
+    await page.reload()
+    await expect(page.getByText(/1 recording processing/).or(page.getByTestId('recording-row'))).toBeVisible({
+      timeout: 5_000
+    })
+  }).toPass({ timeout: 90_000, intervals: [5_000] })
 
   // recording_ready, signed with the BBB secret, brings it in
   await expect(async () => {
@@ -52,6 +59,30 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   const row = page.getByTestId('recording-row')
   await expect(row).toContainText(name)
   await expect(page.getByText(/recording processing/)).toHaveCount(0)
+
+  // BBB makes the mp4 of its "video" format after the playback: Drive stores
+  // it from its URL (UPLOAD intent), in the folder of the meeting recordings
+  await expect(async () => {
+    await page.reload()
+    await expect(row.getByRole('link', { name: 'video' })).toBeVisible({ timeout: 5_000 })
+  }).toPass({ timeout: 5 * 60_000, intervals: [10_000] })
+  await moreAction(row, 'Save to Drive')
+  const saved = page.getByRole('alert').filter({ hasText: 'is saved in Drive' })
+  await expect(saved).toContainText(`"${name} `, { timeout: 120_000 })
+  const fileName = /"(.+\.mp4)"/.exec(await saved.innerText())?.[1] ?? ''
+  const driveLink = saved.getByRole('link', { name: 'See in Drive' })
+  await expect(driveLink).toHaveAttribute('href', /^https:\/\/user1-drive\.example\.com\/#\/file\//)
+  // Once the alert has faded in: axe reads the colors of each step of it
+  await expect(saved).toHaveCSS('opacity', '1')
+  await expectNoA11yViolations(page)
+  await row.getByRole('button', { name: /^More actions for/ }).click()
+  await expect(page.getByRole('menuitem', { name: 'Saved to Drive' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  const drive = await page.context().newPage()
+  await drive.goto((await driveLink.getAttribute('href')) ?? '')
+  await expect(drive.getByText(fileName).first()).toBeVisible({ timeout: 60_000 })
+  await drive.screenshot({ path: 'results/drive-recording.png' })
+  await drive.close()
 
   // The organization's default visibility applies, then the owner opens it to anyone
   await row.getByLabel('Visibility').click()

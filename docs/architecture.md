@@ -79,6 +79,21 @@ twake-css classes only; what twake-mui lacks lives in `src/ds/`, listed in
 
 LemonLDAP 2.21 keeps the request of a refused silent sign-in (`prompt=none`)
 in its `lemonldappdata` cookie and answers it after the next login, with a
+### Save to Drive
+
+A recording goes to the user's Drive as Twake Mail saves an attachment: the
+bytes go from server to server. BBB makes an mp4 of each recording (its
+"video" format, next to "presentation"), the backend gives its URL and size
+(`GET /api/recordings/:recordId/file`), and the frontend sends the UPLOAD
+intent of `io.cozy.files` with that URL to the stack of the user's workplace
+(`@linagora/twake-sdk` for the token, cozy-interapp for the exchange). The
+app that declares it, Drive, runs in a hidden frame and the stack downloads
+the file into `Downloads/Meeting Recordings` (`io.cozy.apps/meetings`). The
+action shows only when an installed app declares that intent and the
+recording has the mp4. The mp4 is served by BBB as its playback is, to
+anyone who has the link while the recording is published. The contract is
+twake-drive's `docs/upload-intent.md`.
+
 state that is not the expected one. `src/session.ts` restarts the sign-in
 once in that case: the SSO session exists by then, so it comes straight back
 to the page the user started from. twake-tasks has the same issue in a

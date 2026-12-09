@@ -117,7 +117,17 @@
     "Unpublished": "No publicada",
     "Protected": "Protegida",
     "Public": "Pública",
-    "Public/Protected": "Pública/Protegida"
+    "Public/Protected": "Pública/Protegida",
+    "drive": {
+      "save": "Guardar en Drive",
+      "saving": "Guardando en Drive…",
+      "saved": "Guardado en Drive",
+      "stored": "«%{name}» está guardado en Drive.",
+      "open": "Ver en Drive",
+      "noFile": "Esta grabación aún no tiene un archivo de vídeo para guardar.",
+      "failed": "No se pudo guardar la grabación en Drive. Inténtelo más tarde.",
+      "frameTitle": "Twake Drive"
+    }
   },
   "join": {
     "pageTitle": "Unirse a %{name}",
