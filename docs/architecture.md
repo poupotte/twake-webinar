@@ -75,9 +75,62 @@ The screens follow the other Twake apps rather than Greenlight: the twake-mui
 `Layout` with a `Sidebar` (a bottom navigation on mobile), "New room" at the
 top of it (a floating button on mobile), the rooms as a list with the room
 open in a panel next to it, sharing in a dialog, and the administration
-sections under its sidebar entry. Pages use twake-mui components and
+sections under its sidebar entry. Screens use twake-mui components and
 twake-css classes only; what twake-mui lacks lives in `src/ds/`, listed in
 [twake-mui gaps](twake-mui-gaps.md).
+
+### Layers
+
+The frontend has the hexagonal layers of ADR 067, as twake-tasks has them.
+A layer imports only the layers its arrows point to:
+
+```mermaid
+flowchart LR
+  roots["index.tsx<br>composition root"] --> app["app/<br>providers, routes"]
+  roots --> adapters
+  app --> ui["ui/<br>screens, hooks"]
+  ui --> application["application/<br>types, service interfaces"]
+  ui --> ds["ds/<br>shared components"]
+  ui --> domain
+  adapters["adapters/<br>http, oidc, platform"] --> application
+  application --> domain["domain/<br>pure rules"]
+```
+
+- `index.tsx` is the composition root: it starts the session, then renders
+  `app/App` with the real adapters. Nothing else picks an adapter.
+- `domain/` holds the rooms and recordings and the rules on them (which
+  settings a room shows, the switch value of a setting, the file name of a
+  recording in Drive). No framework, no other layer.
+- `application/` holds the types the screens work with and the ports:
+  `WebinarApi` (the backend: `AccountApi`, `RoomsApi`, `RecordingsApi`,
+  `AdminApi`), `SessionService` (the SSO), `Drive` (Twake Drive on the
+  Workplace), and `ApiError`. No framework.
+- `adapters/http/` implements `WebinarApi`. It is the only place that knows
+  the wire format: it imports `@twake-bbb/api-contract` and zod, checks its
+  requests against the contract's schemas and parses every answer with a
+  schema that satisfies the contract's type (`schemas.ts`), so tsc fails when
+  either drifts. An answer that drifts at run time is used as it came and
+  reported once with `console.warn`, since the backend is released apart.
+- `adapters/oidc/` implements `SessionService` with `twake-oidc`, including the
+  LemonLDAP retry below. `adapters/platform/` implements `Drive` with the
+  platform client and cozy-interapp.
+- `app/` puts the providers together (`AppProviders`), the routes and the
+  query client.
+- `ui/` holds the screens and hooks, one folder per area (`rooms`, `join`,
+  `recordings`, `admin`, `shell`). It reaches the backend only through
+  `useWebinarApi()`, the session through `useSession()` and Drive through
+  `useDrive()`, whose providers `app/` gives the adapters to. Its queries and
+  mutations live in `ui/queries/`, and every query key in `ui/queries/keys.ts`.
+- `ds/` knows nothing of the other layers, routing, i18n or queries.
+- `testing/` holds the fakes of the ports (`fakeWebinarApi`, an in-memory
+  backend, `fakeSession`, `fakeDrive`) and `renderWithProviders` /
+  `renderRoute`, which render a screen with them. Specs sit next to the code
+  and run in jsdom with Testing Library, in strict mode.
+
+The lint (`rstack.config.mjs`) enforces it: `no-restricted-imports` per
+layer, zod and the contract outside `adapters/http/`, no cast in
+`adapters/http/` (an answer is parsed, not cast), and no literal query key
+outside `ui/queries/keys.ts`.
 
 ### Save to Drive
 
@@ -86,17 +139,18 @@ bytes go from server to server. BBB makes an mp4 of each recording (its
 "video" format, next to "presentation"), the backend gives its URL and size
 (`GET /api/recordings/:recordId/file`), and the frontend sends the UPLOAD
 intent of `io.cozy.files` with that URL to the stack of the user's workplace
-(`@linagora/twake-sdk` for the token, cozy-interapp for the exchange). The
-app that declares it, Drive, runs in a hidden frame and the stack downloads
-the file into `Downloads/Meeting Recordings` (`io.cozy.apps/meetings`). The
-action shows only when an installed app declares that intent and the
-recording has the mp4. The mp4 is served by BBB as its playback is, to
+(`@linagora/twake-sdk` for the token, cozy-interapp for the exchange, in
+`src/adapters/platform/twakeDrive.ts`). The app that declares it, Drive, runs
+in a hidden frame and the stack downloads the file into
+`Downloads/Meeting Recordings` (`io.cozy.apps/meetings`). The action shows
+only when an installed app declares that intent and the recording has the
+mp4. The mp4 is served by BBB as its playback is, to
 anyone who has the link while the recording is published. The contract is
 twake-drive's `docs/upload-intent.md`.
 
 LemonLDAP 2.21 keeps the request of a refused silent sign-in (`prompt=none`)
 in its `lemonldappdata` cookie and answers it after the next login, with a
-state that is not the expected one. `src/session.ts` restarts the sign-in
-once in that case: the SSO session exists by then, so it comes straight back
-to the page the user started from. twake-tasks has the same issue in a
+state that is not the expected one. `src/adapters/oidc/oidcSession.ts`
+restarts the sign-in once in that case: the SSO session exists by then, so it
+comes straight back to the page the user started from. twake-tasks has the same issue in a
 browser that has no SSO session yet.
