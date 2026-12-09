@@ -45,7 +45,9 @@ export function ConfirmDialog({
         <DialogContentText>{text}</DialogContentText>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{cancelLabel}</Button>
+        <Button variant="outlined" onClick={onClose}>
+          {cancelLabel}
+        </Button>
         <Button
           variant="contained"
           color={danger ? 'error' : 'primary'}

@@ -41,6 +41,7 @@ export function RoomPresentation({
       action={
         allowed && (
           <Button
+            variant="outlined"
             size="small"
             component="label"
             startIcon={<Icon icon={Upload} />}

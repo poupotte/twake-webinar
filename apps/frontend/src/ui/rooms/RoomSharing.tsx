@@ -37,6 +37,7 @@ export function RoomSharing({ room }: { room: RoomDetails }): ReactElement {
       title={t('share.section')}
       action={
         <Button
+          variant="outlined"
           size="small"
           startIcon={<Icon icon={Share} />}
           onClick={() => {

@@ -103,6 +103,7 @@ function RecordingRow({
       <div className="u-flex u-flex-items-center u-flex-wrap">
         {recording.formats.map(format => (
           <Button
+            variant="outlined"
             key={format.type}
             size="small"
             component="a"

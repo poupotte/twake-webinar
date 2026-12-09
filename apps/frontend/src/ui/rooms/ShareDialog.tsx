@@ -139,6 +139,7 @@ export function ShareDialog({
               />
               {member.userId && (
                 <Button
+                  variant="outlined"
                   size="small"
                   onClick={() => {
                     unshare.mutate(member.userId ?? '')
@@ -159,6 +160,7 @@ export function ShareDialog({
               </ListItemAvatar>
               <ListItemText primary={email} secondary={t('share.invited')} />
               <Button
+                variant="outlined"
                 size="small"
                 onClick={() => {
                   uninvite.mutate(email)
@@ -172,7 +174,9 @@ export function ShareDialog({
         </List>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.close')}</Button>
+        <Button variant="outlined" onClick={onClose}>
+          {t('common.close')}
+        </Button>
       </DialogActions>
     </Dialog>
   )

@@ -80,7 +80,9 @@ export function RenameDialog({
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="outlined" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="contained"

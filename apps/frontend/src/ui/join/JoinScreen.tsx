@@ -200,6 +200,7 @@ export function JoinScreen(): ReactElement {
                     )}
                     {refusal === 'join.authRequired' && !user && (
                       <Button
+                        variant="outlined"
                         className="u-mt-half"
                         onClick={() => void signIn()}
                       >

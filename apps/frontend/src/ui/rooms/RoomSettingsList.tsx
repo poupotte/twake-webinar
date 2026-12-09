@@ -68,6 +68,7 @@ export function RoomSettingsList({
                     />
                   )}
                   <Button
+                    variant="outlined"
                     size="small"
                     onClick={() => {
                       generate.mutate(name)
@@ -78,6 +79,7 @@ export function RoomSettingsList({
                   </Button>
                   {value && !forced && (
                     <Button
+                      variant="outlined"
                       size="small"
                       color="error"
                       onClick={() => {
