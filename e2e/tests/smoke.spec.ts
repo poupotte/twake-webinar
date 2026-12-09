@@ -5,7 +5,7 @@ import { APP_URL, literally } from './target'
 
 test.afterEach(closeAll)
 
-test('user1 sees the rooms page, where a room opens in a panel next to the list', async ({
+test('user1 sees the rooms page, where a room opens in a panel beside the list', async ({
   browser
 }) => {
   const { page } = await signedIn(browser, 'user1')

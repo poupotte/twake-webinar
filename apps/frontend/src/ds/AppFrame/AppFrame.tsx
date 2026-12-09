@@ -61,3 +61,15 @@ export const ViewRoot = styled('div')({
   minHeight: 0,
   '&:focus': { outline: 'none' }
 })
+
+/**
+ * A list view that scrolls inside the content, so that an item opened over
+ * it (SidePanel) stays in place.
+ */
+export const ListPane = styled('div')(({ theme }) => ({
+  flex: '1 1 auto',
+  minHeight: 0,
+  overflowY: 'auto',
+  padding: theme.spacing(3, 4),
+  [theme.breakpoints.down('lg')]: { padding: theme.spacing(2) }
+}))

@@ -2,7 +2,6 @@ import { Copy, Home, Icon, Online, Plus, Sharings } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  CircularProgress,
   Empty,
   IconButton,
   List,
@@ -16,7 +15,6 @@ import {
 import { useState, type ReactElement } from 'react'
 import { Link as RouterLink, Navigate, useParams } from 'react-router'
 
-import { ApiError } from '@/application/api'
 import {
   isInScope,
   matchingRooms,
@@ -24,11 +22,11 @@ import {
   type RoomScope
 } from '@/domain/room'
 import { ActionListItem } from '@/ds/ActionListItem/ActionListItem'
+import { ListPane } from '@/ds/AppFrame/AppFrame'
 import { ListItemLink } from '@/ds/ListItemLink/ListItemLink'
-import { SplitView } from '@/ds/SplitView/SplitView'
 import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
 import { useRoom, useRooms, useStartMeeting } from '@/ui/queries/rooms'
-import { RoomDetail } from '@/ui/rooms/RoomDetail'
+import { RoomPanel } from '@/ui/rooms/RoomDetail'
 import { useCopyLink } from '@/ui/rooms/roomLink'
 import { ListSearch } from '@/ui/shell/ListSearch'
 import { useNewRoom } from '@/ui/shell/Shell'
@@ -205,28 +203,6 @@ function RoomList({
   )
 }
 
-function Detail({
-  friendlyId,
-  scope
-}: {
-  friendlyId: string
-  scope: RoomScope
-}): ReactElement {
-  const t = useT()
-  const room = useRoom(friendlyId)
-  if (room.isPending) return <CircularProgress aria-label={t('app.loading')} />
-  if (room.isError) {
-    return (
-      <Alert severity="error" role="alert">
-        {room.error instanceof ApiError && room.error.status === 404
-          ? t('app.notFound')
-          : t('app.error')}
-      </Alert>
-    )
-  }
-  return <RoomDetail room={room.data} closeTo={HOME[scope]} />
-}
-
 export function RoomsScreen({ scope }: { scope: RoomScope }): ReactElement {
   const t = useT()
   const { friendlyId } = useParams()
@@ -240,14 +216,15 @@ export function RoomsScreen({ scope }: { scope: RoomScope }): ReactElement {
     return <Navigate to={`/shared/${friendlyId}`} replace />
   }
   return (
-    <SplitView
-      list={<RoomList scope={scope} selected={friendlyId} />}
-      detail={
-        friendlyId ? (
-          <Detail friendlyId={friendlyId} scope={scope} />
-        ) : undefined
-      }
-      detailLabel={room.data?.name ?? t('room.detail')}
-    />
+    <ListPane>
+      <RoomList scope={scope} selected={friendlyId} />
+      {friendlyId && (
+        <RoomPanel
+          key={friendlyId}
+          friendlyId={friendlyId}
+          closeTo={HOME[scope]}
+        />
+      )}
+    </ListPane>
   )
 }

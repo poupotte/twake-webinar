@@ -57,7 +57,7 @@ export async function signedIn(
 export const uniqueName = (prefix: string) =>
   `${prefix} ${Date.now().toString(36)}`
 
-/** Creates a room from the rooms page; its panel opens next to the list. */
+/** Creates a room from the rooms page; its panel opens beside the list. */
 export async function createRoom(page: Page, name: string): Promise<string> {
   await page.goto('/')
   await page.getByRole('button', { name: 'New room' }).first().click()

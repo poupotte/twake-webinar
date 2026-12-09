@@ -31,6 +31,7 @@ import {
   FabSlot,
   ViewRoot
 } from '@/ds/AppFrame/AppFrame'
+import { PanelHost, PanelHostContext } from '@/ds/SidePanel/SidePanel'
 import { SidebarButton } from '@/ds/SidebarButton/SidebarButton'
 import { ADMIN_SECTIONS } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
@@ -117,15 +118,22 @@ export function Shell(): ReactElement {
   const mobile = useMediaQuery(theme.breakpoints.down('lg'))
   const { pathname } = useLocation()
   const [creating, setCreating] = useState(false)
+  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null)
   const content = useRef<HTMLDivElement>(null)
   const firstPath = useRef(pathname)
 
   // A new view takes the focus, so that a screen reader starts reading it.
+  // An item of the view opening or closing keeps it where it went: in the
+  // panel, or back on the row that opened it.
   useEffect(() => {
-    if (pathname !== firstPath.current) {
-      firstPath.current = ''
-      content.current?.focus()
-    }
+    if (pathname === firstPath.current) return
+    firstPath.current = ''
+    const focused = document.activeElement
+    const inContent =
+      focused !== null &&
+      focused !== content.current &&
+      content.current?.parentElement?.contains(focused) === true
+    if (!inContent) content.current?.focus()
   }, [pathname])
 
   const entries = ENTRIES.filter(entry => !entry.admin || me.data?.isAdmin)
@@ -189,9 +197,12 @@ export function Shell(): ReactElement {
                     {t('app.error')}
                   </Alert>
                 ) : (
-                  <Outlet />
+                  <PanelHostContext value={panelHost}>
+                    <Outlet />
+                  </PanelHostContext>
                 )}
               </ViewRoot>
+              <PanelHost ref={setPanelHost} />
             </Content>
           </Main>
         </Layout>

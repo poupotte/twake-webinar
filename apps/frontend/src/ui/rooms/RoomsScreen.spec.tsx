@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { aRoom, fakeWebinarApi } from '@/testing/fakeWebinarApi'
@@ -32,14 +32,60 @@ describe('RoomsScreen', () => {
     expect(row).toHaveTextContent('Shared by Bob Smith')
   })
 
-  it('opens the room in the panel next to the list', async () => {
+  it('opens the room in a panel over the list', async () => {
     const api = fakeWebinarApi({ rooms: [weekly] })
     renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const detail = await screen.findByTestId('room-detail')
+    const detail = await screen.findByRole('dialog', { name: 'Weekly' })
     expect(within(detail).getByTestId('room-title')).toHaveTextContent('Weekly')
     expect(within(detail).getByTestId('join-link')).toHaveTextContent(
       `/rooms/${weekly.friendlyId}/join`
     )
+  })
+
+  it('opens the room as a task of Twake Project: beside the list, or over it', async () => {
+    const daily = aRoom({ name: 'Daily' })
+    const api = fakeWebinarApi({ rooms: [weekly, daily] })
+    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
+    const panel = await screen.findByRole('dialog', { name: 'Weekly' })
+    await waitFor(() => {
+      expect(panel).toHaveFocus()
+    })
+
+    // Expanded over the list, then back beside it
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'Open as full page' })
+    )
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: 'Open in side peek' })
+    )
+
+    // Another room of the list opens in its place
+    const dailyRow = screen
+      .getAllByTestId('room-row')
+      .find(row => row.textContent.includes('Daily'))
+    fireEvent.click(
+      within(dailyRow ?? document.body).getAllByRole('link')[0] ?? document.body
+    )
+    expect(
+      await screen.findByRole('dialog', { name: 'Daily' })
+    ).toBeInTheDocument()
+
+    // A click beside it, on the list, closes it
+    fireEvent.click(screen.getByRole('heading', { name: 'My rooms', level: 1 }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('room-detail')).toBeNull()
+    })
+  })
+
+  it('closes the room with Escape', async () => {
+    const api = fakeWebinarApi({ rooms: [weekly] })
+    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
+    const panel = await screen.findByRole('dialog', { name: 'Weekly' })
+    fireEvent.keyDown(panel, { key: 'Escape' })
+    await waitFor(() => {
+      expect(screen.queryByTestId('room-detail')).toBeNull()
+    })
+    expect(screen.getAllByTestId('room-row')).toHaveLength(1)
   })
 
   it('says so when the room does not exist', async () => {

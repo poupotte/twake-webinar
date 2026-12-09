@@ -49,6 +49,8 @@
   },
   "room": {
     "detail": "Salle",
+    "expand": "Ouvrir en pleine page",
+    "peek": "Ouvrir sur le côté",
     "start": "Démarrer la réunion",
     "join": "Rejoindre la réunion",
     "starting": "Démarrage…",

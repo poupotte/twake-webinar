@@ -49,6 +49,8 @@
   },
   "room": {
     "detail": "Phòng",
+    "expand": "Mở toàn trang",
+    "peek": "Mở ở khung bên",
     "start": "Bắt đầu cuộc họp",
     "join": "Tham gia cuộc họp",
     "starting": "Đang bắt đầu…",

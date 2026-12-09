@@ -195,6 +195,42 @@ test(
   }
 )
 
+test('a room opens beside the list as a task of Twake Project, or over it', async ({
+  browser
+}) => {
+  const { page } = await signedIn(browser, 'user1')
+  const other = uniqueName('Beside')
+  await createRoom(page, other)
+  const name = uniqueName('Peek')
+  const friendlyId = await createRoom(page, name)
+  const panel = page.getByRole('dialog', { name })
+  await expect(panel).toBeFocused()
+
+  // Over the whole content, from a link that keeps it so, then beside again
+  await panel.getByRole('button', { name: 'Open as full page' }).click()
+  await expect(page).toHaveURL(new RegExp(`/rooms/${friendlyId}\\?panel=full$`))
+  await page.reload()
+  await panel.getByRole('button', { name: 'Open in side peek' }).click()
+  await expect(page).toHaveURL(new RegExp(`/rooms/${friendlyId}$`))
+
+  // The list beside it stays in use: another room opens in its place
+  await roomRow(page, other).getByText(other).click()
+  await expect(page.getByRole('dialog', { name: other })).toBeVisible()
+  // A click beside it closes it
+  await page.getByRole('heading', { name: 'My rooms', level: 1 }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('room-detail')).toHaveCount(0)
+
+  // Escape closes it too, and gives the focus back to its row
+  const row = roomRow(page, name).getByRole('link')
+  await row.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(row).toBeFocused()
+})
+
 test('a room is deleted from its panel, after a confirmation', async ({
   browser
 }) => {

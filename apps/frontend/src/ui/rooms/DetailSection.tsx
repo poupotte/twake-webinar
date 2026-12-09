@@ -12,7 +12,7 @@ export function DetailSection({
   children: ReactNode
 }): ReactElement {
   return (
-    <section className="u-mt-2">
+    <section>
       <div className="u-flex u-flex-items-center u-flex-justify-between u-mb-half">
         <Typography variant="subtitle1" component="h3">
           {title}
