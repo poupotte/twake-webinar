@@ -30,9 +30,6 @@ const NO_STYLED = {
   message: 'No styled components outside @/ds/.'
 }
 
-// May only shrink: a file leaves the list when it is split under the limit.
-const OVER_MAX_LINES = ['src/ui/rooms/RoomDetail.tsx']
-
 const FRAMEWORKS = [
   'react',
   'react-dom',
@@ -228,7 +225,7 @@ const frontendConfig = ({ jsxA11yPlugin }) => [
   },
   {
     files: ['src/ui/**/*.tsx', 'src/ds/**/*.tsx'],
-    ignores: ['**/*.spec.tsx', ...OVER_MAX_LINES],
+    ignores: ['**/*.spec.tsx'],
     rules: {
       'max-lines': [
         'error',
