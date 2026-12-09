@@ -10,7 +10,12 @@
       "entry": ["src/tools/*.ts", "scripts/*.ts"]
     },
     "e2e": {
-      "entry": ["tests/**/*.spec.ts"]
+      "entry": [
+        "tests/**/*.spec.ts",
+        "oidc/server.ts",
+        "bbb/server.ts",
+        "contacts/server.ts"
+      ]
     }
   }
 }

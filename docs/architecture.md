@@ -67,6 +67,10 @@ The same as Greenlight 3, which is what migration rests on:
   stays false until the first user is in, which made a guest who joined right
   after the start wait for nothing.
 
+`e2e/bbb/server.ts` plays this contract for the end-to-end tests on their own
+stack: it checks the checksums, keeps the meetings and recordings in memory,
+fetches the presentation from its signed link and calls both callbacks.
+
 ## Frontend
 
 React 19, Rsbuild, React Router, TanStack Query, `@linagora/twake-mui`,

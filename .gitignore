@@ -6,3 +6,4 @@ playwright-report
 *.log
 e2e/results/
 e2e/report/
+e2e/.certs/
