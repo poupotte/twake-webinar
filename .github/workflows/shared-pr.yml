@@ -1,0 +1,35 @@
+name: Shared PR
+
+# The API contract and the end-to-end suite, which no app workflow lints
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/api-contract/**'
+      - 'e2e/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'rstack.config.mjs'
+      - 'knip.json'
+      - '.nvmrc'
+      - '.github/workflows/shared-pr.yml'
+      - '.github/workflows/reusable-check.yml'
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [api-contract, e2e]
+    uses: ./.github/workflows/reusable-check.yml
+    with:
+      project: ${{ matrix.project }}
