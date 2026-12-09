@@ -58,6 +58,9 @@ const schema = z.object({
   JOIN_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(20),
   POLL_SECONDS: z.coerce.number().int().min(5).default(60),
   ORIGIN_NAME: z.string().default('twake-bbb'),
+  // Errors go to Sentry when set
+  SENTRY_DSN: z.url({ protocol: /^https?$/ }).optional(),
+  SENTRY_ENVIRONMENT: z.string().min(1).optional(),
   SEARCH_ORIGINS: list
 })
 

@@ -22,6 +22,7 @@ Build from the repository root: `docker build -f apps/<app>/Dockerfile .`
 | `BBB_URL`, `BBB_SECRET`                                                                                              | `https://<bbb>/bigbluebutton` and its shared secret                                                              |
 | `CALLBACK_SECRET`                                                                                                    | 32 characters or more; signs `meeting_ended` and the presentation links                                          |
 | `CONTACTS_SEARCH_URL`, `CONTACTS_SEARCH_SECRET`                                                                      | Optional people search                                                                                           |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`                                                                                   | Optional: error logs go to Sentry, without the request, the user or the query parameters                         |
 | `B2C_ROOM_LIMIT`, `B2C_CAN_RECORD`, `PRESENTATION_MAX_BYTES`, `JOIN_RATE_PER_MINUTE`, `POLL_SECONDS`, `METRICS_PORT` |                                                                                                                  |
 
 ## Database migrations
