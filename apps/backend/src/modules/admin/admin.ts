@@ -10,16 +10,16 @@ import {
   type Deps,
   type ResolveUser,
   type User
-} from '../context.ts'
-import { inTenant } from '../infra/db.ts'
+} from '../../context.ts'
+import { inTenant } from '../../infra/db.ts'
 import {
   organizationSettings,
   recordingOf,
   roomConfiguration,
   type RecordingRow,
   type RoomRow
-} from '../store.ts'
-import { roomOf } from './rooms.ts'
+} from '../../store.ts'
+import { roomOf } from '../rooms/rooms.ts'
 
 async function requireAdmin(
   resolve: ResolveUser,

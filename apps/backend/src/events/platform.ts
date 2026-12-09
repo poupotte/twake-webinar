@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { organizationRoles } from '@twake-bbb/api-contract'
 import type { Deps } from '../context.ts'
 import { enterTenant, organizationTenant, type Tx } from '../infra/db.ts'
-import { deleteRoomEverywhere } from '../modules/recordings.ts'
+import { deleteRoomEverywhere } from '../modules/recordings/recordings.ts'
 import type { RoomRow } from '../store.ts'
 import {
   deletedSince,

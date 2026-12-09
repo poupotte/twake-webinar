@@ -1,15 +1,15 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import type { Me, Person } from '@twake-bbb/api-contract'
-import type { Identity } from '../auth.ts'
+import type { Identity } from '../../auth.ts'
 import {
   isAdmin,
   requireUser,
   type Deps,
   type ResolveUser
-} from '../context.ts'
-import { inTenant, type Tx } from '../infra/db.ts'
-import { initialSettings } from '../domain/rooms.ts'
+} from '../../context.ts'
+import { inTenant, type Tx } from '../../infra/db.ts'
+import { initialSettings } from '../../domain/rooms.ts'
 import {
   emit,
   organizationSettings,
@@ -17,7 +17,7 @@ import {
   saveSettings,
   userSettings,
   type RoomRow
-} from '../store.ts'
+} from '../../store.ts'
 
 /** Runs on a person's first request, then once a minute. */
 export async function onFirstSeen(

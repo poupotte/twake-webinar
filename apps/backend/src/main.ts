@@ -19,7 +19,7 @@ import {
   migrate,
   pendingMigrations
 } from './infra/db.ts'
-import { startPoller } from './modules/meetings.ts'
+import { startPoller } from './modules/meetings/meetings.ts'
 import { createStatusHub } from './status.ts'
 
 const config = loadConfig()

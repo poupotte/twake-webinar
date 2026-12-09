@@ -10,25 +10,25 @@ import {
   requireUser,
   type Deps,
   type ResolveUser
-} from '../context.ts'
-import type { BbbRecording } from '../infra/bbb.ts'
-import { inTenant, publicRoomTenant, type Tx } from '../infra/db.ts'
-import { can } from '../domain/permissions.ts'
+} from '../../context.ts'
+import type { BbbRecording } from '../../infra/bbb.ts'
+import { inTenant, publicRoomTenant, type Tx } from '../../infra/db.ts'
+import { can } from '../../domain/permissions.ts'
 import {
   bbbStateOf,
   FRIENDLY_ID,
   isPublicVisibility,
   videoFileUrl,
   visibilityOf
-} from '../domain/rooms.ts'
+} from '../../domain/rooms.ts'
 import {
   findRoomById,
   organizationSettings,
   recordingOf,
   type RecordingRow,
   type RoomRow
-} from '../store.ts'
-import { roomFacts, withRoom } from './rooms.ts'
+} from '../../store.ts'
+import { roomFacts, withRoom } from '../rooms/rooms.ts'
 
 const visibilityOfBbb = (recording: BbbRecording): Visibility =>
   visibilityOf({

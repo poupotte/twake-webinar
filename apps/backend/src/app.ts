@@ -2,11 +2,11 @@ import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyBaseLogger, type FastifyError } from 'fastify'
 import { createUserResolver, type Deps } from './context.ts'
 import { isTransient } from './infra/db.ts'
-import { registerAdmin } from './modules/admin.ts'
-import { registerMeetings } from './modules/meetings.ts'
-import { registerRecordings } from './modules/recordings.ts'
-import { registerRooms } from './modules/rooms.ts'
-import { onFirstSeen, registerSession } from './modules/session.ts'
+import { registerAdmin } from './modules/admin/admin.ts'
+import { registerMeetings } from './modules/meetings/meetings.ts'
+import { registerRecordings } from './modules/recordings/recordings.ts'
+import { registerRooms } from './modules/rooms/rooms.ts'
+import { onFirstSeen, registerSession } from './modules/session/session.ts'
 
 export interface Metrics {
   requests: Map<string, number>

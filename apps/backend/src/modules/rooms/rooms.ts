@@ -15,9 +15,9 @@ import {
   type Deps,
   type ResolveUser,
   type User
-} from '../context.ts'
-import { inTenant, type Tx } from '../infra/db.ts'
-import { can, relationTo, type Action } from '../domain/permissions.ts'
+} from '../../context.ts'
+import { inTenant, type Tx } from '../../infra/db.ts'
+import { can, relationTo, type Action } from '../../domain/permissions.ts'
 import {
   checkSetting,
   effectiveSettings,
@@ -26,7 +26,7 @@ import {
   newAccessCode,
   newFriendlyId,
   newMeetingId
-} from '../domain/rooms.ts'
+} from '../../domain/rooms.ts'
 import {
   emit,
   findMemberByEmail,
@@ -38,8 +38,8 @@ import {
   saveSettings,
   type LoadedRoom,
   type RoomRow
-} from '../store.ts'
-import { deleteRoomEverywhere } from './recordings.ts'
+} from '../../store.ts'
+import { deleteRoomEverywhere } from '../recordings/recordings.ts'
 
 export function roomOf(
   row: RoomRow,

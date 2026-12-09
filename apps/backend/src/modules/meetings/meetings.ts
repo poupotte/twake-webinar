@@ -15,8 +15,8 @@ import {
   type Deps,
   type ResolveUser,
   type User
-} from '../context.ts'
-import { BbbError } from '../infra/bbb.ts'
+} from '../../context.ts'
+import { BbbError } from '../../infra/bbb.ts'
 import {
   asSystem,
   inTenant,
@@ -24,9 +24,9 @@ import {
   publicRoomTenant,
   type Tenant,
   type Tx
-} from '../infra/db.ts'
-import { can, decideJoin, relationTo } from '../domain/permissions.ts'
-import { effectiveSettings, FRIENDLY_ID } from '../domain/rooms.ts'
+} from '../../infra/db.ts'
+import { can, decideJoin, relationTo } from '../../domain/permissions.ts'
+import { effectiveSettings, FRIENDLY_ID } from '../../domain/rooms.ts'
 import {
   emit,
   findRoom,
@@ -36,9 +36,13 @@ import {
   userSettings,
   type LoadedRoom,
   type RoomRow
-} from '../store.ts'
-import { keepRecording, setVisibility, syncRecordings } from './recordings.ts'
-import { roomFacts } from './rooms.ts'
+} from '../../store.ts'
+import {
+  keepRecording,
+  setVisibility,
+  syncRecordings
+} from '../recordings/recordings.ts'
+import { roomFacts } from '../rooms/rooms.ts'
 
 const friendlyParams = z.object({ friendlyId: z.string().regex(FRIENDLY_ID) })
 
