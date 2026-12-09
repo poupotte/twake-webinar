@@ -13,7 +13,7 @@ export function PlatformBar(): ReactElement {
   const t = useT()
   const { user, sdk, signIn, signOut } = useSession()
   const app = {
-    slug: 'bbb',
+    slug: 'webinar',
     name: t('app.name'),
     icon: new URL('/icon.svg', window.location.origin).href,
     textIcon: new URL('/text-icon.svg', window.location.origin).href
