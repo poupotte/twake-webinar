@@ -22,7 +22,7 @@
     "@linagora/twake-icons": "^2.14.0",
     "@linagora/twake-mui": "^14.4.0",
     "@linagora/twake-oidc": "^1.0.0",
-    "@linagora/twake-sdk": "^1.2.0",
+    "@linagora/twake-sdk": "^1.4.0",
     "@mui/material": "^9.4.0",
     "@sentry/react": "^11.24.0",
     "@tanstack/react-query": "^5.104.1",
