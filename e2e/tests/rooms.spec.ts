@@ -14,9 +14,12 @@ import {
   signedIn,
   uniqueName
 } from './helpers'
-import { DOMAIN } from './workplace'
+import { bbbRoom } from './standIns'
+import { MAIL_DOMAIN } from './target'
 
 test.afterEach(closeAll)
+
+const SLIDES = readFileSync(new URL('./fixtures/slides.pdf', import.meta.url))
 
 async function toggle(page: Page, label: string, on: boolean) {
   const control = settingSwitch(page, label)
@@ -35,11 +38,13 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   const search = dialog.getByRole('combobox', {
     name: 'Search people in your organization'
   })
-  await search.fill(`user2@${DOMAIN}`)
+  await search.fill(`user2@${MAIL_DOMAIN}`)
   await search.press('Enter')
   await dialog.getByRole('button', { name: 'Share', exact: true }).click()
   // user2 may never have signed in here: an invite until then
-  await expect(dialog.getByTestId('members')).toContainText(`user2@${DOMAIN}`)
+  await expect(dialog.getByTestId('members')).toContainText(
+    `user2@${MAIL_DOMAIN}`
+  )
   await dialog.getByRole('button', { name: 'Close' }).click()
 
   const colleague = await signedIn(browser, 'user2')
@@ -63,7 +68,7 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   await page.reload()
   await page.getByRole('button', { name: 'Share', exact: true }).click()
   await expect(page.getByRole('dialog').getByTestId('members')).toContainText(
-    `user2@${DOMAIN}`
+    `user2@${MAIL_DOMAIN}`
   )
 
   // Outside the share, a member of the same organization sees nothing
@@ -127,10 +132,12 @@ test('access codes and sign-in requirement guard the join page', async ({
   await expectInMeeting(second)
 })
 
-test('settings, presentation and rename reach BBB', async ({ browser }) => {
-  const { page } = await signedIn(browser, 'user1')
+/** Mutes the room on join, gives it a presentation and renames it, then starts it. */
+async function prepareLecture(
+  page: Page
+): Promise<{ friendlyId: string; renamed: string }> {
   const name = uniqueName('Lecture')
-  await createRoom(page, name)
+  const friendlyId = await createRoom(page, name)
 
   await toggle(page, 'Mute users when they join', true)
   await page.reload()
@@ -139,7 +146,7 @@ test('settings, presentation and rename reach BBB', async ({ browser }) => {
   await page.getByTestId('presentation-input').setInputFiles({
     name: 'slides.pdf',
     mimeType: 'application/pdf',
-    buffer: readFileSync(new URL('./fixtures/slides.pdf', import.meta.url))
+    buffer: SLIDES
   })
   await expect(page.getByTestId('presentation-name')).toHaveText('slides.pdf')
 
@@ -153,15 +160,42 @@ test('settings, presentation and rename reach BBB', async ({ browser }) => {
 
   await page.getByTestId('start-meeting').click()
   await expectInMeeting(page)
-  await expect(page.getByText(renamed).first()).toBeVisible()
-  await joinAudio(page)
-  // Muted on join, as the room says
-  await expect(page.locator('[data-test="unmuteMicButton"]')).toBeVisible()
-  // BBB fetched the upload from its signed link and shows it instead of its default slide
-  await expect(page.getByText('Welcome To BigBlueButton')).toHaveCount(0)
-  await page.waitForTimeout(5_000)
-  await page.screenshot({ path: 'results/presentation.png' })
-})
+  return { friendlyId, renamed }
+}
+
+test(
+  'settings, presentation and rename reach BBB',
+  { tag: '@workplace' },
+  async ({ browser }) => {
+    const { page } = await signedIn(browser, 'user1')
+    const { renamed } = await prepareLecture(page)
+    await expect(page.getByText(renamed).first()).toBeVisible()
+    await joinAudio(page)
+    // Muted on join, as the room says
+    await expect(page.locator('[data-test="unmuteMicButton"]')).toBeVisible()
+    // BBB fetched the upload from its signed link and shows it instead of its default slide
+    await expect(page.getByText('Welcome To BigBlueButton')).toHaveCount(0)
+    await page.waitForTimeout(5_000)
+    await page.screenshot({ path: 'results/presentation.png' })
+  }
+)
+
+test(
+  'settings, presentation and rename reach the BBB stand-in',
+  { tag: '@stack' },
+  async ({ browser }) => {
+    const { page } = await signedIn(browser, 'user1')
+    const { friendlyId, renamed } = await prepareLecture(page)
+    await expect(page.getByTestId('bbb-meeting-name')).toHaveText(renamed)
+    await expect(page.getByTestId('bbb-microphone')).toHaveText('Muted on join')
+    // BBB fetched the upload from its signed link
+    await expect(page.getByTestId('bbb-presentation')).toHaveText(
+      `Presentation: slides.pdf (${String(SLIDES.length)} bytes)`
+    )
+    const [meeting] = (await bbbRoom(friendlyId)).meetings
+    expect(meeting?.participants).toEqual(['User One (moderator)'])
+  }
+)
 
 test('a room is deleted from its panel, after a confirmation', async ({
   browser
@@ -176,3 +210,25 @@ test('a room is deleted from its panel, after a confirmation', async ({
   await expect(page).toHaveURL(/\/$/)
   await expect(roomRow(page, name)).toHaveCount(0)
 })
+
+test(
+  'the share search suggests the common contacts of the platform',
+  { tag: '@stack' },
+  async ({ browser }) => {
+    const { page } = await signedIn(browser, 'user1')
+    await createRoom(page, uniqueName('Partners'))
+    await page.getByRole('button', { name: 'Share', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog
+      .getByRole('combobox', { name: 'Search people in your organization' })
+      .fill('grace')
+    // From the contacts search of the platform (e2e/contacts/server.ts)
+    await page
+      .getByRole('option', { name: 'Grace Hopper <grace@partner.e2e.test>' })
+      .click()
+    await dialog.getByRole('button', { name: 'Share', exact: true }).click()
+    await expect(dialog.getByTestId('members')).toContainText(
+      'grace@partner.e2e.test'
+    )
+  }
+)

@@ -4,8 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "e2e": "playwright test",
-    "check": "rs lint -c ../rstack.config.mjs --singleThreaded && rs fmt --check -c ../rstack.config.mjs"
+    "stack:up": "./stack.sh up",
+    "stack:down": "./stack.sh down",
+    "lint": "rs lint -c ../rstack.config.mjs --singleThreaded",
+    "format": "rs fmt -c ../rstack.config.mjs",
+    "format:check": "rs fmt --check -c ../rstack.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run format:check && npm run typecheck",
+    "test": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

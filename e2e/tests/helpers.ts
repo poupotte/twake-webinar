@@ -8,7 +8,7 @@ import {
   type Page
 } from '@playwright/test'
 
-import { AUTH, BBB_SERVER } from './workplace'
+import { AUTH, BBB_SERVER, ON_WORKPLACE } from './target'
 
 /** Signs in on LemonLDAP from wherever the app sent the browser. */
 export async function signInOnPortal(
@@ -67,7 +67,7 @@ export async function createRoom(page: Page, name: string): Promise<string> {
     /\/rooms\/[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}$/
   )
   await expect(page.getByTestId('room-title')).toHaveText(name)
-  return new URL(page.url()).pathname.split('/')[2]
+  return new URL(page.url()).pathname.split('/')[2] ?? ''
 }
 
 /** The row of a room in the rooms list. */
@@ -133,14 +133,14 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
         )
       if (known)
         upstream.add(
-          `twake-mui color-contrast ${data?.fgColor} on ${data?.bgColor}`
+          `twake-mui color-contrast ${String(data?.fgColor)} on ${String(data?.bgColor)}`
         )
       else {
         const colors = data?.fgColor
-          ? ` ${data.fgColor} on ${data.bgColor}`
+          ? ` ${data.fgColor} on ${String(data.bgColor)}`
           : ''
         summary.push(
-          `${violation.id} (${violation.impact}): ${node.target.join(' ')}${colors}`
+          `${violation.id} (${String(violation.impact)}): ${node.target.join(' ')}${colors}`
         )
       }
     }
@@ -150,7 +150,7 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
     .include('#twake-bar')
     .analyze()
   for (const violation of bar.violations)
-    upstream.add(`twake-bar ${violation.id} (${violation.impact})`)
+    upstream.add(`twake-bar ${violation.id} (${String(violation.impact)})`)
   if (upstream.size > 0) {
     test.info().annotations.push({
       type: 'upstream a11y',
@@ -165,9 +165,13 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
 
 export { BBB_SERVER }
 
-/** Waits until the BBB client shows the meeting to the user. */
+/** Waits until the BBB client (or the page of the stand-in) shows the meeting to the user. */
 export async function expectInMeeting(page: Page): Promise<void> {
   await page.waitForURL(url => url.origin === BBB_SERVER, { timeout: 30_000 })
+  if (!ON_WORKPLACE) {
+    await expect(page.getByTestId('bbb-meeting')).toBeVisible()
+    return
+  }
   // The audio dialog, then the meeting itself
   await expect(
     page

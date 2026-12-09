@@ -11,7 +11,7 @@ exactly as Greenlight does, so rooms and recordings move between the two.
 | `apps/frontend`         | React 19 single page app (twake-mui, TanStack Query, twake-bar) |
 | `packages/api-contract` | The zod types both sides share                                  |
 | `cozy-app`              | The tile of the app on a workplace (cozy-stack container app)   |
-| `e2e`                   | Playwright tests against a running stack                        |
+| `e2e`                   | Playwright tests, on a stack of stand-ins or on a Workplace     |
 
 - [Architecture](docs/architecture.md)
 - [API](docs/api.md)
@@ -54,19 +54,46 @@ whole Workplace, so the CI does not run them.
 
 ## End-to-end tests
 
-`E2E_DOMAIN=<workplace domain> e2e/run.sh [playwright args]` runs them in the
-Playwright image against a Workplace where the app is deployed at
-`https://bbb.<domain>`, with the users user1, user2 and user3 (password: their
-name). `BASE_URL`, `AUTH_URL` and `BBB_SERVER_URL` change the addresses it
+The Playwright suite in `e2e` runs in two ways.
+
+**On a stack of its own**: the images built from the
+repository, PostgreSQL, RabbitMQ, and stand-ins for what the Workplace
+provides: an SSO (`e2e/oidc`, OpenID Connect with a login form, the users
+user1, user2 and user3 of one organization, user1 its admin, password: their
+name), BigBlueButton (`e2e/bbb`, its API with checksums, a page in place of
+its client, the `meeting_ended` and `recording_ready` callbacks) and the
+common contacts search (`e2e/contacts`). The tests tagged `@workplace` do
+not run there.
+
+```bash
+./e2e/stack.sh up
+npx playwright install chromium   # once, from e2e/
+npm test -w @twake-bbb/e2e
+./e2e/stack.sh down
+```
+
+The stack serves the app on http://localhost:3400, the SSO on
+https://localhost:8444 and BBB on http://localhost:8445, where the browser
+reaches them as `oidc` and `bbb` (`playwright.config.ts` maps these names to
+127.0.0.1). `stack.sh up` also imports `e2e/fixtures/greenlight-fake.sql`
+with the Greenlight import tool. `e2e/run.sh` runs the suite in the
+Playwright image instead.
+
+**On a Workplace** where the app is deployed at `https://bbb.<domain>`, with
+the users user1, user2 and user3 (password: their name) of one organization,
+user1 its admin: `E2E_DOMAIN=<workplace domain> e2e/run.sh [playwright
+args]` runs every test but those tagged `@stack`, including the Twake bar,
+the BBB client with its audio, the processing of a real recording and Save
+to Drive. `BASE_URL`, `AUTH_URL` and `BBB_SERVER_URL` change the addresses it
 derives from the domain. The import test needs
 `e2e/fixtures/greenlight-fake.sql` imported first.
 
 Each sign-in creates an OAuth client on the instance for the Twake bar, and
 cozy-stack allows 50 of them per instance and per hour. A run signs user1 in
-11 times, so about four runs in the same hour make the bar lose its token
-(`/auth/token_exchange` answers 404, the Applications button is missing).
-Without redis, cozy-stack keeps that counter in memory: wait for the hour to
-end, or restart cozy-stack.
+about a dozen times, so about four runs in the same hour make the bar lose
+its token (`/auth/token_exchange` answers 404, the Applications button is
+missing). Without redis, cozy-stack keeps that counter in memory: wait for
+the hour to end, or restart cozy-stack.
 
 ## License
 

@@ -1,0 +1,20 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"],
+    "types": ["node"],
+    // Playwright resolves the imports of the tests without their extension
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": [
+    "oidc",
+    "bbb",
+    "contacts",
+    "tests",
+    "globalSetup.ts",
+    "playwright.config.ts"
+  ]
+}
