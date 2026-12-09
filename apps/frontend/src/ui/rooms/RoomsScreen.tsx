@@ -11,11 +11,10 @@ import {
   ListItemText,
   ListSkeleton,
   ListSubheader,
-  TextField,
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { Link as RouterLink, Navigate, useParams } from 'react-router'
 
 import { ApiError } from '@/application/api'
@@ -31,6 +30,7 @@ import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
 import { useRoom, useRooms, useStartMeeting } from '@/ui/queries/rooms'
 import { RoomDetail } from '@/ui/rooms/RoomDetail'
 import { useCopyLink } from '@/ui/rooms/roomLink'
+import { useBarSearch } from '@/ui/shell/BarSearch'
 import { useNewRoom } from '@/ui/shell/Shell'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 const BASE: Record<RoomScope, string> = { mine: '/rooms', shared: '/shared' }
@@ -116,7 +116,7 @@ function RoomList({
 }): ReactElement {
   const t = useT()
   const newRoom = useNewRoom()
-  const [search, setSearch] = useState('')
+  const search = useBarSearch(t('rooms.search'))
   const title = scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle')
   const rooms = useRooms()
   const inScope = (rooms.data ?? []).filter(room => isInScope(room, scope))
@@ -142,17 +142,6 @@ function RoomList({
         >
           {title}
         </Typography>
-        {inScope.length > 0 && (
-          <TextField
-            size="small"
-            type="search"
-            label={t('rooms.search')}
-            value={search}
-            onChange={event => {
-              setSearch(event.target.value)
-            }}
-          />
-        )}
       </div>
       {rooms.isPending && <ListSkeleton count={4} />}
       {rooms.isError && (

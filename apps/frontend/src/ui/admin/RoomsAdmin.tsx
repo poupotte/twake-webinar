@@ -6,7 +6,6 @@ import {
   ListItemIcon,
   ListItemText,
   ListSkeleton,
-  TextField,
   Typography
 } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
@@ -19,6 +18,7 @@ import { RowMenu } from '@/ds/RowMenu/RowMenu'
 import { AdminView } from '@/ui/admin/AdminView'
 import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
 import { useAdminDeleteRoom, useAdminRooms } from '@/ui/queries/admin'
+import { useBarSearch } from '@/ui/shell/BarSearch'
 
 function AdminRoomRow({
   room,
@@ -95,24 +95,11 @@ function AdminRoomRow({
 
 export function RoomsAdmin(): ReactElement {
   const t = useT()
-  const [q, setQ] = useState('')
+  const q = useBarSearch(t('rooms.search'))
   const rooms = useAdminRooms(q)
   const remove = useAdminDeleteRoom()
   return (
-    <AdminView
-      section="rooms"
-      search={
-        <TextField
-          size="small"
-          type="search"
-          label={t('rooms.search')}
-          value={q}
-          onChange={event => {
-            setQ(event.target.value)
-          }}
-        />
-      }
-    >
+    <AdminView section="rooms">
       {rooms.isPending && <ListSkeleton count={4} />}
       {rooms.data?.length === 0 && (
         <Typography color="text.secondary">{t('rooms.noMatch')}</Typography>

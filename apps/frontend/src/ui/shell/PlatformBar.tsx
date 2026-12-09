@@ -3,6 +3,7 @@ import { Button } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import { useT } from '@/ui/i18n/useI18n'
+import { BarSearch } from '@/ui/shell/BarSearch'
 import { useSession } from '@/ui/session/SessionProvider'
 
 /**
@@ -28,7 +29,7 @@ export function PlatformBar(): ReactElement {
       fallback={fallback}
       slots={
         user
-          ? {}
+          ? { search: <BarSearch /> }
           : {
               right: (
                 <Button onClick={() => void signIn()}>{t('app.signIn')}</Button>

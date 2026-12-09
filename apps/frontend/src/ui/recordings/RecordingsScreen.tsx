@@ -1,23 +1,18 @@
 import { Videos } from '@linagora/twake-icons'
-import {
-  Alert,
-  Empty,
-  ListSkeleton,
-  TextField,
-  Typography
-} from '@linagora/twake-mui'
-import { useState, type ReactElement } from 'react'
+import { Alert, Empty, ListSkeleton, Typography } from '@linagora/twake-mui'
+import type { ReactElement } from 'react'
 
 import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
 import { useMyRecordings } from '@/ui/queries/recordings'
 import { RecordingList } from '@/ui/recordings/RecordingList'
+import { useBarSearch } from '@/ui/shell/BarSearch'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
 export function RecordingsScreen(): ReactElement {
   const t = useT()
   const me = useMe()
-  const [q, setQ] = useState('')
+  const q = useBarSearch(t('recordings.search'))
   useDocumentTitle(t('recordings.title'))
   const recordings = useMyRecordings(q)
   return (
@@ -30,15 +25,6 @@ export function RecordingsScreen(): ReactElement {
         >
           {t('recordings.title')}
         </Typography>
-        <TextField
-          size="small"
-          type="search"
-          label={t('recordings.search')}
-          value={q}
-          onChange={event => {
-            setQ(event.target.value)
-          }}
-        />
       </div>
       {recordings.isPending && <ListSkeleton count={4} />}
       {recordings.isError && (
