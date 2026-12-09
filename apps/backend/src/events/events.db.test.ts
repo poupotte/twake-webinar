@@ -2,6 +2,7 @@
 // RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb. Each case uses
 // keys of its own and removes its rows.
 import { randomUUID } from 'node:crypto'
+import { inArray, like, or, sql } from 'drizzle-orm'
 import { pino } from 'pino'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { Deps } from '../context.ts'
@@ -16,6 +17,9 @@ import { isFresh, deletedSince, markDeleted } from './freshness.ts'
 import { relayOutbox, type OutgoingEvent } from './outbox.ts'
 import { parkIn, retryParked } from './parking.ts'
 import { platformRoutes } from './platform.ts'
+import { orgSettings } from '../modules/admin/schema.ts'
+import { orgMembers } from '../modules/session/schema.ts'
+import { lastChanges, outbox, parkedEvents, processedEvents } from './schema.ts'
 import {
   createMessageHandler,
   MalformedEventError,
@@ -28,20 +32,32 @@ const url = process.env.RLS_DATABASE_URL
 const logger = pino({ level: 'silent' })
 
 describe.skipIf(!url)('event pipeline', () => {
-  const sql = connect(url ?? '', 4)
-  afterAll(() => sql.end())
+  const db = connect(url ?? '', 4)
+  afterAll(() => db.$client.end())
 
   const keys: string[] = []
   const objects: string[] = []
   const organizations: string[] = []
   afterAll(() =>
-    asSystem(sql, async tx => {
-      await tx`delete from processed_events where id = any(${keys})`
-      await tx`delete from parked_events where id = any(${keys})`
-      await tx`delete from last_changes where object = any(${objects})
-        or object like any(${organizations.map(o => `organization:${o}:%`)})`
-      await tx`delete from org_members where org_id = any(${organizations})`
-      await tx`delete from org_settings where org_id = any(${organizations})`
+    asSystem(db, async tx => {
+      await tx.delete(processedEvents).where(inArray(processedEvents.id, keys))
+      await tx.delete(parkedEvents).where(inArray(parkedEvents.id, keys))
+      await tx
+        .delete(lastChanges)
+        .where(
+          or(
+            inArray(lastChanges.object, objects),
+            ...organizations.map(o =>
+              like(lastChanges.object, `organization:${o}:%`)
+            )
+          )
+        )
+      await tx
+        .delete(orgMembers)
+        .where(inArray(orgMembers.orgId, organizations))
+      await tx
+        .delete(orgSettings)
+        .where(inArray(orgSettings.orgId, organizations))
     })
   )
 
@@ -56,17 +72,17 @@ describe.skipIf(!url)('event pipeline', () => {
 
   const handlerWith = (routes: Record<string, Handler>) =>
     createMessageHandler({
-      sql,
+      db,
       routes: new Map(Object.entries(routes)),
-      park: parkIn(sql),
+      park: parkIn(db),
       logger
     })
 
   const parked = (id: string) =>
-    asSystem(
-      sql,
-      tx =>
-        tx`select reason from parked_events where source = 'amqp' and id = ${id}`
+    asSystem(db, tx =>
+      tx.execute(
+        sql`select reason from parked_events where source = 'amqp' and id = ${id}`
+      )
     )
 
   describe('router', () => {
@@ -76,7 +92,9 @@ describe.skipIf(!url)('event pipeline', () => {
       const handle = handlerWith({
         'organization.blocked': async (_event, tx) => {
           await enterTenant(tx, organizationTenant(organizationId))
-          await tx`insert into org_settings (org_id, blocked) values (${organizationId}, true)`
+          await tx.execute(
+            sql`insert into org_settings (org_id, blocked) values (${organizationId}, true)`
+          )
           return { organizationId }
         }
       })
@@ -107,7 +125,7 @@ describe.skipIf(!url)('event pipeline', () => {
         rejected: () =>
           Promise.reject(new RejectedEventError('contradicts the copy')),
         refused: async (_event, tx) => {
-          await tx`select 1 / 0`
+          await tx.execute(sql`select 1 / 0`)
           return {}
         }
       })
@@ -132,11 +150,11 @@ describe.skipIf(!url)('event pipeline', () => {
       ])
 
       const deadLetter = vi.fn(() => Promise.resolve())
-      await retryParked(sql, handle, deadLetter, logger)
+      await retryParked(db, handle, deadLetter, logger)
       expect(await parked(message.messageId ?? '')).toHaveLength(1)
 
       known = true
-      await retryParked(sql, handle, deadLetter, logger)
+      await retryParked(db, handle, deadLetter, logger)
       expect(await parked(message.messageId ?? '')).toHaveLength(0)
       expect(deadLetter).not.toHaveBeenCalled()
       expect(await handle(message)).toBe('duplicate')
@@ -149,14 +167,12 @@ describe.skipIf(!url)('event pipeline', () => {
       })
       const message = newMessage('b2b.member.disabled')
       await handle(message)
-      await asSystem(
-        sql,
-        tx =>
-          tx`update parked_events set parked_at = now() - interval '6 minutes'
-          where id = ${message.messageId ?? ''}`
+      await asSystem(db, tx =>
+        tx.execute(sql`update parked_events set parked_at = now() - interval '6 minutes'
+          where id = ${message.messageId ?? ''}`)
       )
       const deadLetter = vi.fn(() => Promise.resolve())
-      await retryParked(sql, handle, deadLetter, logger)
+      await retryParked(db, handle, deadLetter, logger)
       expect(deadLetter).toHaveBeenCalledWith(
         expect.objectContaining({ routingKey: 'b2b.member.disabled' }),
         'member not known yet'
@@ -169,7 +185,7 @@ describe.skipIf(!url)('event pipeline', () => {
     it('applies the newer event of an object, refuses an older one, and orders nothing without a time', async () => {
       const object = `test:${randomUUID()}`
       objects.push(object)
-      await asSystem(sql, async tx => {
+      await asSystem(db, async tx => {
         expect(
           await isFresh(tx, new Date('2026-12-09T10:00:00Z'), object)
         ).toBe(true)
@@ -186,7 +202,7 @@ describe.skipIf(!url)('event pipeline', () => {
     it('holds back the events older than a deletion only', async () => {
       const marker = `test:${randomUUID()}:deleted`
       objects.push(marker)
-      await asSystem(sql, async tx => {
+      await asSystem(db, async tx => {
         await markDeleted(tx, new Date('2026-12-09T10:00:00Z'), [marker])
         expect(
           await deletedSince(tx, new Date('2026-12-09T09:59:00Z'), [marker])
@@ -202,17 +218,15 @@ describe.skipIf(!url)('event pipeline', () => {
   describe('platform events', () => {
     const deps = { bbb: {}, logger } as unknown as Deps
     const handle = createMessageHandler({
-      sql,
+      db,
       routes: platformRoutes(deps),
-      park: parkIn(sql),
+      park: parkIn(db),
       logger
     })
     const role = (organizationId: string, userId: string) =>
-      asSystem(
-        sql,
-        tx =>
-          tx<{ role: string }[]>`select role from org_members
-          where org_id = ${organizationId} and user_id = ${userId}`
+      asSystem(db, tx =>
+        tx.execute<{ role: string }>(sql`select role from org_members
+          where org_id = ${organizationId} and user_id = ${userId}`)
       )
 
     it('keeps the newer role when an older change comes late', async () => {
@@ -280,27 +294,27 @@ describe.skipIf(!url)('event pipeline', () => {
         time: new Date().toISOString(),
         data: {}
       }))
-      await asSystem(sql, async tx => {
+      await asSystem(db, async tx => {
         // Rows left by another case would go first: mark them sent.
-        await tx`update outbox set sent_at = now() where sent_at is null`
+        await tx.execute(
+          sql`update outbox set sent_at = now() where sent_at is null`
+        )
         for (const event of events) {
-          await tx`insert into outbox (org_id, event) values (null, ${tx.json(event as never)})`
+          await tx.insert(outbox).values({ orgId: null, event })
         }
       })
       return events.map(event => event.id)
     }
     const sent = (ids: string[]) =>
-      asSystem(
-        sql,
-        tx =>
-          tx<{ id: string }[]>`select event->>'id' as id from outbox
-          where event->>'id' = any(${ids}) and sent_at is not null`
+      asSystem(db, tx =>
+        tx.execute<{ id: string }>(sql`select event->>'id' as id from outbox
+          where event->>'id' in ${ids} and sent_at is not null`)
       )
     afterAll(() =>
-      asSystem(
-        sql,
-        tx =>
-          tx`delete from outbox where event->>'type' = 'com.twake.bbb.test.v1'`
+      asSystem(db, tx =>
+        tx.execute(
+          sql`delete from outbox where event->>'type' = 'com.twake.bbb.test.v1'`
+        )
       )
     )
 
@@ -308,7 +322,7 @@ describe.skipIf(!url)('event pipeline', () => {
       const ids = await queued(3)
       const published: string[] = []
       await relayOutbox(
-        sql,
+        db,
         event => {
           if (event.id === ids[1] && published.length === 1)
             return Promise.reject(new Error('broker down'))
@@ -321,7 +335,7 @@ describe.skipIf(!url)('event pipeline', () => {
       expect((await sent(ids)).map(row => row.id)).toEqual([ids[0]])
 
       await relayOutbox(
-        sql,
+        db,
         event => {
           published.push(event.id)
           return Promise.resolve()
@@ -334,10 +348,10 @@ describe.skipIf(!url)('event pipeline', () => {
     it('lets one replica relay at a time', async () => {
       const ids = await queued(1)
       const published: string[] = []
-      await sql.begin(async tx => {
-        await tx`select pg_advisory_xact_lock(${0x6262726c})`
+      await db.transaction(async tx => {
+        await tx.execute(sql`select pg_advisory_xact_lock(${0x6262726c})`)
         await relayOutbox(
-          sql,
+          db,
           event => {
             published.push(event.id)
             return Promise.resolve()
@@ -347,7 +361,7 @@ describe.skipIf(!url)('event pipeline', () => {
       })
       expect(published).toEqual([])
       await relayOutbox(
-        sql,
+        db,
         event => {
           published.push(event.id)
           return Promise.resolve()

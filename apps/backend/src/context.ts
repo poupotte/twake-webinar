@@ -4,15 +4,17 @@ import type { OrganizationRole } from '@twake-bbb/api-contract'
 import type { Authenticate, Identity, IdentityProvider } from './auth.ts'
 import type { Config } from './config.ts'
 import type { Bbb } from './infra/bbb.ts'
-import type { Sql, Tenant, Tx } from './infra/db.ts'
+import { and, eq } from 'drizzle-orm'
+import type { Db, Tenant, Tx } from './infra/db.ts'
 import { inTenant } from './infra/db.ts'
 import type { ContactSearch } from './infra/contacts.ts'
 import type { Actor } from './domain/permissions.ts'
 import { isAdminRole } from './domain/permissions.ts'
+import { orgMembers } from './modules/session/schema.ts'
 import type { StatusHub } from './status.ts'
 
 export interface Deps {
-  sql: Sql
+  db: Db
   bbb: Bbb
   config: Config
   logger: Logger
@@ -56,7 +58,7 @@ const SYNC_EVERY_MS = 60_000
  * the shares and imported rooms waiting for their email.
  */
 export function createUserResolver(
-  deps: Pick<Deps, 'sql' | 'authenticate' | 'logger' | 'config'>,
+  deps: Pick<Deps, 'db' | 'authenticate' | 'logger' | 'config'>,
   onFirstSeen: (tx: Tx, identity: Identity, appUrl: string) => Promise<void>
 ) {
   const synced = new Map<string, number>()
@@ -71,23 +73,28 @@ export function createUserResolver(
     const tenant = tenantOf(identity)
     const now = Date.now()
     const key = `${identity.organizationId ?? ''}:${identity.userId}`
-    const role = await inTenant(deps.sql, tenant, async tx => {
+    const role = await inTenant(deps.db, tenant, async tx => {
       if ((synced.get(key) ?? 0) < now - SYNC_EVERY_MS) {
         await onFirstSeen(tx, identity, deps.config.APP_URL)
         synced.set(key, now)
       }
       if (!identity.organizationId) return { role: null, disabled: false }
-      const [member] = await tx<
-        {
-          role: OrganizationRole | null
-          disabled: boolean
-          role_from_event: boolean
-        }[]
-      >`select role, disabled, role_from_event from org_members
-        where org_id = ${identity.organizationId} and user_id = ${identity.userId}`
+      const [member] = await tx
+        .select({
+          role: orgMembers.role,
+          disabled: orgMembers.disabled,
+          roleFromEvent: orgMembers.roleFromEvent
+        })
+        .from(orgMembers)
+        .where(
+          and(
+            eq(orgMembers.orgId, identity.organizationId),
+            eq(orgMembers.userId, identity.userId)
+          )
+        )
       // The claim is filled at login and lags: a role an event brought wins.
       return {
-        role: member?.role_from_event ? member.role : identity.organizationRole,
+        role: member?.roleFromEvent ? member.role : identity.organizationRole,
         disabled: member?.disabled ?? false
       }
     })

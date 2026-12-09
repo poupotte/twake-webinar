@@ -1,5 +1,7 @@
+import { asc, eq, isNull, lt, sql } from 'drizzle-orm'
 import type { Logger } from 'pino'
-import { inTenant, SYSTEM, type Sql } from '../infra/db.ts'
+import { inTenant, SYSTEM, type Db } from '../infra/db.ts'
+import { outbox } from './schema.ts'
 
 export interface OutgoingEvent {
   specversion: '1.0'
@@ -25,17 +27,21 @@ const RELAY_LOCK = 0x6262726c
  * pass starts again from that row.
  */
 export async function relayOutbox(
-  sql: Sql,
+  db: Db,
   publish: PublishEvent,
   log: Logger
 ): Promise<void> {
-  await inTenant(sql, SYSTEM, async tx => {
-    const [lock] = await tx<{ locked: boolean }[]>`
-      select pg_try_advisory_xact_lock(${RELAY_LOCK}) as locked`
+  await inTenant(db, SYSTEM, async tx => {
+    const [lock] = await tx.execute<{ locked: boolean }>(
+      sql`select pg_try_advisory_xact_lock(${RELAY_LOCK}) as locked`
+    )
     if (!lock?.locked) return
-    const rows = await tx<{ id: string; event: OutgoingEvent }[]>`
-      select id::text as id, event from outbox where sent_at is null
-      order by outbox.id limit ${BATCH}`
+    const rows = await tx
+      .select({ id: outbox.id, event: outbox.event })
+      .from(outbox)
+      .where(isNull(outbox.sentAt))
+      .orderBy(asc(outbox.id))
+      .limit(BATCH)
     for (const row of rows) {
       try {
         await publish(row.event)
@@ -44,17 +50,25 @@ export async function relayOutbox(
           { err: error, id: row.event.id, type: row.event.type },
           'event not sent, retried'
         )
-        await tx`update outbox set attempts = attempts + 1 where id = ${row.id}`
+        await tx
+          .update(outbox)
+          .set({ attempts: sql`${outbox.attempts} + 1` })
+          .where(eq(outbox.id, row.id))
         break
       }
-      await tx`update outbox set sent_at = now() where id = ${row.id}`
+      await tx
+        .update(outbox)
+        .set({ sentAt: sql`now()` })
+        .where(eq(outbox.id, row.id))
     }
-    await tx`delete from outbox where sent_at < now() - interval '1 day'`
+    await tx
+      .delete(outbox)
+      .where(lt(outbox.sentAt, sql`now() - interval '1 day'`))
   })
 }
 
 export function startRelay(
-  sql: Sql,
+  db: Db,
   publish: PublishEvent,
   log: Logger
 ): () => Promise<void> {
@@ -62,7 +76,7 @@ export function startRelay(
   let stopped = false
   let running: Promise<void> = Promise.resolve()
   const loop = () => {
-    running = relayOutbox(sql, publish, log)
+    running = relayOutbox(db, publish, log)
       .catch((error: unknown) => {
         log.warn({ err: error }, 'outbox relay failed')
       })

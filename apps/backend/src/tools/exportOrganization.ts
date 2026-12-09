@@ -3,7 +3,18 @@
 // with its server_recordings_sync task, by meeting id.
 //
 //   DATABASE_MIGRATION_URL=postgres://...  node src/tools/exportOrganization.ts <org_id> > export.json
-import postgres from 'postgres'
+import { and, asc, eq, not } from 'drizzle-orm'
+import { union } from 'drizzle-orm/pg-core'
+import { asSystem, connect } from '../infra/db.ts'
+import { orgRoomConfiguration, orgSettings } from '../modules/admin/schema.ts'
+import {
+  roomInvites,
+  roomMembers,
+  roomPresentations,
+  rooms,
+  roomSettings
+} from '../modules/rooms/schema.ts'
+import { orgMembers } from '../modules/session/schema.ts'
 
 const organizationId = process.argv[2]
 const url = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL
@@ -14,53 +25,55 @@ if (!organizationId || !url) {
   process.exit(2)
 }
 
-const sql = postgres(url, { max: 1, onnotice: () => undefined })
+const db = connect(url, 1)
 
 try {
-  const document = await sql.begin(async tx => {
-    await tx`select set_config('app.system', 'on', true)`
-    const users = await tx<
-      {
-        email: string
-        name: string | null
-        role: string | null
-        uuid: string
-      }[]
-    >`
-      select email, name, role, user_id as uuid from org_members
-      where org_id = ${organizationId} and not disabled order by email`
-    const rooms = await tx<
-      {
-        id: string
-        name: string
-        friendly_id: string
-        meeting_id: string
-        owner_email: string
-        owner_name: string | null
-        last_session: Date | null
-        created_at: Date
-      }[]
-    >`select id, name, friendly_id, meeting_id, owner_email, owner_name, last_session, created_at
-      from rooms where org_id = ${organizationId} order by created_at`
+  const document = await asSystem(db, async tx => {
+    const users = await tx
+      .select({
+        email: orgMembers.email,
+        name: orgMembers.name,
+        role: orgMembers.role,
+        uuid: orgMembers.userId
+      })
+      .from(orgMembers)
+      .where(
+        and(eq(orgMembers.orgId, organizationId), not(orgMembers.disabled))
+      )
+      .orderBy(asc(orgMembers.email))
+    const organizationRooms = await tx
+      .select()
+      .from(rooms)
+      .where(eq(rooms.orgId, organizationId))
+      .orderBy(asc(rooms.createdAt))
     const exported = []
-    for (const room of rooms) {
-      const settings = await tx<{ name: string; value: string }[]>`
-        select name, value from room_settings where room_id = ${room.id}`
-      const shared = await tx<{ email: string }[]>`
-        select email from room_members where room_id = ${room.id}
-        union select email from room_invites where room_id = ${room.id}`
-      const [presentation] = await tx<
-        { filename: string; content_type: string; data: Buffer }[]
-      >`
-        select filename, content_type, data from room_presentations where room_id = ${room.id}`
+    for (const room of organizationRooms) {
+      const settings = await tx
+        .select({ name: roomSettings.name, value: roomSettings.value })
+        .from(roomSettings)
+        .where(eq(roomSettings.roomId, room.id))
+      const shared = await union(
+        tx
+          .select({ email: roomMembers.email })
+          .from(roomMembers)
+          .where(eq(roomMembers.roomId, room.id)),
+        tx
+          .select({ email: roomInvites.email })
+          .from(roomInvites)
+          .where(eq(roomInvites.roomId, room.id))
+      )
+      const [presentation] = await tx
+        .select()
+        .from(roomPresentations)
+        .where(eq(roomPresentations.roomId, room.id))
       exported.push({
         name: room.name,
-        friendly_id: room.friendly_id,
-        meeting_id: room.meeting_id,
-        owner_email: room.owner_email,
-        owner_name: room.owner_name,
-        last_session: room.last_session,
-        created_at: room.created_at,
+        friendly_id: room.friendlyId,
+        meeting_id: room.meetingId,
+        owner_email: room.ownerEmail,
+        owner_name: room.ownerName,
+        last_session: room.lastSession,
+        created_at: room.createdAt,
         settings: Object.fromEntries(
           settings.map(row => [row.name, row.value])
         ),
@@ -68,16 +81,23 @@ try {
         presentation: presentation
           ? {
               filename: presentation.filename,
-              content_type: presentation.content_type,
+              content_type: presentation.contentType,
               base64: presentation.data.toString('base64')
             }
           : null
       })
     }
-    const [settings] = await tx<{ settings: Record<string, unknown> }[]>`
-      select settings from org_settings where org_id = ${organizationId}`
-    const configuration = await tx<{ name: string; value: string }[]>`
-      select name, value from org_room_configuration where org_id = ${organizationId}`
+    const [settings] = await tx
+      .select({ settings: orgSettings.settings })
+      .from(orgSettings)
+      .where(eq(orgSettings.orgId, organizationId))
+    const configuration = await tx
+      .select({
+        name: orgRoomConfiguration.name,
+        value: orgRoomConfiguration.value
+      })
+      .from(orgRoomConfiguration)
+      .where(eq(orgRoomConfiguration.orgId, organizationId))
     return {
       format: 'twake-bbb-export',
       version: 1,
@@ -93,5 +113,5 @@ try {
   })
   process.stdout.write(`${JSON.stringify(document, null, 2)}\n`)
 } finally {
-  await sql.end()
+  await db.$client.end()
 }

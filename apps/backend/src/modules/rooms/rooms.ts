@@ -1,3 +1,4 @@
+import { and, count, desc, eq, exists, getColumns, or, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import {
@@ -40,6 +41,7 @@ import {
   type RoomRow
 } from '../../store.ts'
 import { deleteRoomEverywhere } from '../recordings/recordings.ts'
+import { roomInvites, roomMembers, roomPresentations, rooms } from './schema.ts'
 
 export function roomOf(
   row: RoomRow,
@@ -48,26 +50,26 @@ export function roomOf(
 ): Room {
   return {
     id: row.id,
-    friendlyId: row.friendly_id,
+    friendlyId: row.friendlyId,
     name: row.name,
     owner: {
-      userId: row.owner_id,
-      email: row.owner_email,
-      name: row.owner_name
+      userId: row.ownerId,
+      email: row.ownerEmail,
+      name: row.ownerName
     },
     access,
     online: row.online,
     participants: null,
-    lastSession: row.last_session?.toISOString() ?? null,
-    createdAt: row.created_at.toISOString(),
-    recordingsProcessing: row.recordings_processing,
+    lastSession: row.lastSession?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    recordingsProcessing: row.recordingsProcessing,
     presentation: presentation ? { filename: presentation } : null
   }
 }
 
 export const roomFacts = (room: LoadedRoom) => ({
-  ownerId: room.row.owner_id,
-  organizationId: room.row.org_id,
+  ownerId: room.row.ownerId,
+  organizationId: room.row.orgId,
   memberIds: room.memberIds
 })
 
@@ -88,7 +90,7 @@ export async function withRoom<T>(
 ): Promise<T | FastifyReply> {
   const parsed = friendlyParams.safeParse(params)
   if (!parsed.success) return reply.code(404).send({ error: 'not_found' })
-  const result = await inTenant(deps.sql, user.tenant, async tx => {
+  const result = await inTenant(deps.db, user.tenant, async tx => {
     const room = await findRoom(tx, parsed.data.friendlyId)
     if (!room) return { status: 404 as const }
     const actor = actorOf(user)
@@ -101,9 +103,11 @@ export async function withRoom<T>(
   return result.value
 }
 
-async function presentationName(tx: Tx, roomId: string) {
-  const [row] = await tx<{ filename: string }[]>`
-    select filename from room_presentations where room_id = ${roomId}`
+export async function presentationName(tx: Tx, roomId: string) {
+  const [row] = await tx
+    .select({ filename: roomPresentations.filename })
+    .from(roomPresentations)
+    .where(eq(roomPresentations.roomId, roomId))
   return row?.filename ?? null
 }
 
@@ -114,7 +118,7 @@ export async function detailsOf(
   room: LoadedRoom
 ): Promise<RoomDetails> {
   const relation = relationTo(actorOf(user), roomFacts(room))
-  const configuration = await roomConfiguration(tx, room.row.org_id)
+  const configuration = await roomConfiguration(tx, room.row.orgId)
   const base = roomOf(
     room.row,
     relation === 'none' ? 'shared' : relation,
@@ -123,7 +127,7 @@ export async function detailsOf(
   let participants: number | null = null
   if (room.row.online) {
     participants =
-      (await deps.bbb.getMeetingInfo(room.row.meeting_id).catch(() => null))
+      (await deps.bbb.getMeetingInfo(room.row.meetingId).catch(() => null))
         ?.participantCount ?? null
   }
   return {
@@ -144,18 +148,37 @@ export function registerRooms(
   app.get('/api/rooms', async (request, reply) => {
     const user = await requireUser(resolve, request, reply)
     if (!user) return reply
-    return inTenant(deps.sql, user.tenant, async tx => {
-      const rows = await tx<
-        (RoomRow & { shared: boolean; presentation: string | null })[]
-      >`
-        select r.*, r.owner_id <> ${user.identity.userId} as shared,
-               p.filename as presentation
-        from rooms r
-        left join room_presentations p on p.room_id = r.id
-        where r.owner_id = ${user.identity.userId}
-           or exists (select 1 from room_members m
-                      where m.room_id = r.id and m.user_id = ${user.identity.userId})
-        order by r.online desc, r.last_session desc nulls last, r.created_at desc`
+    const userId = user.identity.userId
+    return inTenant(deps.db, user.tenant, async tx => {
+      const rows = await tx
+        .select({
+          ...getColumns(rooms),
+          shared: sql<boolean>`${rooms.ownerId} <> ${userId}`,
+          presentation: roomPresentations.filename
+        })
+        .from(rooms)
+        .leftJoin(roomPresentations, eq(roomPresentations.roomId, rooms.id))
+        .where(
+          or(
+            eq(rooms.ownerId, userId),
+            exists(
+              tx
+                .select({ one: sql`1` })
+                .from(roomMembers)
+                .where(
+                  and(
+                    eq(roomMembers.roomId, rooms.id),
+                    eq(roomMembers.userId, userId)
+                  )
+                )
+            )
+          )
+        )
+        .orderBy(
+          desc(rooms.online),
+          sql`${rooms.lastSession} desc nulls last`,
+          desc(rooms.createdAt)
+        )
       return {
         rooms: rows.map(row =>
           roomOf(row, row.shared ? 'shared' : 'owner', row.presentation)
@@ -169,24 +192,30 @@ export function registerRooms(
     if (!user) return reply
     const body = createRoomBody.safeParse(request.body)
     if (!body.success) return reply.code(400).send({ error: 'invalid_request' })
-    const result = await inTenant(deps.sql, user.tenant, async tx => {
+    const result = await inTenant(deps.db, user.tenant, async tx => {
       const organizationId = user.identity.organizationId
       const limit = organizationId
         ? (await organizationSettings(tx, organizationId)).roomLimit
         : deps.config.B2C_ROOM_LIMIT
       if (limit !== null) {
-        const [count] = await tx<{ n: number }[]>`
-          select count(*)::int as n from rooms
-          where owner_id = ${user.identity.userId}`
-        if ((count?.n ?? 0) >= limit) return null
+        const [owned] = await tx
+          .select({ n: count() })
+          .from(rooms)
+          .where(eq(rooms.ownerId, user.identity.userId))
+        if ((owned?.n ?? 0) >= limit) return null
       }
-      const [row] = await tx<RoomRow[]>`
-        insert into rooms (org_id, owner_id, owner_email, owner_name, name,
-                           friendly_id, meeting_id)
-        values (${organizationId}, ${user.identity.userId}, ${user.identity.email},
-                ${user.identity.name}, ${body.data.name}, ${newFriendlyId()},
-                ${newMeetingId()})
-        returning *`
+      const [row] = await tx
+        .insert(rooms)
+        .values({
+          orgId: organizationId,
+          ownerId: user.identity.userId,
+          ownerEmail: user.identity.email,
+          ownerName: user.identity.name,
+          name: body.data.name,
+          friendlyId: newFriendlyId(),
+          meetingId: newMeetingId()
+        })
+        .returning()
       if (!row) throw new Error('room not created')
       await saveSettings(
         tx,
@@ -219,7 +248,10 @@ export function registerRooms(
       'rename',
       reply,
       async (tx, room) => {
-        await tx`update rooms set name = ${body.data.name} where id = ${room.row.id}`
+        await tx
+          .update(rooms)
+          .set({ name: body.data.name })
+          .where(eq(rooms.id, room.row.id))
         return { ok: true }
       }
     )
@@ -254,14 +286,14 @@ export function registerRooms(
       'configure',
       reply,
       async (tx, room) => {
-        const configuration = await roomConfiguration(tx, room.row.org_id)
+        const configuration = await roomConfiguration(tx, room.row.orgId)
         const { name } = body.data
         const value = body.data.value
         const check = checkSetting(name, value, configuration)
         if (check !== 'ok') return check
         if (name === 'record' && value === 'true') {
-          const canRecord = room.row.org_id
-            ? (await organizationSettings(tx, room.row.org_id)).canRecord
+          const canRecord = room.row.orgId
+            ? (await organizationSettings(tx, room.row.orgId)).canRecord
             : deps.config.B2C_CAN_RECORD
           if (!canRecord) return 'forced' as const
         }
@@ -301,7 +333,7 @@ export function registerRooms(
         'configure',
         reply,
         async (tx, room) => {
-          const configuration = await roomConfiguration(tx, room.row.org_id)
+          const configuration = await roomConfiguration(tx, room.row.orgId)
           if (configuration[name.data.name] === 'false') {
             return reply.code(409).send({ error: 'forced_by_organization' })
           }
@@ -335,15 +367,21 @@ export function registerRooms(
         const added: string[] = []
         for (const raw of body.data.emails) {
           const email = raw.toLowerCase()
-          if (email === room.row.owner_email) continue
+          if (email === room.row.ownerEmail) continue
           const member = await findMemberByEmail(tx, organizationId, email)
           if (member) {
-            if (member.user_id === room.row.owner_id) continue
-            const [row] = await tx<{ user_id: string }[]>`
-            insert into room_members (room_id, org_id, user_id, email, name)
-            values (${room.row.id}, ${organizationId}, ${member.user_id},
-                    ${member.email}, ${member.name})
-            on conflict do nothing returning user_id`
+            if (member.userId === room.row.ownerId) continue
+            const [row] = await tx
+              .insert(roomMembers)
+              .values({
+                roomId: room.row.id,
+                orgId: organizationId,
+                userId: member.userId,
+                email: member.email,
+                name: member.name
+              })
+              .onConflictDoNothing()
+              .returning({ userId: roomMembers.userId })
             if (!row) continue
             await emit(tx, {
               type: 'com.twake.bbb.room.shared.v1',
@@ -353,13 +391,13 @@ export function registerRooms(
               data: {
                 room: {
                   id: room.row.id,
-                  friendlyId: room.row.friendly_id,
+                  friendlyId: room.row.friendlyId,
                   name: room.row.name
                 },
-                url: `${deps.config.APP_URL}/rooms/${room.row.friendly_id}`,
+                url: `${deps.config.APP_URL}/rooms/${room.row.friendlyId}`,
                 recipients: [
                   {
-                    uuid: member.user_id,
+                    uuid: member.userId,
                     email: member.email,
                     reason: 'shared'
                   }
@@ -367,9 +405,10 @@ export function registerRooms(
               }
             })
           } else {
-            await tx`insert into room_invites (room_id, org_id, email)
-            values (${room.row.id}, ${organizationId}, ${email})
-            on conflict do nothing`
+            await tx
+              .insert(roomInvites)
+              .values({ roomId: room.row.id, orgId: organizationId, email })
+              .onConflictDoNothing()
           }
           added.push(email)
         }
@@ -398,8 +437,14 @@ export function registerRooms(
         leaving ? 'view' : 'share',
         reply,
         async (tx, room) => {
-          await tx`delete from room_members
-        where room_id = ${room.row.id} and user_id = ${target.data.userId}`
+          await tx
+            .delete(roomMembers)
+            .where(
+              and(
+                eq(roomMembers.roomId, room.row.id),
+                eq(roomMembers.userId, target.data.userId)
+              )
+            )
           return reply.code(204).send()
         }
       )
@@ -420,8 +465,14 @@ export function registerRooms(
         'share',
         reply,
         async (tx, room) => {
-          await tx`delete from room_invites
-        where room_id = ${room.row.id} and email = ${target.data.email.toLowerCase()}`
+          await tx
+            .delete(roomInvites)
+            .where(
+              and(
+                eq(roomInvites.roomId, room.row.id),
+                eq(roomInvites.email, target.data.email.toLowerCase())
+              )
+            )
           return reply.code(204).send()
         }
       )
@@ -447,18 +498,31 @@ export function registerRooms(
       reply,
       async (tx, room) => {
         if (
-          room.row.org_id &&
-          !(await organizationSettings(tx, room.row.org_id)).presentationUpload
+          room.row.orgId &&
+          !(await organizationSettings(tx, room.row.orgId)).presentationUpload
         ) {
           return reply.code(403).send({ error: 'upload_disabled' })
         }
         const contentType =
           request.headers['content-type'] ?? 'application/octet-stream'
-        await tx`
-        insert into room_presentations (room_id, org_id, filename, content_type, data)
-        values (${room.row.id}, ${room.row.org_id}, ${query.data.filename}, ${contentType}, ${data})
-        on conflict (room_id) do update set filename = excluded.filename,
-          content_type = excluded.content_type, data = excluded.data, uploaded_at = now()`
+        await tx
+          .insert(roomPresentations)
+          .values({
+            roomId: room.row.id,
+            orgId: room.row.orgId,
+            filename: query.data.filename,
+            contentType,
+            data
+          })
+          .onConflictDoUpdate({
+            target: roomPresentations.roomId,
+            set: {
+              filename: sql`excluded.filename`,
+              contentType: sql`excluded.content_type`,
+              data: sql`excluded.data`,
+              uploadedAt: sql`now()`
+            }
+          })
         return { filename: query.data.filename }
       }
     )
@@ -474,7 +538,9 @@ export function registerRooms(
       'presentation',
       reply,
       async (tx, room) => {
-        await tx`delete from room_presentations where room_id = ${room.row.id}`
+        await tx
+          .delete(roomPresentations)
+          .where(eq(roomPresentations.roomId, room.row.id))
         return reply.code(204).send()
       }
     )

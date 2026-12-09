@@ -12,8 +12,17 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
-import { roomSettingNames, configurationValues } from '@twake-bbb/api-contract'
+import {
+  roomSettingNames,
+  configurationValues,
+  type ConfigurationValue,
+  type RoomSettingName
+} from '@twake-bbb/api-contract'
+import { asSystem, connect } from '../infra/db.ts'
+import { orgRoomConfiguration, orgSettings } from '../modules/admin/schema.ts'
+import { importedRooms } from '../modules/rooms/schema.ts'
 
 const { values: options } = parseArgs({
   options: {
@@ -36,7 +45,7 @@ const greenlight = postgres(greenlightUrl, {
   max: 1,
   onnotice: () => undefined
 })
-const target = postgres(targetUrl, { max: 1, onnotice: () => undefined })
+const target = connect(targetUrl, 1)
 
 interface GreenlightRoom {
   id: string
@@ -111,17 +120,24 @@ async function importRooms() {
       )
       continue
     }
-    const [row] = await target`
-      insert into imported_rooms (friendly_id, meeting_id, owner_email, owner_subject, name,
-        last_session, created_at, settings, shared_emails,
-        presentation_filename, presentation_content_type, presentation)
-      values (${room.friendly_id}, ${room.meeting_id}, ${room.owner_email}, ${room.owner_subject},
-        ${room.name}, ${room.last_session}, ${room.created_at}, ${target.json(settings)},
-        ${target.json(shared.map(user => user.email))},
-        ${presentation?.filename ?? null}, ${presentation?.contentType ?? null},
-        ${presentation?.data ?? null})
-      on conflict (friendly_id) do nothing
-      returning friendly_id`
+    const [row] = await target
+      .insert(importedRooms)
+      .values({
+        friendlyId: room.friendly_id,
+        meetingId: room.meeting_id,
+        ownerEmail: room.owner_email,
+        ownerSubject: room.owner_subject,
+        name: room.name,
+        lastSession: room.last_session,
+        createdAt: room.created_at,
+        settings,
+        sharedEmails: shared.map(user => user.email),
+        presentationFilename: presentation?.filename ?? null,
+        presentationContentType: presentation?.contentType ?? null,
+        presentation: presentation?.data ?? null
+      })
+      .onConflictDoNothing({ target: importedRooms.friendlyId })
+      .returning({ friendlyId: importedRooms.friendlyId })
     if (row) imported += 1
   }
   return { found: rooms.length, imported }
@@ -149,7 +165,7 @@ async function importSite(organizationId: string) {
     select o.name, c.value from rooms_configurations c
     join meeting_options o on o.id = c.meeting_option_id`
   const valid = configuration.filter(
-    row =>
+    (row): row is { name: RoomSettingName; value: ConfigurationValue } =>
       known.has(row.name) &&
       (configurationValues as readonly string[]).includes(row.value)
   )
@@ -157,17 +173,25 @@ async function importSite(organizationId: string) {
     console.log('site settings', settings, 'room configuration', valid)
     return
   }
-  await target.begin(async tx => {
-    await tx`select set_config('app.system', 'on', true)`
-    await tx`
-      insert into org_settings (org_id, settings) values (${organizationId}, ${tx.json(settings as never)})
-      on conflict (org_id) do update set settings = org_settings.settings || excluded.settings,
-        updated_at = now()`
+  await asSystem(target, async tx => {
+    await tx
+      .insert(orgSettings)
+      .values({ orgId: organizationId, settings })
+      .onConflictDoUpdate({
+        target: orgSettings.orgId,
+        set: {
+          settings: sql`${orgSettings.settings} || excluded.settings`,
+          updatedAt: sql`now()`
+        }
+      })
     for (const row of valid) {
-      await tx`
-        insert into org_room_configuration (org_id, name, value)
-        values (${organizationId}, ${row.name}, ${row.value})
-        on conflict (org_id, name) do update set value = excluded.value`
+      await tx
+        .insert(orgRoomConfiguration)
+        .values({ orgId: organizationId, name: row.name, value: row.value })
+        .onConflictDoUpdate({
+          target: [orgRoomConfiguration.orgId, orgRoomConfiguration.name],
+          set: { value: sql`excluded.value` }
+        })
     }
   })
   console.log(
@@ -177,7 +201,7 @@ async function importSite(organizationId: string) {
 
 try {
   // The owner of the schema writes here: imported_rooms takes no tenant
-  await target`select set_config('app.system', 'on', false)`
+  await target.execute(sql`select set_config('app.system', 'on', false)`)
   const { found, imported } = await importRooms()
   console.log(
     options['dry-run']
@@ -187,5 +211,5 @@ try {
   if (options.organization) await importSite(options.organization)
 } finally {
   await greenlight.end()
-  await target.end()
+  await target.$client.end()
 }

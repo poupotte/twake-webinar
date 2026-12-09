@@ -1,4 +1,6 @@
+import { and, gte, inArray, sql } from 'drizzle-orm'
 import type { Tx } from '../infra/db.ts'
+import { lastChanges } from './schema.ts'
 
 // The objects of the copy, by the events that change them. Deletion markers
 // outlive what they deleted; an email can be given to someone else later, so
@@ -25,11 +27,15 @@ export async function isFresh(
   object: string
 ): Promise<boolean> {
   if (at === undefined) return true
-  const accepted = await tx`insert into last_changes (object, at)
-    values (${object}, ${at})
-    on conflict (object) do update set at = excluded.at
-      where last_changes.at <= excluded.at
-    returning 1`
+  const accepted = await tx
+    .insert(lastChanges)
+    .values({ object, at })
+    .onConflictDoUpdate({
+      target: lastChanges.object,
+      set: { at: sql`excluded.at` },
+      setWhere: sql`${lastChanges.at} <= excluded.at`
+    })
+    .returning({ object: lastChanges.object })
   return accepted.length > 0
 }
 
@@ -40,8 +46,11 @@ export async function deletedSince(
   markers: string[]
 ): Promise<boolean> {
   if (at === undefined || markers.length === 0) return false
-  const [deleted] = await tx`select 1 from last_changes
-    where object = any(${markers}) and at >= ${at} limit 1`
+  const [deleted] = await tx
+    .select({ object: lastChanges.object })
+    .from(lastChanges)
+    .where(and(inArray(lastChanges.object, markers), gte(lastChanges.at, at)))
+    .limit(1)
   return deleted !== undefined
 }
 

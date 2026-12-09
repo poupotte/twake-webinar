@@ -1,3 +1,4 @@
+import { and, eq, ne, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import type { Me, Person } from '@twake-bbb/api-contract'
@@ -15,9 +16,15 @@ import {
   organizationSettings,
   roomConfiguration,
   saveSettings,
-  userSettings,
-  type RoomRow
+  userSettings
 } from '../../store.ts'
+import {
+  importedRooms,
+  roomInvites,
+  roomPresentations,
+  rooms
+} from '../rooms/schema.ts'
+import { orgMembers, revokedSessions } from './schema.ts'
 
 /** Runs on a person's first request, then once a minute. */
 export async function onFirstSeen(
@@ -27,42 +34,56 @@ export async function onFirstSeen(
 ): Promise<void> {
   const organizationId = identity.organizationId
   if (organizationId) {
-    await tx`
-      insert into org_members (org_id, user_id, email, name, role)
-      values (${organizationId}, ${identity.userId}, ${identity.email},
-              ${identity.name}, ${identity.organizationRole})
-      on conflict (org_id, user_id) do update set
-        email = excluded.email,
-        name = excluded.name,
-        seen_at = now(),
-        role = case when org_members.role_from_event then org_members.role
+    await tx
+      .insert(orgMembers)
+      .values({
+        orgId: organizationId,
+        userId: identity.userId,
+        email: identity.email,
+        name: identity.name,
+        role: identity.organizationRole
+      })
+      .onConflictDoUpdate({
+        target: [orgMembers.orgId, orgMembers.userId],
+        set: {
+          email: sql`excluded.email`,
+          name: sql`excluded.name`,
+          seenAt: sql`now()`,
+          role: sql`case when ${orgMembers.roleFromEvent} then ${orgMembers.role}
                     else excluded.role end`
+        }
+      })
     // Shares made to their email before they ever signed in.
-    const invites = await tx<{ room_id: string }[]>`
-      delete from room_invites where email = ${identity.email}
-      returning room_id`
-    for (const { room_id } of invites) {
-      const [room] = await tx<
-        Pick<RoomRow, 'id' | 'friendly_id' | 'name' | 'owner_id'>[]
-      >`
+    const invites = await tx
+      .delete(roomInvites)
+      .where(eq(roomInvites.email, identity.email))
+      .returning({ roomId: roomInvites.roomId })
+    for (const { roomId } of invites) {
+      // The insert and the read of the room in one statement, as a share.
+      const [room] = await tx.execute<{
+        id: string
+        friendlyId: string
+        name: string
+        ownerId: string
+      }>(sql`
         with added as (
           insert into room_members (room_id, org_id, user_id, email, name)
           select r.id, r.org_id, ${identity.userId}, ${identity.email}, ${identity.name}
-          from rooms r where r.id = ${room_id} and r.owner_id <> ${identity.userId}
+          from rooms r where r.id = ${roomId} and r.owner_id <> ${identity.userId}
           on conflict do nothing
           returning room_id)
-        select r.id, r.friendly_id, r.name, r.owner_id
-        from rooms r join added a on a.room_id = r.id`
+        select r.id, r.friendly_id as "friendlyId", r.name, r.owner_id as "ownerId"
+        from rooms r join added a on a.room_id = r.id`)
       if (!room) continue
       // Told now: until this sign-in, nobody knew whom to tell
       await emit(tx, {
         type: 'com.twake.bbb.room.shared.v1',
         organizationId,
-        actorId: room.owner_id,
+        actorId: room.ownerId,
         subject: room.id,
         data: {
-          room: { id: room.id, friendlyId: room.friendly_id, name: room.name },
-          url: `${appUrl}/rooms/${room.friendly_id}`,
+          room: { id: room.id, friendlyId: room.friendlyId, name: room.name },
+          url: `${appUrl}/rooms/${room.friendlyId}`,
           recipients: [
             { uuid: identity.userId, email: identity.email, reason: 'shared' }
           ]
@@ -73,55 +94,56 @@ export async function onFirstSeen(
   await claimImportedRooms(tx, identity)
 }
 
-interface ImportedRoom {
-  friendly_id: string
-  meeting_id: string
-  name: string
-  last_session: Date | null
-  created_at: Date | null
-  settings: Record<string, string>
-  shared_emails: string[]
-  presentation_filename: string | null
-  presentation_content_type: string | null
-  presentation: Buffer | null
-}
-
 // Greenlight has one flat list of users: only the login tells the
 // organization of each, so its rooms wait for their owner here.
 async function claimImportedRooms(tx: Tx, identity: Identity) {
-  const imported = await tx<ImportedRoom[]>`
-    delete from imported_rooms where owner_email = ${identity.email}
-    returning *`
+  const imported = await tx
+    .delete(importedRooms)
+    .where(eq(importedRooms.ownerEmail, identity.email))
+    .returning()
   if (imported.length === 0) return
   const configuration = await roomConfiguration(tx, identity.organizationId)
   for (const room of imported) {
-    const [row] = await tx<RoomRow[]>`
-      insert into rooms (org_id, owner_id, owner_email, owner_name, name,
-                         friendly_id, meeting_id, last_session, created_at)
-      values (${identity.organizationId}, ${identity.userId}, ${identity.email},
-              ${identity.name}, ${room.name}, ${room.friendly_id},
-              ${room.meeting_id}, ${room.last_session},
-              ${room.created_at ?? new Date()})
-      on conflict do nothing
-      returning *`
+    const [row] = await tx
+      .insert(rooms)
+      .values({
+        orgId: identity.organizationId,
+        ownerId: identity.userId,
+        ownerEmail: identity.email,
+        ownerName: identity.name,
+        name: room.name,
+        friendlyId: room.friendlyId,
+        meetingId: room.meetingId,
+        lastSession: room.lastSession,
+        createdAt: room.createdAt ?? new Date()
+      })
+      .onConflictDoNothing()
+      .returning()
     if (!row) continue
     await saveSettings(tx, row, {
       ...initialSettings(configuration),
       ...room.settings
     })
     if (identity.organizationId) {
-      for (const email of room.shared_emails) {
-        await tx`insert into room_invites (room_id, org_id, email)
-          values (${row.id}, ${row.org_id}, ${email.toLowerCase()})
-          on conflict do nothing`
+      for (const email of room.sharedEmails) {
+        await tx
+          .insert(roomInvites)
+          .values({
+            roomId: row.id,
+            orgId: row.orgId,
+            email: email.toLowerCase()
+          })
+          .onConflictDoNothing()
       }
     }
-    if (room.presentation && room.presentation_filename) {
-      await tx`
-        insert into room_presentations (room_id, org_id, filename, content_type, data)
-        values (${row.id}, ${row.org_id}, ${room.presentation_filename},
-                ${room.presentation_content_type ?? 'application/octet-stream'},
-                ${room.presentation})`
+    if (room.presentation && room.presentationFilename) {
+      await tx.insert(roomPresentations).values({
+        roomId: row.id,
+        orgId: row.orgId,
+        filename: room.presentationFilename,
+        contentType: room.presentationContentType ?? 'application/octet-stream',
+        data: room.presentation
+      })
     }
   }
 }
@@ -179,7 +201,7 @@ export function registerSession(
   app.get('/api/me', async (request, reply) => {
     const user = await requireUser(resolve, request, reply)
     if (!user) return reply
-    return inTenant(deps.sql, user.tenant, tx =>
+    return inTenant(deps.db, user.tenant, tx =>
       meOf(tx, deps, user.identity, user.role)
     )
   })
@@ -195,25 +217,27 @@ export function registerSession(
       .object({ q: z.string().trim().max(100).default('') })
       .parse(request.query).q
     const pattern = `%${q.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`
-    const known = await inTenant(
-      deps.sql,
-      user.tenant,
-      tx =>
-        tx<{ user_id: string; email: string; name: string | null }[]>`
-        select user_id, email, name from org_members
-        where org_id = ${organizationId} and not disabled
-          and user_id <> ${user.identity.userId}
-          and (lower(email) like ${pattern} or lower(coalesce(name, '')) like ${pattern})
-        order by lower(coalesce(name, email)) limit 20`
+    const known = await inTenant(deps.db, user.tenant, tx =>
+      tx
+        .select({
+          userId: orgMembers.userId,
+          email: orgMembers.email,
+          name: orgMembers.name
+        })
+        .from(orgMembers)
+        .where(
+          and(
+            eq(orgMembers.orgId, organizationId),
+            eq(orgMembers.disabled, false),
+            ne(orgMembers.userId, user.identity.userId),
+            sql`(lower(${orgMembers.email}) like ${pattern} or lower(coalesce(${orgMembers.name}, '')) like ${pattern})`
+          )
+        )
+        .orderBy(sql`lower(coalesce(${orgMembers.name}, ${orgMembers.email}))`)
+        .limit(20)
     )
     const people = new Map<string, Person>()
-    for (const row of known) {
-      people.set(row.email, {
-        userId: row.user_id,
-        email: row.email,
-        name: row.name
-      })
-    }
+    for (const row of known) people.set(row.email, row)
     if (deps.contacts && q.length >= 2) {
       for (const contact of await deps.contacts.search(
         user.identity.email,
@@ -245,8 +269,10 @@ export function registerSession(
       request.log.warn({ err: error }, 'logout token refused')
       return reply.code(400).send({ error: 'invalid_request' })
     }
-    await deps.sql`insert into revoked_sessions (session_id) values (${sessionId})
-      on conflict do nothing`
+    await deps.db
+      .insert(revokedSessions)
+      .values({ sessionId })
+      .onConflictDoNothing()
     return reply.code(200).send()
   })
 

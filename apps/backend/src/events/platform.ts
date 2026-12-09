@@ -1,8 +1,13 @@
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import { organizationRoles } from '@twake-bbb/api-contract'
 import type { Deps } from '../context.ts'
 import { enterTenant, organizationTenant, type Tx } from '../infra/db.ts'
+import { orgRoomConfiguration, orgSettings } from '../modules/admin/schema.ts'
 import { deleteRoomEverywhere } from '../modules/recordings/recordings.ts'
+import { roomInvites, roomMembers, rooms } from '../modules/rooms/schema.ts'
+import { orgMembers, userSettings } from '../modules/session/schema.ts'
 import type { RoomRow } from '../store.ts'
 import {
   deletedSince,
@@ -65,8 +70,17 @@ function deletionMarkers(person: {
   ]
 }
 
-async function deleteRooms(deps: Deps, tx: Tx, rooms: RoomRow[]) {
-  for (const room of rooms) await deleteRoomEverywhere(deps, tx, room)
+// The person by uuid or by email, either of which may be missing: a missing
+// one matches nothing.
+const isPerson = (
+  userColumn: AnyPgColumn,
+  emailColumn: AnyPgColumn,
+  person: { userId: string | null; email: string | null }
+): SQL =>
+  sql`(${userColumn} = ${person.userId} or ${emailColumn} = ${person.email})`
+
+async function deleteRooms(deps: Deps, tx: Tx, owned: RoomRow[]) {
+  for (const room of owned) await deleteRoomEverywhere(deps, tx, room)
 }
 
 export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
@@ -87,14 +101,29 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
         .join(' ') ||
       null
     // Settings carry their own version: an older one is ignored.
-    await tx`insert into user_settings (email, version, language, timezone, theme, avatar, name)
-      values (${person.email}, ${version}, ${person.language ?? null},
-              ${person.timezone ?? null}, ${person.theme ?? null},
-              ${person.avatar ?? null}, ${name})
-      on conflict (email) do update set version = excluded.version,
-        language = excluded.language, timezone = excluded.timezone,
-        theme = excluded.theme, avatar = excluded.avatar, name = excluded.name
-      where user_settings.version < excluded.version`
+    await tx
+      .insert(userSettings)
+      .values({
+        email: person.email,
+        version,
+        language: person.language ?? null,
+        timezone: person.timezone ?? null,
+        theme: person.theme ?? null,
+        avatar: person.avatar ?? null,
+        name
+      })
+      .onConflictDoUpdate({
+        target: userSettings.email,
+        set: {
+          version: sql`excluded.version`,
+          language: sql`excluded.language`,
+          timezone: sql`excluded.timezone`,
+          theme: sql`excluded.theme`,
+          avatar: sql`excluded.avatar`,
+          name: sql`excluded.name`
+        },
+        setWhere: sql`${userSettings.version} < excluded.version`
+      })
     return {}
   }
 
@@ -124,20 +153,30 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
       return subject
     }
     await enterTenant(tx, organizationTenant(organizationId))
+    const isMember = and(
+      eq(orgMembers.orgId, organizationId),
+      isPerson(orgMembers.userId, orgMembers.email, { userId, email })
+    )
     if (isRoleChange) {
-      const updated = await tx`update org_members set role = ${role},
-          role_from_event = true
-        where org_id = ${organizationId}
-          and (user_id = ${userId} or email = ${email})`
-      if (updated.count === 0 && userId && email) {
-        await tx`insert into org_members (org_id, user_id, email, role, role_from_event)
-          values (${organizationId}, ${userId}, ${email}, ${role}, true)`
+      const updated = await tx
+        .update(orgMembers)
+        .set({ role, roleFromEvent: true })
+        .where(isMember)
+        .returning({ userId: orgMembers.userId })
+      if (updated.length === 0 && userId && email) {
+        await tx.insert(orgMembers).values({
+          orgId: organizationId,
+          userId,
+          email,
+          role,
+          roleFromEvent: true
+        })
       }
     } else {
-      await tx`update org_members
-        set disabled = ${event.routingKey === 'b2b.member.disabled'}
-        where org_id = ${organizationId}
-          and (user_id = ${userId} or email = ${email})`
+      await tx
+        .update(orgMembers)
+        .set({ disabled: event.routingKey === 'b2b.member.disabled' })
+        .where(isMember)
     }
     return subject
   }
@@ -150,16 +189,42 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
     const email = lower(person.internalEmail)
     await markDeleted(tx, event.at, deletionMarkers({ userId, email }))
     await enterTenant(tx, organizationTenant(organizationId))
-    const rooms = await tx<RoomRow[]>`select * from rooms
-      where org_id = ${organizationId}
-        and (owner_id = ${userId} or owner_email = ${email})`
-    await deleteRooms(deps, tx, rooms)
-    await tx`delete from room_members where org_id = ${organizationId}
-      and (user_id = ${userId} or email = ${email})`
-    await tx`delete from room_invites where org_id = ${organizationId}
-      and email = ${email}`
-    await tx`delete from org_members where org_id = ${organizationId}
-      and (user_id = ${userId} or email = ${email})`
+    const owned = await tx
+      .select()
+      .from(rooms)
+      .where(
+        and(
+          eq(rooms.orgId, organizationId),
+          isPerson(rooms.ownerId, rooms.ownerEmail, { userId, email })
+        )
+      )
+    await deleteRooms(deps, tx, owned)
+    await tx
+      .delete(roomMembers)
+      .where(
+        and(
+          eq(roomMembers.orgId, organizationId),
+          isPerson(roomMembers.userId, roomMembers.email, { userId, email })
+        )
+      )
+    if (email) {
+      await tx
+        .delete(roomInvites)
+        .where(
+          and(
+            eq(roomInvites.orgId, organizationId),
+            eq(roomInvites.email, email)
+          )
+        )
+    }
+    await tx
+      .delete(orgMembers)
+      .where(
+        and(
+          eq(orgMembers.orgId, organizationId),
+          isPerson(orgMembers.userId, orgMembers.email, { userId, email })
+        )
+      )
     return { organizationId, userId }
   }
 
@@ -169,11 +234,19 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
     const userId = person.uuid ?? null
     const email = lower(person.internalEmail)
     await markDeleted(tx, event.at, deletionMarkers({ userId, email }))
-    const rooms = await tx<RoomRow[]>`select * from rooms
-      where org_id is null
-        and (owner_id = ${userId} or owner_email = ${email})`
-    await deleteRooms(deps, tx, rooms)
-    if (email) await tx`delete from user_settings where email = ${email}`
+    const owned = await tx
+      .select()
+      .from(rooms)
+      .where(
+        and(
+          isNull(rooms.orgId),
+          isPerson(rooms.ownerId, rooms.ownerEmail, { userId, email })
+        )
+      )
+    await deleteRooms(deps, tx, owned)
+    if (email) {
+      await tx.delete(userSettings).where(eq(userSettings.email, email))
+    }
     return { userId }
   }
 
@@ -185,12 +258,16 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
     )
     await markDeleted(tx, event.at, [organizationDeletedKey(organizationId)])
     await enterTenant(tx, organizationTenant(organizationId))
-    const rooms = await tx<RoomRow[]>`select * from rooms
-      where org_id = ${organizationId}`
-    await deleteRooms(deps, tx, rooms)
-    await tx`delete from org_settings where org_id = ${organizationId}`
-    await tx`delete from org_room_configuration where org_id = ${organizationId}`
-    await tx`delete from org_members where org_id = ${organizationId}`
+    const owned = await tx
+      .select()
+      .from(rooms)
+      .where(eq(rooms.orgId, organizationId))
+    await deleteRooms(deps, tx, owned)
+    await tx.delete(orgSettings).where(eq(orgSettings.orgId, organizationId))
+    await tx
+      .delete(orgRoomConfiguration)
+      .where(eq(orgRoomConfiguration.orgId, organizationId))
+    await tx.delete(orgMembers).where(eq(orgMembers.orgId, organizationId))
     return { organizationId }
   }
 
@@ -212,8 +289,13 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
     }
     const blocked = event.routingKey === 'organization.blocked'
     await enterTenant(tx, organizationTenant(organizationId))
-    await tx`insert into org_settings (org_id, blocked) values (${organizationId}, ${blocked})
-      on conflict (org_id) do update set blocked = excluded.blocked, updated_at = now()`
+    await tx
+      .insert(orgSettings)
+      .values({ orgId: organizationId, blocked })
+      .onConflictDoUpdate({
+        target: orgSettings.orgId,
+        set: { blocked: sql`excluded.blocked`, updatedAt: sql`now()` }
+      })
     return subject
   }
 

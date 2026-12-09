@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { sql as drizzleSql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { pgPolicy, timestamp } from 'drizzle-orm/pg-core'
 import { migrate as applyMigrations } from 'drizzle-orm/pg-core/async/session'
@@ -19,19 +19,16 @@ export const timestamptz = (name: string) =>
 /** The rows of one organization, and system work. */
 export const organizationRows = () =>
   pgPolicy('tenant', {
-    using: drizzleSql`app_system() or (org_id = app_org())`,
-    withCheck: drizzleSql`app_system() or (org_id = app_org())`
+    using: sql`app_system() or (org_id = app_org())`,
+    withCheck: sql`app_system() or (org_id = app_org())`
   })
 
 /** Rows only system work reads and writes: the event bookkeeping. */
 export const systemRows = () =>
   pgPolicy('system', {
-    using: drizzleSql`app_system()`,
-    withCheck: drizzleSql`app_system()`
+    using: sql`app_system()`,
+    withCheck: sql`app_system()`
   })
-
-export type Sql = postgres.Sql
-export type Tx = postgres.TransactionSql
 
 export interface Tenant {
   organizationId: string | null
@@ -43,34 +40,33 @@ export interface Tenant {
   system?: boolean
 }
 
-export function connect(url: string, max = 10): Sql {
-  return postgres(url, {
-    max,
-    onnotice: () => undefined,
-    types: { bigint: postgres.BigInt }
-  })
+export function connect(url: string, max = 10) {
+  return drizzle({ client: postgres(url, { max, onnotice: () => undefined }) })
 }
+
+export type Db = ReturnType<typeof connect>
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /** Switches the transaction to `tenant`, for the statements that follow. */
 export async function enterTenant(tx: Tx, tenant: Tenant): Promise<void> {
-  await tx`select
+  await tx.execute(sql`select
     set_config('app.org_id', ${tenant.organizationId ?? ''}, true),
     set_config('app.user_id', ${tenant.userId ?? ''}, true),
     set_config('app.email', ${tenant.email ?? ''}, true),
     set_config('app.room_id', ${tenant.roomId ?? ''}, true),
-    set_config('app.system', ${tenant.system ? 'on' : ''}, true)`
+    set_config('app.system', ${tenant.system ? 'on' : ''}, true)`)
 }
 
 /** Runs `work` in one transaction that sees the rows of `tenant` only. */
 export function inTenant<T>(
-  sql: Sql,
+  db: Db,
   tenant: Tenant,
   work: (tx: Tx) => Promise<T>
 ): Promise<T> {
-  return sql.begin(async tx => {
+  return db.transaction(async tx => {
     await enterTenant(tx, tenant)
     return work(tx)
-  }) as Promise<T>
+  })
 }
 
 export const SYSTEM: Tenant = {
@@ -80,8 +76,8 @@ export const SYSTEM: Tenant = {
   system: true
 }
 
-export const asSystem = <T>(sql: Sql, work: (tx: Tx) => Promise<T>) =>
-  inTenant(sql, SYSTEM, work)
+export const asSystem = <T>(db: Db, work: (tx: Tx) => Promise<T>) =>
+  inTenant(db, SYSTEM, work)
 
 export const organizationTenant = (organizationId: string): Tenant => ({
   organizationId,
@@ -89,40 +85,46 @@ export const organizationTenant = (organizationId: string): Tenant => ({
   email: null
 })
 
+type RoomTenant = { id: string; organizationId: string | null } | null
+
 /** The tenant of a room known by its link, for a request without login. */
 export async function publicRoomTenant(
-  sql: Sql,
+  db: Db,
   friendlyId: string
-): Promise<{ id: string; organizationId: string | null } | null> {
-  const [row] = await sql<{ id: string; org_id: string | null }[]>`
-    select id, org_id from public_room_tenant(${friendlyId})`
+): Promise<RoomTenant> {
+  const [row] = await db.execute<{ id: string; org_id: string | null }>(
+    sql`select id, org_id from public_room_tenant(${friendlyId})`
+  )
   return row ? { id: row.id, organizationId: row.org_id } : null
 }
 
 /** The tenant of a room known by its meeting, for a BBB callback. */
 export async function meetingRoomTenant(
-  sql: Sql,
+  db: Db,
   meetingId: string
-): Promise<{ id: string; organizationId: string | null } | null> {
-  const [row] = await sql<{ id: string; org_id: string | null }[]>`
-    select id, org_id from meeting_room_tenant(${meetingId})`
+): Promise<RoomTenant> {
+  const [row] = await db.execute<{ id: string; org_id: string | null }>(
+    sql`select id, org_id from meeting_room_tenant(${meetingId})`
+  )
   return row ? { id: row.id, organizationId: row.org_id } : null
 }
 
 // The owner of a table may lift its row level security, a superuser always
 // does: the backend refuses to serve as either.
-export async function assertRowLevelSecurity(sql: Sql): Promise<void> {
-  const [role] = await sql<{ rolsuper: boolean; rolbypassrls: boolean }[]>`
-    select rolsuper, rolbypassrls from pg_roles where rolname = current_user`
+export async function assertRowLevelSecurity(db: Db): Promise<void> {
+  const [role] = await db.execute<{ rolsuper: boolean; rolbypassrls: boolean }>(
+    sql`select rolsuper, rolbypassrls from pg_roles where rolname = current_user`
+  )
   if (!role || role.rolsuper || role.rolbypassrls) {
     throw new Error(
       'the database role bypasses row level security: serve as a role without SUPERUSER and BYPASSRLS'
     )
   }
-  const owned = await sql<{ tablename: string }[]>`
-    select tablename from pg_tables
-    where schemaname = 'public'
-      and pg_has_role(current_user, tableowner, 'MEMBER')`
+  const owned = await db.execute<{ tablename: string }>(
+    sql`select tablename from pg_tables
+      where schemaname = 'public'
+        and pg_has_role(current_user, tableowner, 'MEMBER')`
+  )
   if (owned.length > 0) {
     throw new Error(
       `the database role owns ${owned.map(row => row.tablename).join(', ')}: serve as a role that owns nothing and migrate through DATABASE_MIGRATION_URL`
@@ -150,7 +152,7 @@ const LEGACY_MIGRATIONS = [
  */
 async function adoptLegacySchema(
   client: postgres.Sql,
-  db: ReturnType<typeof drizzle>
+  db: Db
 ): Promise<string | null> {
   const [legacy] = await client<{ name: string | null }[]>`
     select to_regclass('public.schema_migrations')::text as name`
@@ -170,7 +172,7 @@ async function adoptLegacySchema(
   // Drizzle's own bookkeeping, with no statement to run.
   await db.transaction(async tx => {
     await applyMigrations([{ ...baseline, sql: [] }], tx, { migrationsFolder })
-    await tx.execute(drizzleSql`drop table schema_migrations`)
+    await tx.execute(sql`drop table schema_migrations`)
   })
   return baseline.name
 }
@@ -207,7 +209,7 @@ export async function migrate(
   try {
     await client`select pg_advisory_lock(${MIGRATION_LOCK})`
     const adopted = await adoptLegacySchema(client, db)
-    const applied = await pendingMigrations(client)
+    const applied = await pendingMigrations(db)
     await drizzleMigrate(db, { migrationsFolder })
     await grantServing(client, servingRole)
     await client`select pg_advisory_unlock(${MIGRATION_LOCK})`
@@ -220,26 +222,37 @@ export async function migrate(
 let shippedMigrations: string[] | undefined
 
 /** The migrations of drizzle/ the database has not applied, by folder name. */
-export async function pendingMigrations(sql: postgres.Sql): Promise<string[]> {
+export async function pendingMigrations(db: Db): Promise<string[]> {
   shippedMigrations ??= readMigrationFiles({ migrationsFolder }).map(
     migration => migration.name
   )
-  const [table] = await sql<{ name: string | null }[]>`
-    select to_regclass('drizzle.__drizzle_migrations')::text as name`
+  const [table] = await db.execute<{ name: string | null }>(
+    sql`select to_regclass('drizzle.__drizzle_migrations')::text as name`
+  )
   if (!table?.name) return shippedMigrations
   const applied = new Set(
     (
-      await sql<{ name: string | null }[]>`
-        select name from drizzle.__drizzle_migrations`
+      await db.execute<{ name: string | null }>(
+        sql`select name from drizzle.__drizzle_migrations`
+      )
     ).map(row => row.name)
   )
   return shippedMigrations.filter(name => !applied.has(name))
 }
 
+// Drizzle wraps the error of the driver in its own, as its cause.
+function codeOf(error: unknown): { code: string; message: string } | null {
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    const code = (cause as { code?: unknown }).code
+    if (typeof code === 'string') return { code, message: cause.message }
+  }
+  return null
+}
+
 const TRANSIENT = /^(08|53|57P0|40001$|40P01$|55P03$|57014$)/
 export function isTransient(error: unknown): boolean {
-  const code = (error as { code?: unknown } | null)?.code
-  if (typeof code !== 'string') return false
+  const code = codeOf(error)?.code
+  if (code === undefined) return false
   return (
     TRANSIENT.test(code) ||
     ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'CONNECTION_CLOSED'].includes(
@@ -253,10 +266,7 @@ export function isTransient(error: unknown): boolean {
  * out of range, a broken constraint), which no retry changes; null otherwise.
  */
 export function postgresRefusal(error: unknown): string | null {
-  const { code, message } = (error ?? {}) as {
-    code?: unknown
-    message?: unknown
-  }
-  if (typeof code !== 'string' || !/^2[23]/.test(code)) return null
-  return typeof message === 'string' ? `${code}: ${message}` : code
+  const refusal = codeOf(error)
+  if (!refusal || !/^2[23]/.test(refusal.code)) return null
+  return `${refusal.code}: ${refusal.message}`
 }

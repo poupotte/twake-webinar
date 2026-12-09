@@ -4,7 +4,7 @@ import {
   inTenant,
   postgresRefusal,
   SYSTEM,
-  type Sql,
+  type Db,
   type Tx
 } from '../infra/db.ts'
 import {
@@ -14,6 +14,7 @@ import {
   type IncomingMessage,
   type PlatformEvent
 } from './envelope.ts'
+import { processedEvents } from './schema.ts'
 
 /** An event that can never be processed: logged and dropped. */
 export class MalformedEventError extends Error {}
@@ -68,13 +69,16 @@ export function parseOrDrop<T extends z.ZodType>(
  * claim once they commit.
  */
 export function once<T>(
-  sql: Sql,
+  db: Db,
   key: EventKey,
   process: (tx: Tx) => Promise<T>
 ): Promise<{ result: T } | null> {
-  return inTenant(sql, SYSTEM, async tx => {
-    const claimed = await tx`insert into processed_events (source, id)
-      values (${key.source}, ${key.id}) on conflict do nothing returning 1`
+  return inTenant(db, SYSTEM, async tx => {
+    const claimed = await tx
+      .insert(processedEvents)
+      .values({ source: key.source, id: key.id })
+      .onConflictDoNothing()
+      .returning({ id: processedEvents.id })
     if (claimed.length === 0) return null
     return { result: await process(tx) }
   })
@@ -85,12 +89,12 @@ export function once<T>(
  * database or BBB is unreachable).
  */
 export function createMessageHandler(deps: {
-  sql: Sql
+  db: Db
   routes: ReadonlyMap<string, Handler>
   park: Park
   logger: Logger
 }) {
-  const { sql, routes, park, logger } = deps
+  const { db, routes, park, logger } = deps
 
   return async (message: IncomingMessage): Promise<Outcome> => {
     const key = platformKey(message)
@@ -108,7 +112,7 @@ export function createMessageHandler(deps: {
     }
     let handled: { result: Subject } | null
     try {
-      handled = await once(sql, key, tx => handler(event, tx, log))
+      handled = await once(db, key, tx => handler(event, tx, log))
     } catch (caught) {
       let error = caught
       if (error instanceof NotYetKnownError) {

@@ -1,3 +1,4 @@
+import { and, desc, eq, getColumns, ilike, or, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import {
@@ -12,14 +13,16 @@ import {
   type User
 } from '../../context.ts'
 import { inTenant } from '../../infra/db.ts'
+import { recordings } from '../recordings/schema.ts'
+import { roomOf } from '../rooms/rooms.ts'
+import { roomPresentations, rooms } from '../rooms/schema.ts'
 import {
   organizationSettings,
   recordingOf,
   roomConfiguration,
-  type RecordingRow,
-  type RoomRow
+  selectRecordings
 } from '../../store.ts'
-import { roomOf } from '../rooms/rooms.ts'
+import { orgRoomConfiguration, orgSettings } from './schema.ts'
 
 async function requireAdmin(
   resolve: ResolveUser,
@@ -48,20 +51,37 @@ export function registerAdmin(
     const admin = await requireAdmin(resolve, request, reply)
     if (!admin) return reply
     const { q } = search.parse(request.query)
-    return inTenant(deps.sql, admin.tenant, async tx => {
-      const rows = await tx<(RoomRow & { presentation: string | null })[]>`
-        select r.*, p.filename as presentation from rooms r
-        left join room_presentations p on p.room_id = r.id
-        where r.org_id = ${admin.organizationId}
-          and (${q} = '' or r.name ilike ${`%${q}%`} or r.owner_email ilike ${`%${q}%`}
-               or r.friendly_id = ${q})
-        order by r.online desc, r.last_session desc nulls last, r.created_at desc
-        limit 1000`
+    return inTenant(deps.db, admin.tenant, async tx => {
+      const rows = await tx
+        .select({
+          ...getColumns(rooms),
+          presentation: roomPresentations.filename
+        })
+        .from(rooms)
+        .leftJoin(roomPresentations, eq(roomPresentations.roomId, rooms.id))
+        .where(
+          and(
+            eq(rooms.orgId, admin.organizationId),
+            q === ''
+              ? undefined
+              : or(
+                  ilike(rooms.name, `%${q}%`),
+                  ilike(rooms.ownerEmail, `%${q}%`),
+                  eq(rooms.friendlyId, q)
+                )
+          )
+        )
+        .orderBy(
+          desc(rooms.online),
+          sql`${rooms.lastSession} desc nulls last`,
+          desc(rooms.createdAt)
+        )
+        .limit(1000)
       return {
         rooms: rows.map(row =>
           roomOf(
             row,
-            row.owner_id === admin.identity.userId ? 'owner' : 'admin',
+            row.ownerId === admin.identity.userId ? 'owner' : 'admin',
             row.presentation
           )
         )
@@ -73,13 +93,21 @@ export function registerAdmin(
     const admin = await requireAdmin(resolve, request, reply)
     if (!admin) return reply
     const { q } = search.parse(request.query)
-    return inTenant(deps.sql, admin.tenant, async tx => {
-      const rows = await tx<RecordingRow[]>`
-        select g.*, r.friendly_id, r.name as room_name
-        from recordings g join rooms r on r.id = g.room_id
-        where g.org_id = ${admin.organizationId}
-          and (${q} = '' or g.name ilike ${`%${q}%`} or r.name ilike ${`%${q}%`})
-        order by g.recorded_at desc limit 1000`
+    return inTenant(deps.db, admin.tenant, async tx => {
+      const rows = await selectRecordings(tx)
+        .where(
+          and(
+            eq(recordings.orgId, admin.organizationId),
+            q === ''
+              ? undefined
+              : or(
+                  ilike(recordings.name, `%${q}%`),
+                  ilike(rooms.name, `%${q}%`)
+                )
+          )
+        )
+        .orderBy(desc(recordings.recordedAt))
+        .limit(1000)
       return { recordings: rows.map(recordingOf) }
     })
   })
@@ -87,7 +115,7 @@ export function registerAdmin(
   app.get('/api/admin/settings', async (request, reply) => {
     const admin = await requireAdmin(resolve, request, reply)
     if (!admin) return reply
-    return inTenant(deps.sql, admin.tenant, async tx => {
+    return inTenant(deps.db, admin.tenant, async tx => {
       const settings: Partial<
         Awaited<ReturnType<typeof organizationSettings>>
       > = await organizationSettings(tx, admin.organizationId)
@@ -109,13 +137,14 @@ export function registerAdmin(
     if (!body.data.allowedVisibilities.includes(body.data.defaultVisibility)) {
       return reply.code(400).send({ error: 'default_visibility_not_allowed' })
     }
-    await inTenant(
-      deps.sql,
-      admin.tenant,
-      tx =>
-        tx`insert into org_settings (org_id, settings)
-        values (${admin.organizationId}, ${tx.json(body.data)})
-        on conflict (org_id) do update set settings = excluded.settings, updated_at = now()`
+    await inTenant(deps.db, admin.tenant, tx =>
+      tx
+        .insert(orgSettings)
+        .values({ orgId: admin.organizationId, settings: body.data })
+        .onConflictDoUpdate({
+          target: orgSettings.orgId,
+          set: { settings: sql`excluded.settings`, updatedAt: sql`now()` }
+        })
     )
     return body.data
   })
@@ -123,7 +152,7 @@ export function registerAdmin(
   app.get('/api/admin/room-configuration', async (request, reply) => {
     const admin = await requireAdmin(resolve, request, reply)
     if (!admin) return reply
-    return inTenant(deps.sql, admin.tenant, tx =>
+    return inTenant(deps.db, admin.tenant, tx =>
       roomConfiguration(tx, admin.organizationId)
     )
   })
@@ -133,10 +162,18 @@ export function registerAdmin(
     if (!admin) return reply
     const body = roomConfigurationBody.safeParse(request.body)
     if (!body.success) return reply.code(400).send({ error: 'invalid_request' })
-    return inTenant(deps.sql, admin.tenant, async tx => {
-      await tx`insert into org_room_configuration (org_id, name, value)
-        values (${admin.organizationId}, ${body.data.name}, ${body.data.value})
-        on conflict (org_id, name) do update set value = excluded.value`
+    return inTenant(deps.db, admin.tenant, async tx => {
+      await tx
+        .insert(orgRoomConfiguration)
+        .values({
+          orgId: admin.organizationId,
+          name: body.data.name,
+          value: body.data.value
+        })
+        .onConflictDoUpdate({
+          target: [orgRoomConfiguration.orgId, orgRoomConfiguration.name],
+          set: { value: sql`excluded.value` }
+        })
       return roomConfiguration(tx, admin.organizationId)
     })
   })

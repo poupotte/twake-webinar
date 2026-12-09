@@ -2,6 +2,7 @@
 // owner, no BYPASSRLS): RLS_DATABASE_URL=postgres://twake_bbb:...@host/db.
 // Every case runs in a transaction that is rolled back.
 import { randomUUID } from 'node:crypto'
+import { sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   assertRowLevelSecurity,
@@ -16,8 +17,8 @@ const url = process.env.RLS_DATABASE_URL
 class Rollback extends Error {}
 
 describe.skipIf(!url)('row level security', () => {
-  const sql = connect(url ?? '', 2)
-  afterAll(() => sql.end())
+  const db = connect(url ?? '', 2)
+  afterAll(() => db.$client.end())
 
   const alice = {
     organizationId: `org-a-${randomUUID()}`,
@@ -41,17 +42,17 @@ describe.skipIf(!url)('row level security', () => {
   }
 
   async function as(tx: Tx, tenant: Tenant) {
-    await tx`select
+    await tx.execute(sql`select
       set_config('app.org_id', ${tenant.organizationId ?? ''}, true),
       set_config('app.user_id', ${tenant.userId ?? ''}, true),
       set_config('app.email', ${tenant.email ?? ''}, true),
       set_config('app.room_id', ${tenant.roomId ?? ''}, true),
-      set_config('app.system', ${tenant.system ? 'on' : ''}, true)`
+      set_config('app.system', ${tenant.system ? 'on' : ''}, true)`)
   }
 
   async function rolledBack(work: (tx: Tx) => Promise<void>) {
     await expect(
-      sql.begin(async tx => {
+      db.transaction(async tx => {
         await work(tx)
         throw new Rollback()
       })
@@ -64,29 +65,29 @@ describe.skipIf(!url)('row level security', () => {
     name: string
   ) {
     await as(tx, owner)
-    const [room] = await tx<{ id: string; friendly_id: string }[]>`
+    const [room] = await tx.execute<{ id: string; friendly_id: string }>(sql`
       insert into rooms (org_id, owner_id, owner_email, name, friendly_id, meeting_id)
       values (${owner.organizationId}, ${owner.userId}, ${owner.email}, ${name},
               ${newFriendlyId()}, ${newMeetingId()})
-      returning id, friendly_id`
+      returning id, friendly_id`)
     if (!room) throw new Error('no room')
-    await tx`insert into room_settings (room_id, org_id, name, value)
-      values (${room.id}, ${owner.organizationId}, 'record', 'true')`
+    await tx.execute(sql`insert into room_settings (room_id, org_id, name, value)
+      values (${room.id}, ${owner.organizationId}, 'record', 'true')`)
     return room
   }
 
   it('serves with a role that row level security binds', async () => {
-    await expect(assertRowLevelSecurity(sql)).resolves.toBeUndefined()
+    await expect(assertRowLevelSecurity(db)).resolves.toBeUndefined()
   })
 
   // drizzle-kit enables row level security but cannot force it: every table
   // needs its FORCE in a migration.
   it('forces row level security on every table but the revoked sessions', async () => {
-    const tables = await sql<{ name: string }[]>`
+    const tables = await db.execute<{ name: string }>(sql`
       select c.relname as name from pg_class c
       join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r'
-        and not (c.relrowsecurity and c.relforcerowsecurity)`
+        and not (c.relrowsecurity and c.relforcerowsecurity)`)
     expect(tables.map(table => table.name)).toEqual(['revoked_sessions'])
   })
 
@@ -94,30 +95,39 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, alice, 'A')
       await as(tx, bob)
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
-        0
-      )
       expect(
-        await tx`select room_id from room_settings where room_id = ${room.id}`
+        await tx.execute(sql`select id from rooms where id = ${room.id}`)
       ).toHaveLength(0)
-      const updated =
-        await tx`update rooms set name = 'stolen' where id = ${room.id} returning id`
+      expect(
+        await tx.execute(
+          sql`select room_id from room_settings where room_id = ${room.id}`
+        )
+      ).toHaveLength(0)
+      const updated = await tx.execute(
+        sql`update rooms set name = 'stolen' where id = ${room.id} returning id`
+      )
       expect(updated).toHaveLength(0)
       await as(tx, alice)
-      expect(await tx`select name from rooms where id = ${room.id}`).toEqual([
-        { name: 'A' }
-      ])
+      expect(
+        await tx.execute(sql`select name from rooms where id = ${room.id}`)
+      ).toEqual([{ name: 'A' }])
     })
   })
 
   it('refuses to write a row into another organization', async () => {
     await rolledBack(async tx => {
       await as(tx, bob)
-      await expect(
-        tx`insert into rooms (org_id, owner_id, owner_email, name, friendly_id, meeting_id)
+      const insert =
+        tx.execute(sql`insert into rooms (org_id, owner_id, owner_email, name, friendly_id, meeting_id)
           values (${alice.organizationId}, ${bob.userId}, ${bob.email}, 'x',
-                  ${newFriendlyId()}, ${newMeetingId()})`
-      ).rejects.toThrow(/row-level security/)
+                  ${newFriendlyId()}, ${newMeetingId()})`)
+      // Drizzle wraps the error of Postgres.
+      const refused = await insert.then(
+        () => null,
+        (error: unknown) => (error instanceof Error ? error.cause : null)
+      )
+      expect(refused).toBeInstanceOf(Error)
+      expect((refused as Error).message).toMatch(/row-level security/)
     })
   })
 
@@ -125,11 +135,13 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, carol, 'C')
       await as(tx, dave)
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
-        0
-      )
       expect(
-        await tx`select room_id from room_settings where room_id = ${room.id}`
+        await tx.execute(sql`select id from rooms where id = ${room.id}`)
+      ).toHaveLength(0)
+      expect(
+        await tx.execute(
+          sql`select room_id from room_settings where room_id = ${room.id}`
+        )
       ).toHaveLength(0)
     })
   })
@@ -144,9 +156,9 @@ describe.skipIf(!url)('row level security', () => {
         email: null,
         roomId: one.id
       })
-      const seen = await tx<
-        { id: string }[]
-      >`select id from rooms where id in (${one.id}, ${two.id})`
+      const seen = await tx.execute<{ id: string }>(
+        sql`select id from rooms where id in (${one.id}, ${two.id})`
+      )
       expect(seen.map(row => row.id)).toEqual([one.id])
     })
   })
@@ -155,11 +167,15 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, alice, 'A')
       await as(tx, { organizationId: null, userId: null, email: null })
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
+      expect(
+        await tx.execute(sql`select id from rooms where id = ${room.id}`)
+      ).toHaveLength(0)
+      expect(await tx.execute(sql`select * from outbox limit 1`)).toHaveLength(
         0
       )
-      expect(await tx`select * from outbox limit 1`).toHaveLength(0)
-      expect(await tx`select * from org_members limit 1`).toHaveLength(0)
+      expect(
+        await tx.execute(sql`select * from org_members limit 1`)
+      ).toHaveLength(0)
     })
   })
 
@@ -171,14 +187,20 @@ describe.skipIf(!url)('row level security', () => {
         email: null,
         system: true
       })
-      await tx`insert into user_settings (email, version, language) values (${alice.email}, 1, 'fr')`
+      await tx.execute(
+        sql`insert into user_settings (email, version, language) values (${alice.email}, 1, 'fr')`
+      )
       await as(tx, bob)
       expect(
-        await tx`select * from user_settings where email = ${alice.email}`
+        await tx.execute(
+          sql`select * from user_settings where email = ${alice.email}`
+        )
       ).toHaveLength(0)
       await as(tx, alice)
       expect(
-        await tx`select language from user_settings where email = ${alice.email}`
+        await tx.execute(
+          sql`select language from user_settings where email = ${alice.email}`
+        )
       ).toEqual([{ language: 'fr' }])
     })
   })
@@ -187,13 +209,13 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, alice, 'A')
       await as(tx, { organizationId: null, userId: null, email: null })
-      const [found] = await tx<{ id: string; org_id: string }[]>`
-        select id, org_id from public_room_tenant(${room.friendly_id})`
+      const [found] = await tx.execute<{ id: string; org_id: string }>(sql`
+        select id, org_id from public_room_tenant(${room.friendly_id})`)
       expect(found).toEqual({ id: room.id, org_id: alice.organizationId })
       // The lookup leaves no system right behind it
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
-        0
-      )
+      expect(
+        await tx.execute(sql`select id from rooms where id = ${room.id}`)
+      ).toHaveLength(0)
     })
   })
 })

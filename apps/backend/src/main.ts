@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { eq } from 'drizzle-orm'
 import { pino } from 'pino'
 import { buildApp, renderMetrics, type Metrics } from './app.ts'
 import { createAuthenticator, discoverIdentityProvider } from './auth.ts'
@@ -20,17 +21,19 @@ import {
   pendingMigrations
 } from './infra/db.ts'
 import { startPoller } from './modules/meetings/meetings.ts'
+import { rooms } from './modules/rooms/schema.ts'
+import { revokedSessions } from './modules/session/schema.ts'
 import { createStatusHub } from './status.ts'
 
 const config = loadConfig()
 const logger = pino({ level: config.LOG_LEVEL })
-const sql = connect(config.DATABASE_URL)
+const db = connect(config.DATABASE_URL)
 
 if (config.MIGRATE_ON_START) {
   if (!config.DATABASE_MIGRATION_URL) {
     throw new Error('MIGRATE_ON_START needs DATABASE_MIGRATION_URL')
   }
-  const servingRole = sql.options.user
+  const servingRole = db.$client.options.user
   const { adopted, applied } = await migrate(
     config.DATABASE_MIGRATION_URL,
     servingRole
@@ -43,7 +46,7 @@ if (config.MIGRATE_ON_START) {
   }
   if (applied.length > 0) logger.info({ applied }, 'migrations applied')
 }
-await assertRowLevelSecurity(sql)
+await assertRowLevelSecurity(db)
 
 const bbb = httpBbb({ url: config.BBB_URL, secret: config.BBB_SECRET })
 const provider = await discoverIdentityProvider({
@@ -55,28 +58,31 @@ const provider = await discoverIdentityProvider({
 const authenticate = createAuthenticator({
   provider,
   isRevoked: async sessionId =>
-    (await sql`select 1 from revoked_sessions where session_id = ${sessionId}`)
-      .length > 0
+    (
+      await db
+        .select({ sessionId: revokedSessions.sessionId })
+        .from(revokedSessions)
+        .where(eq(revokedSessions.sessionId, sessionId))
+    ).length > 0
 })
 const status = createStatusHub({
   logger,
   check: async roomId => {
-    const [room] = await asSystem(
-      sql,
-      tx =>
-        tx<
-          { meeting_id: string }[]
-        >`select meeting_id from rooms where id = ${roomId}`
+    const [room] = await asSystem(db, tx =>
+      tx
+        .select({ meetingId: rooms.meetingId })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
     )
     // Joinable as soon as BBB has it, the same rule as the join route
-    return room ? (await bbb.getMeetingInfo(room.meeting_id)) !== null : false
+    return room ? (await bbb.getMeetingInfo(room.meetingId)) !== null : false
   }
 })
 
 let accepting = false
 let consumerAlive = () => true
 const deps: Deps = {
-  sql,
+  db,
   bbb,
   config,
   logger,
@@ -91,7 +97,7 @@ const deps: Deps = {
         })
       : null,
   status,
-  isReady: async () => accepting && (await pendingMigrations(sql)).length === 0,
+  isReady: async () => accepting && (await pendingMigrations(db)).length === 0,
   isAlive: () => consumerAlive()
 }
 
@@ -106,7 +112,7 @@ const metricsServer = createServer((request, response) => {
     response.writeHead(404).end()
     return
   }
-  renderEventMetrics(sql, stats).then(
+  renderEventMetrics(db, stats).then(
     events => {
       response.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' })
       response.end(renderMetrics(metrics) + events)
@@ -123,11 +129,11 @@ const publisher = await startPublisher(
   config.RABBITMQ_ACTIVITY_EXCHANGE,
   logger
 )
-const stopRelay = startRelay(sql, publisher.publish, logger)
+const stopRelay = startRelay(db, publisher.publish, logger)
 const handle = createMessageHandler({
-  sql,
+  db,
   routes: platformRoutes(deps),
-  park: parkIn(sql),
+  park: parkIn(db),
   logger
 })
 const consumer = await startConsumer({
@@ -143,7 +149,7 @@ const consumer = await startConsumer({
 })
 consumerAlive = consumer.isAlive
 const stopParked = scheduleParkedRetries(
-  sql,
+  db,
   handle,
   consumer.deadLetter,
   logger
@@ -168,7 +174,7 @@ async function shutdown(signal: string) {
     await publisher.close()
     await app.close()
     metricsServer.close()
-    await sql.end({ timeout: 5 })
+    await db.$client.end({ timeout: 5 })
   } catch (error) {
     logger.error({ err: error }, 'shutdown failed')
     process.exitCode = 1

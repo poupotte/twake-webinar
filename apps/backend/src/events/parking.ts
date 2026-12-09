@@ -1,7 +1,9 @@
+import { and, asc, eq, getColumns, sql } from 'drizzle-orm'
 import type { Logger } from 'pino'
-import { asSystem, inTenant, SYSTEM, type Sql } from '../infra/db.ts'
+import { asSystem, inTenant, SYSTEM, type Db } from '../infra/db.ts'
 import type { IncomingMessage } from './envelope.ts'
 import type { Outcome, Park } from './router.ts'
+import { parkedEvents } from './schema.ts'
 
 export const WAIT_SECONDS = 5 * 60
 const RETRY_EVERY_MS = 5000
@@ -13,29 +15,23 @@ export type DeadLetter = (
   reason: string
 ) => Promise<void>
 
-export function parkIn(sql: Sql): Park {
+export function parkIn(db: Db): Park {
   return async (message, key, reason) => {
-    await asSystem(
-      sql,
-      tx =>
-        tx`insert into parked_events
-          (source, id, exchange, routing_key, message_id, body, reason)
-        values (${key.source}, ${key.id}, ${message.exchange}, ${message.routingKey},
-          ${message.messageId ?? null}, ${tx.json(message.body as never)}, ${reason})
-        on conflict do nothing`
+    await asSystem(db, tx =>
+      tx
+        .insert(parkedEvents)
+        .values({
+          source: key.source,
+          id: key.id,
+          exchange: message.exchange,
+          routingKey: message.routingKey,
+          messageId: message.messageId ?? null,
+          body: message.body,
+          reason
+        })
+        .onConflictDoNothing()
     )
   }
-}
-
-interface ParkedRow {
-  source: string
-  id: string
-  exchange: string
-  routing_key: string
-  message_id: string | null
-  body: unknown
-  reason: string
-  expired: boolean
 }
 
 /**
@@ -43,29 +39,30 @@ interface ParkedRow {
  * until it has waited WAIT_SECONDS, then goes to the dead letter queue.
  */
 export async function retryParked(
-  sql: Sql,
+  db: Db,
   handle: (message: IncomingMessage) => Promise<Outcome>,
   deadLetter: DeadLetter,
   log: Logger
 ): Promise<void> {
-  const rows = await asSystem(
-    sql,
-    tx =>
-      tx<
-        ParkedRow[]
-      >`select source, id, exchange, routing_key, message_id, body, reason,
-        parked_at < now() - make_interval(secs => ${WAIT_SECONDS}) as expired
-      from parked_events order by parked_at limit ${BATCH}`
+  const rows = await asSystem(db, tx =>
+    tx
+      .select({
+        ...getColumns(parkedEvents),
+        expired: sql<boolean>`${parkedEvents.parkedAt} < now() - make_interval(secs => ${WAIT_SECONDS})`
+      })
+      .from(parkedEvents)
+      .orderBy(asc(parkedEvents.parkedAt))
+      .limit(BATCH)
   )
   for (const row of rows) {
     const message: IncomingMessage = {
       exchange: row.exchange,
-      routingKey: row.routing_key,
-      ...(row.message_id !== null && { messageId: row.message_id }),
+      routingKey: row.routingKey,
+      ...(row.messageId !== null && { messageId: row.messageId }),
       body: row.body
     }
     const context = {
-      routingKey: row.routing_key,
+      routingKey: row.routingKey,
       source: row.source,
       id: row.id
     }
@@ -79,8 +76,15 @@ export async function retryParked(
     if (outcome === 'parked' && !row.expired) continue
     try {
       // The row goes only once the dead letter is sent.
-      await asSystem(sql, async tx => {
-        await tx`delete from parked_events where source = ${row.source} and id = ${row.id}`
+      await asSystem(db, async tx => {
+        await tx
+          .delete(parkedEvents)
+          .where(
+            and(
+              eq(parkedEvents.source, row.source),
+              eq(parkedEvents.id, row.id)
+            )
+          )
         if (outcome === 'parked' || outcome === 'rejected') {
           await deadLetter(message, row.reason)
           log.warn(
@@ -100,7 +104,7 @@ export async function retryParked(
 
 /** Retries the parked events every few seconds, one replica at a time. */
 export function scheduleParkedRetries(
-  sql: Sql,
+  db: Db,
   handle: (message: IncomingMessage) => Promise<Outcome>,
   deadLetter: DeadLetter,
   log: Logger
@@ -109,10 +113,11 @@ export function scheduleParkedRetries(
   let stopped = false
   let running: Promise<void> = Promise.resolve()
   const pass = () =>
-    inTenant(sql, SYSTEM, async tx => {
-      const [lock] = await tx<{ locked: boolean }[]>`
-        select pg_try_advisory_xact_lock(${PARKING_LOCK}) as locked`
-      if (lock?.locked) await retryParked(sql, handle, deadLetter, log)
+    inTenant(db, SYSTEM, async tx => {
+      const [lock] = await tx.execute<{ locked: boolean }>(
+        sql`select pg_try_advisory_xact_lock(${PARKING_LOCK}) as locked`
+      )
+      if (lock?.locked) await retryParked(db, handle, deadLetter, log)
     })
   const loop = () => {
     running = pass()

@@ -1,19 +1,18 @@
-import { asSystem, type Sql } from '../infra/db.ts'
+import { sql } from 'drizzle-orm'
+import { asSystem, type Db } from '../infra/db.ts'
 import type { ConsumerStats } from '../infra/amqp.ts'
 
 /** The event metrics, in Prometheus text: outcomes counted, queues measured. */
 export async function renderEventMetrics(
-  sql: Sql,
+  db: Db,
   stats: ConsumerStats
 ): Promise<string> {
-  const [counts] = await asSystem(
-    sql,
-    tx =>
-      tx<{ parked: number; pending: number; oldest: number }[]>`select
+  const [counts] = await asSystem(db, tx =>
+    tx.execute<{ parked: number; pending: number; oldest: number }>(sql`select
       (select count(*)::int from parked_events) as parked,
       (select count(*)::int from outbox where sent_at is null) as pending,
       coalesce((select extract(epoch from now() - min(created_at))::int
-        from outbox where sent_at is null), 0) as oldest`
+        from outbox where sent_at is null), 0) as oldest`)
   )
   const lines = [
     '# HELP events_total Platform events by outcome',

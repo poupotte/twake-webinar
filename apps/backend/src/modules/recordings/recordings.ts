@@ -1,3 +1,4 @@
+import { and, desc, eq, exists, ilike, notInArray, or, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import {
@@ -25,10 +26,12 @@ import {
   findRoomById,
   organizationSettings,
   recordingOf,
-  type RecordingRow,
+  selectRecordings,
   type RoomRow
 } from '../../store.ts'
 import { roomFacts, withRoom } from '../rooms/rooms.ts'
+import { roomMembers, rooms } from '../rooms/schema.ts'
+import { recordings } from './schema.ts'
 
 const visibilityOfBbb = (recording: BbbRecording): Visibility =>
   visibilityOf({
@@ -49,17 +52,29 @@ export async function keepRecording(
     0
   )
   const formats = recording.formats.map(({ type, url }) => ({ type, url }))
-  await tx`
-    insert into recordings (record_id, room_id, org_id, name, visibility,
-                            length_minutes, participants, recorded_at, formats)
-    values (${recording.recordId}, ${room.id}, ${room.org_id},
-            ${recording.name || room.name}, ${visibility}, ${length},
-            ${recording.participants}, ${recording.startTime},
-            ${tx.json(formats)})
-    on conflict (record_id) do update set
-      name = excluded.name, visibility = excluded.visibility,
-      length_minutes = excluded.length_minutes,
-      participants = excluded.participants, formats = excluded.formats`
+  await tx
+    .insert(recordings)
+    .values({
+      recordId: recording.recordId,
+      roomId: room.id,
+      orgId: room.orgId,
+      name: recording.name || room.name,
+      visibility,
+      lengthMinutes: length,
+      participants: recording.participants,
+      recordedAt: recording.startTime,
+      formats
+    })
+    .onConflictDoUpdate({
+      target: recordings.recordId,
+      set: {
+        name: sql`excluded.name`,
+        visibility: sql`excluded.visibility`,
+        lengthMinutes: sql`excluded.length_minutes`,
+        participants: sql`excluded.participants`,
+        formats: sql`excluded.formats`
+      }
+    })
   return visibility
 }
 
@@ -69,14 +84,15 @@ export async function syncRecordings(
   tx: Tx,
   room: RoomRow
 ): Promise<number> {
-  const recordings = await deps.bbb.getRecordings({
-    meetingId: room.meeting_id
-  })
-  const ids = recordings.map(recording => recording.recordId)
-  for (const recording of recordings) await keepRecording(tx, room, recording)
-  await tx`delete from recordings where room_id = ${room.id}
-    and not (record_id = any(${ids}))`
-  return recordings.length
+  const found = await deps.bbb.getRecordings({ meetingId: room.meetingId })
+  const ids = found.map(recording => recording.recordId)
+  for (const recording of found) await keepRecording(tx, room, recording)
+  await tx
+    .delete(recordings)
+    .where(
+      and(eq(recordings.roomId, room.id), notInArray(recordings.recordId, ids))
+    )
+  return found.length
 }
 
 export async function setVisibility(
@@ -99,7 +115,7 @@ export async function deleteRoomEverywhere(
   room: RoomRow
 ): Promise<void> {
   const recordings = await deps.bbb
-    .getRecordings({ meetingId: room.meeting_id })
+    .getRecordings({ meetingId: room.meetingId })
     .catch((error: unknown) => {
       deps.logger.warn({ err: error, room: room.id }, 'recordings not listed')
       return []
@@ -107,15 +123,17 @@ export async function deleteRoomEverywhere(
   for (const recording of recordings) {
     await deps.bbb.deleteRecordings(recording.recordId)
   }
-  await tx`delete from rooms where id = ${room.id}`
+  await tx.delete(rooms).where(eq(rooms.id, room.id))
 }
 
 const recordingParams = z.object({ recordId: z.string().min(1).max(100) })
 
 async function recordingRoom(tx: Tx, recordId: string) {
-  const [row] = await tx<{ room_id: string }[]>`
-    select room_id from recordings where record_id = ${recordId}`
-  return row ? findRoomById(tx, row.room_id) : null
+  const [row] = await tx
+    .select({ roomId: recordings.roomId })
+    .from(recordings)
+    .where(eq(recordings.recordId, recordId))
+  return row ? findRoomById(tx, row.roomId) : null
 }
 
 export function registerRecordings(
@@ -133,10 +151,9 @@ export function registerRecordings(
       'listRecordings',
       reply,
       async (tx, room) => {
-        const rows = await tx<RecordingRow[]>`
-        select g.*, r.friendly_id, r.name as room_name
-        from recordings g join rooms r on r.id = g.room_id
-        where g.room_id = ${room.row.id} order by g.recorded_at desc`
+        const rows = await selectRecordings(tx)
+          .where(eq(recordings.roomId, room.row.id))
+          .orderBy(desc(recordings.recordedAt))
         return { recordings: rows.map(recordingOf) }
       }
     )
@@ -168,15 +185,30 @@ export function registerRecordings(
     const q = z
       .object({ q: z.string().max(100).default('') })
       .parse(request.query).q
-    return inTenant(deps.sql, user.tenant, async tx => {
-      const rows = await tx<RecordingRow[]>`
-        select g.*, r.friendly_id, r.name as room_name
-        from recordings g join rooms r on r.id = g.room_id
-        where (r.owner_id = ${user.identity.userId}
-               or exists (select 1 from room_members m where m.room_id = r.id
-                          and m.user_id = ${user.identity.userId}))
-          and (${q} = '' or g.name ilike ${'%' + q + '%'})
-        order by g.recorded_at desc limit 500`
+    const userId = user.identity.userId
+    return inTenant(deps.db, user.tenant, async tx => {
+      const rows = await selectRecordings(tx)
+        .where(
+          and(
+            or(
+              eq(rooms.ownerId, userId),
+              exists(
+                tx
+                  .select({ one: sql`1` })
+                  .from(roomMembers)
+                  .where(
+                    and(
+                      eq(roomMembers.roomId, rooms.id),
+                      eq(roomMembers.userId, userId)
+                    )
+                  )
+              )
+            ),
+            q === '' ? undefined : ilike(recordings.name, `%${q}%`)
+          )
+        )
+        .orderBy(desc(recordings.recordedAt))
+        .limit(500)
       return { recordings: rows.map(recordingOf) }
     })
   })
@@ -190,29 +222,31 @@ export function registerRecordings(
       return reply.code(400).send({ error: 'invalid_request' })
     }
     const { recordId } = params.data
-    const outcome = await inTenant(deps.sql, user.tenant, async tx => {
+    const outcome = await inTenant(deps.db, user.tenant, async tx => {
       const room = await recordingRoom(tx, recordId)
       if (!room || !can(actorOf(user), roomFacts(room), 'view')) return 404
       if (!can(actorOf(user), roomFacts(room), 'manageRecordings')) return 403
       if (body.data.visibility) {
-        const allowed = room.row.org_id
-          ? (await organizationSettings(tx, room.row.org_id))
-              .allowedVisibilities
+        const allowed = room.row.orgId
+          ? (await organizationSettings(tx, room.row.orgId)).allowedVisibilities
           : (['Published', 'Unpublished'] as Visibility[])
         if (!allowed.includes(body.data.visibility)) return 409
         await setVisibility(deps, recordId, body.data.visibility)
-        await tx`update recordings set visibility = ${body.data.visibility}
-          where record_id = ${recordId}`
+        await tx
+          .update(recordings)
+          .set({ visibility: body.data.visibility })
+          .where(eq(recordings.recordId, recordId))
       }
       if (body.data.name) {
         await deps.bbb.updateRecordings(recordId, { meta_name: body.data.name })
-        await tx`update recordings set name = ${body.data.name}
-          where record_id = ${recordId}`
+        await tx
+          .update(recordings)
+          .set({ name: body.data.name })
+          .where(eq(recordings.recordId, recordId))
       }
-      const [row] = await tx<RecordingRow[]>`
-        select g.*, r.friendly_id, r.name as room_name
-        from recordings g join rooms r on r.id = g.room_id
-        where g.record_id = ${recordId}`
+      const [row] = await selectRecordings(tx).where(
+        eq(recordings.recordId, recordId)
+      )
       return row ? recordingOf(row) : 404
     })
     if (outcome === 404) return reply.code(404).send({ error: 'not_found' })
@@ -230,12 +264,14 @@ export function registerRecordings(
     if (!user) return reply
     const params = recordingParams.safeParse(request.params)
     if (!params.success) return reply.code(404).send({ error: 'not_found' })
-    const url = await inTenant(deps.sql, user.tenant, async tx => {
+    const url = await inTenant(deps.db, user.tenant, async tx => {
       const room = await recordingRoom(tx, params.data.recordId)
       if (!room || !can(actorOf(user), roomFacts(room), 'listRecordings'))
         return 404
-      const [row] = await tx<Pick<RecordingRow, 'formats'>[]>`
-        select formats from recordings where record_id = ${params.data.recordId}`
+      const [row] = await tx
+        .select({ formats: recordings.formats })
+        .from(recordings)
+        .where(eq(recordings.recordId, params.data.recordId))
       return (row && videoFileUrl(row.formats)) ?? 409
     })
     if (url === 404) return reply.code(404).send({ error: 'not_found' })
@@ -250,12 +286,14 @@ export function registerRecordings(
     if (!user) return reply
     const params = recordingParams.safeParse(request.params)
     if (!params.success) return reply.code(404).send({ error: 'not_found' })
-    const outcome = await inTenant(deps.sql, user.tenant, async tx => {
+    const outcome = await inTenant(deps.db, user.tenant, async tx => {
       const room = await recordingRoom(tx, params.data.recordId)
       if (!room || !can(actorOf(user), roomFacts(room), 'view')) return 404
       if (!can(actorOf(user), roomFacts(room), 'manageRecordings')) return 403
       await deps.bbb.deleteRecordings(params.data.recordId)
-      await tx`delete from recordings where record_id = ${params.data.recordId}`
+      await tx
+        .delete(recordings)
+        .where(eq(recordings.recordId, params.data.recordId))
       return 204
     })
     return reply
@@ -275,10 +313,10 @@ export function registerRecordings(
         .object({ friendlyId: z.string().regex(FRIENDLY_ID) })
         .safeParse(request.params)
       if (!params.success) return reply.code(404).send({ error: 'not_found' })
-      const tenant = await publicRoomTenant(deps.sql, params.data.friendlyId)
+      const tenant = await publicRoomTenant(deps.db, params.data.friendlyId)
       if (!tenant) return reply.code(404).send({ error: 'not_found' })
       return inTenant(
-        deps.sql,
+        deps.db,
         {
           organizationId: tenant.organizationId,
           userId: null,
@@ -286,11 +324,9 @@ export function registerRecordings(
           roomId: tenant.id
         },
         async tx => {
-          const rows = await tx<RecordingRow[]>`
-          select g.*, r.friendly_id, r.name as room_name
-          from recordings g join rooms r on r.id = g.room_id
-          where g.room_id = ${tenant.id}
-          order by g.recorded_at desc`
+          const rows = await selectRecordings(tx)
+            .where(eq(recordings.roomId, tenant.id))
+            .orderBy(desc(recordings.recordedAt))
           return {
             recordings: rows
               .filter(row => isPublicVisibility(row.visibility))

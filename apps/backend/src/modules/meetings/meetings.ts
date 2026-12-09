@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { and, eq, gt, or, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { jwtVerify } from 'jose'
 import { z } from 'zod'
@@ -42,7 +43,9 @@ import {
   setVisibility,
   syncRecordings
 } from '../recordings/recordings.ts'
-import { roomFacts } from '../rooms/rooms.ts'
+import { recordings } from '../recordings/schema.ts'
+import { presentationName, roomFacts } from '../rooms/rooms.ts'
+import { roomPresentations, rooms } from '../rooms/schema.ts'
 
 const friendlyParams = z.object({ friendlyId: z.string().regex(FRIENDLY_ID) })
 
@@ -68,7 +71,7 @@ async function publicTenant(
   friendlyId: string,
   user: User | null
 ): Promise<Tenant | null> {
-  const room = await publicRoomTenant(deps.sql, friendlyId)
+  const room = await publicRoomTenant(deps.db, friendlyId)
   if (!room) return null
   return {
     organizationId: room.organizationId,
@@ -79,10 +82,10 @@ async function publicTenant(
 }
 
 async function roomSettingsOf(tx: Tx, room: LoadedRoom) {
-  const configuration = await roomConfiguration(tx, room.row.org_id)
+  const configuration = await roomConfiguration(tx, room.row.orgId)
   const settings = effectiveSettings(room.stored, configuration)
-  if (room.row.org_id) {
-    const organization = await organizationSettings(tx, room.row.org_id)
+  if (room.row.orgId) {
+    const organization = await organizationSettings(tx, room.row.orgId)
     if (!organization.canRecord) settings.record = 'false'
     return { settings, organization }
   }
@@ -99,11 +102,11 @@ async function startMeeting(
 ): Promise<string> {
   const { config } = deps
   const row = room.row
-  const roomUrl = `${config.APP_URL}/rooms/${row.friendly_id}`
+  const roomUrl = `${config.APP_URL}/rooms/${row.friendlyId}`
   const joinUrl = `${roomUrl}/join`
   const base = callbackBase(deps)
-  const organization = row.org_id
-    ? await organizationSettings(tx, row.org_id)
+  const organization = row.orgId
+    ? await organizationSettings(tx, row.orgId)
     : null
   const listed = organization?.defaultVisibility
     ? String(
@@ -119,7 +122,7 @@ async function startMeeting(
   ].filter(Boolean)
   const params: Record<string, string> = {
     name: row.name,
-    meetingID: row.meeting_id,
+    meetingID: row.meetingId,
     record: settings.record,
     autoStartRecording: 'false',
     allowStartStopRecording: 'true',
@@ -131,42 +134,45 @@ async function startMeeting(
     ].join('<br>'),
     loginURL: joinUrl,
     logoutURL: joinUrl,
-    meetingEndedURL: `${base}/meeting_ended?meeting_id=${encodeURIComponent(row.meeting_id)}&token=${sign(config.CALLBACK_SECRET, `ended:${row.meeting_id}`)}`,
+    meetingEndedURL: `${base}/meeting_ended?meeting_id=${encodeURIComponent(row.meetingId)}&token=${sign(config.CALLBACK_SECRET, `ended:${row.meetingId}`)}`,
     'meta_bbb-recording-ready-url': `${base}/recording_ready`,
     'meta_bbb-origin': config.ORIGIN_NAME,
     'meta_bbb-origin-version': '0.1.0',
     'meta_bbb-origin-server-name': new URL(config.APP_URL).host,
-    'meta_bbb-context-id': row.friendly_id,
+    'meta_bbb-context-id': row.friendlyId,
     'meta_bbb-context-name': row.name,
     'meta_gl-listed': listed,
-    'meta_tenant-id': row.org_id ?? 'b2c'
+    'meta_tenant-id': row.orgId ?? 'b2c'
   }
-  const [presentation] = await tx<{ filename: string }[]>`
-    select filename from room_presentations where room_id = ${row.id}`
+  const presentation = await presentationName(tx, row.id)
   const expires = String(Date.now() + 15 * 60_000)
   const created = await deps.bbb.create(
     params,
     presentation
       ? {
           url: `${base}/api/presentations/${row.id}?expires=${expires}&token=${sign(config.CALLBACK_SECRET, `presentation:${row.id}:${expires}`)}`,
-          filename: presentation.filename
+          filename: presentation
         }
       : null
   )
   const wasOnline = row.online
-  await tx`
-    update rooms set online = true, last_session = now(),
-      create_time = ${created.createTime}
-    where id = ${row.id}`
-  row.create_time = created.createTime
+  await tx
+    .update(rooms)
+    .set({
+      online: true,
+      lastSession: sql`now()`,
+      createTime: created.createTime
+    })
+    .where(eq(rooms.id, row.id))
+  row.createTime = created.createTime
   if (!wasOnline) {
     await emit(tx, {
       type: 'com.twake.bbb.meeting.started.v1',
-      organizationId: row.org_id,
+      organizationId: row.orgId,
       actorId: starter?.identity.userId ?? null,
       subject: row.id,
       data: {
-        room: { id: row.id, friendlyId: row.friendly_id, name: row.name },
+        room: { id: row.id, friendlyId: row.friendlyId, name: row.name },
         url: joinUrl
       }
     })
@@ -187,12 +193,12 @@ async function joinUrlFor(
   const preferences = user ? await userSettings(tx, user.identity.email) : null
   const params: Record<string, string> = {
     fullName: person.name,
-    meetingID: room.row.meeting_id,
+    meetingID: room.row.meetingId,
     role: person.moderator ? 'MODERATOR' : 'VIEWER',
     userID: user ? user.identity.userId : `guest-${randomUUID()}`,
     redirect: 'true'
   }
-  if (room.row.create_time) params.createTime = room.row.create_time
+  if (room.row.createTime) params.createTime = room.row.createTime
   if (!person.moderator && settings.guestPolicy === 'ASK_MODERATOR') {
     params.guest = 'true'
   }
@@ -212,7 +218,7 @@ async function joinUrlFor(
  */
 async function isRunning(deps: Deps, room: RoomRow): Promise<boolean> {
   try {
-    return (await deps.bbb.getMeetingInfo(room.meeting_id)) !== null
+    return (await deps.bbb.getMeetingInfo(room.meetingId)) !== null
   } catch (error) {
     if (error instanceof BbbError) return false
     throw error
@@ -220,16 +226,20 @@ async function isRunning(deps: Deps, room: RoomRow): Promise<boolean> {
 }
 
 async function markEnded(deps: Deps, tx: Tx, row: RoomRow, record: boolean) {
-  const [ended] = await tx<{ id: string }[]>`
-    update rooms set online = false,
-      recordings_processing = recordings_processing + ${record ? 1 : 0}
-    where id = ${row.id} and online returning id`
+  const [ended] = await tx
+    .update(rooms)
+    .set({
+      online: false,
+      recordingsProcessing: sql`${rooms.recordingsProcessing} + ${record ? 1 : 0}`
+    })
+    .where(and(eq(rooms.id, row.id), eq(rooms.online, true)))
+    .returning({ id: rooms.id })
   if (!ended) return
   await emit(tx, {
     type: 'com.twake.bbb.meeting.ended.v1',
-    organizationId: row.org_id,
+    organizationId: row.orgId,
     subject: row.id,
-    data: { room: { id: row.id, friendlyId: row.friendly_id, name: row.name } }
+    data: { room: { id: row.id, friendlyId: row.friendlyId, name: row.name } }
   })
   deps.status.notify(row.id, false)
 }
@@ -246,14 +256,14 @@ export function registerMeetings(
     const user = await optionalUser(resolve, request)
     const tenant = await publicTenant(deps, params.data.friendlyId, user)
     if (!tenant) return reply.code(404).send({ error: 'not_found' })
-    return inTenant(deps.sql, tenant, async tx => {
+    return inTenant(deps.db, tenant, async tx => {
       const room = await findRoom(tx, params.data.friendlyId)
       if (!room) return reply.code(404).send({ error: 'not_found' })
       const { settings, organization } = await roomSettingsOf(tx, room)
       const answer: PublicRoom = {
-        friendlyId: room.row.friendly_id,
+        friendlyId: room.row.friendlyId,
         name: room.row.name,
-        ownerName: room.row.owner_name,
+        ownerName: room.row.ownerName,
         online: room.row.online,
         requireAuthentication: settings.glRequireAuthentication === 'true',
         viewerAccessCode: settings.glViewerAccessCode !== '',
@@ -273,7 +283,7 @@ export function registerMeetings(
     if (!user) return reply
     const params = friendlyParams.safeParse(request.params)
     if (!params.success) return reply.code(404).send({ error: 'not_found' })
-    const outcome = await inTenant(deps.sql, user.tenant, async tx => {
+    const outcome = await inTenant(deps.db, user.tenant, async tx => {
       const room = await findRoom(tx, params.data.friendlyId)
       if (!room || !can(user.actor, roomFacts(room), 'view')) return 404
       if (!can(user.actor, roomFacts(room), 'start')) return 403
@@ -322,7 +332,7 @@ export function registerMeetings(
       const tenant = await publicTenant(deps, params.data.friendlyId, user)
       if (!tenant) return reply.code(404).send({ error: 'not_found' })
       const outcome: JoinOutcome | 404 = await inTenant(
-        deps.sql,
+        deps.db,
         tenant,
         async tx => {
           const room = await findRoom(tx, params.data.friendlyId)
@@ -381,7 +391,7 @@ export function registerMeetings(
   app.get('/api/rooms/:friendlyId/stream', async (request, reply) => {
     const params = friendlyParams.safeParse(request.params)
     if (!params.success) return reply.code(404).send({ error: 'not_found' })
-    const room = await publicRoomTenant(deps.sql, params.data.friendlyId)
+    const room = await publicRoomTenant(deps.db, params.data.friendlyId)
     if (!room) return reply.code(404).send({ error: 'not_found' })
     reply.hijack()
     const out = reply.raw
@@ -421,16 +431,19 @@ export function registerMeetings(
     ) {
       return reply.code(403).send()
     }
-    const [file] = await asSystem(
-      deps.sql,
-      tx =>
-        tx<{ filename: string; content_type: string; data: Buffer }[]>`
-        select filename, content_type, data from room_presentations
-        where room_id = ${roomId}`
+    const [file] = await asSystem(deps.db, tx =>
+      tx
+        .select({
+          filename: roomPresentations.filename,
+          contentType: roomPresentations.contentType,
+          data: roomPresentations.data
+        })
+        .from(roomPresentations)
+        .where(eq(roomPresentations.roomId, roomId))
     )
     if (!file) return reply.code(404).send()
     return reply
-      .header('content-type', file.content_type)
+      .header('content-type', file.contentType)
       .header(
         'content-disposition',
         `attachment; filename="${encodeURIComponent(file.filename)}"`
@@ -451,10 +464,10 @@ export function registerMeetings(
     if (!verify(deps.config.CALLBACK_SECRET, `ended:${meetingId}`, token)) {
       return reply.code(403).send()
     }
-    const tenant = await meetingRoomTenant(deps.sql, meetingId)
+    const tenant = await meetingRoomTenant(deps.db, meetingId)
     if (!tenant) return reply.code(404).send()
     await inTenant(
-      deps.sql,
+      deps.db,
       {
         organizationId: tenant.organizationId,
         userId: null,
@@ -496,10 +509,10 @@ export function registerMeetings(
       return reply.code(400).send()
     }
     const recordId = claims.record_id
-    const tenant = await meetingRoomTenant(deps.sql, claims.meeting_id)
+    const tenant = await meetingRoomTenant(deps.db, claims.meeting_id)
     if (!tenant) return reply.code(404).send()
     await inTenant(
-      deps.sql,
+      deps.db,
       {
         organizationId: tenant.organizationId,
         userId: null,
@@ -511,37 +524,45 @@ export function registerMeetings(
         if (!room) return
         const [recording] = await deps.bbb.getRecordings({ recordId })
         if (!recording) return
-        const [known] = await tx<{ record_id: string }[]>`
-          select record_id from recordings where record_id = ${recordId}`
+        const [known] = await tx
+          .select({ recordId: recordings.recordId })
+          .from(recordings)
+          .where(eq(recordings.recordId, recordId))
         await keepRecording(tx, room.row, recording)
-        await tx`update rooms set recordings_processing =
-          greatest(recordings_processing - 1, 0) where id = ${room.row.id}`
+        await tx
+          .update(rooms)
+          .set({
+            recordingsProcessing: sql`greatest(${rooms.recordingsProcessing} - 1, 0)`
+          })
+          .where(eq(rooms.id, room.row.id))
         if (known) return
         // A new recording takes the organization's default visibility.
-        if (room.row.org_id) {
-          const organization = await organizationSettings(tx, room.row.org_id)
+        if (room.row.orgId) {
+          const organization = await organizationSettings(tx, room.row.orgId)
           if (organization.defaultVisibility !== 'Published') {
             await setVisibility(deps, recordId, organization.defaultVisibility)
-            await tx`update recordings set visibility = ${organization.defaultVisibility}
-              where record_id = ${recordId}`
+            await tx
+              .update(recordings)
+              .set({ visibility: organization.defaultVisibility })
+              .where(eq(recordings.recordId, recordId))
           }
         }
         await emit(tx, {
           type: 'com.twake.bbb.recording.ready.v1',
-          organizationId: room.row.org_id,
+          organizationId: room.row.orgId,
           subject: recordId,
           data: {
             recording: { id: recordId, name: recording.name || room.row.name },
             room: {
               id: room.row.id,
-              friendlyId: room.row.friendly_id,
+              friendlyId: room.row.friendlyId,
               name: room.row.name
             },
-            url: `${deps.config.APP_URL}/rooms/${room.row.friendly_id}`,
+            url: `${deps.config.APP_URL}/rooms/${room.row.friendlyId}`,
             recipients: [
               {
-                uuid: room.row.owner_id,
-                email: room.row.owner_email,
+                uuid: room.row.ownerId,
+                email: room.row.ownerEmail,
                 reason: 'owner'
               }
             ]
@@ -560,21 +581,20 @@ export function registerMeetings(
  */
 export function startPoller(deps: Deps): () => void {
   const run = async () => {
-    const rooms = await asSystem(
-      deps.sql,
-      tx =>
-        tx<
-          RoomRow[]
-        >`select * from rooms where online or recordings_processing > 0`
+    const marked = await asSystem(deps.db, tx =>
+      tx
+        .select()
+        .from(rooms)
+        .where(or(eq(rooms.online, true), gt(rooms.recordingsProcessing, 0)))
     )
-    for (const row of rooms) {
+    for (const row of marked) {
       const tenant: Tenant = {
-        organizationId: row.org_id,
+        organizationId: row.orgId,
         userId: null,
         email: null,
         roomId: row.id
       }
-      await inTenant(deps.sql, tenant, async tx => {
+      await inTenant(deps.db, tenant, async tx => {
         if (row.online && !(await isRunning(deps, row))) {
           const room = await findRoomById(tx, row.id)
           if (room) {
@@ -582,12 +602,19 @@ export function startPoller(deps: Deps): () => void {
             await markEnded(deps, tx, row, settings.record === 'true')
           }
         }
-        if (row.recordings_processing > 0) {
+        if (row.recordingsProcessing > 0) {
           await syncRecordings(deps, tx, row)
           // A meeting that recorded nothing never sends recording_ready.
-          await tx`update rooms set recordings_processing = 0
-            where id = ${row.id} and not online
-              and last_session < now() - interval '3 hours'`
+          await tx
+            .update(rooms)
+            .set({ recordingsProcessing: 0 })
+            .where(
+              and(
+                eq(rooms.id, row.id),
+                eq(rooms.online, false),
+                sql`${rooms.lastSession} < now() - interval '3 hours'`
+              )
+            )
         }
       })
     }

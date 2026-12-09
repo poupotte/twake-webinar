@@ -2,34 +2,32 @@ import { randomUUID } from 'node:crypto'
 import {
   roomSettingNames,
   visibilities,
-  type ConfigurationValue,
-  type OrganizationRole,
   type OrganizationSettings,
   type Person,
   type Recording,
   type RoomConfiguration,
   type RoomSettingName,
-  type RoomSettings,
-  type Visibility
+  type RoomSettings
 } from '@twake-bbb/api-contract'
+import { and, asc, eq, getColumns, sql } from 'drizzle-orm'
 import type { Tx } from './infra/db.ts'
 import { DEFAULT_CONFIGURATION } from './domain/rooms.ts'
+import type { OutgoingEvent } from './events/outbox.ts'
+import { outbox } from './events/schema.ts'
+import { orgRoomConfiguration, orgSettings } from './modules/admin/schema.ts'
+import { recordings } from './modules/recordings/schema.ts'
+import {
+  roomInvites,
+  roomMembers,
+  rooms,
+  roomSettings
+} from './modules/rooms/schema.ts'
+import {
+  orgMembers,
+  userSettings as userSettingsTable
+} from './modules/session/schema.ts'
 
-export interface RoomRow {
-  id: string
-  org_id: string | null
-  owner_id: string
-  owner_email: string
-  owner_name: string | null
-  name: string
-  friendly_id: string
-  meeting_id: string
-  last_session: Date | null
-  online: boolean
-  create_time: string | null
-  recordings_processing: number
-  created_at: Date
-}
+export type RoomRow = typeof rooms.$inferSelect
 
 export interface LoadedRoom {
   row: RoomRow
@@ -41,32 +39,37 @@ export async function findRoom(
   tx: Tx,
   friendlyId: string
 ): Promise<LoadedRoom | null> {
-  const [row] = await tx<RoomRow[]>`
-    select * from rooms where friendly_id = ${friendlyId}`
-  if (!row) return null
-  return withDetails(tx, row)
+  const [row] = await tx
+    .select()
+    .from(rooms)
+    .where(eq(rooms.friendlyId, friendlyId))
+  return row ? withDetails(tx, row) : null
 }
 
 export async function findRoomById(
   tx: Tx,
   id: string
 ): Promise<LoadedRoom | null> {
-  const [row] = await tx<RoomRow[]>`select * from rooms where id = ${id}`
+  const [row] = await tx.select().from(rooms).where(eq(rooms.id, id))
   return row ? withDetails(tx, row) : null
 }
 
 async function withDetails(tx: Tx, row: RoomRow): Promise<LoadedRoom> {
-  const members = await tx<{ user_id: string }[]>`
-    select user_id from room_members where room_id = ${row.id}`
-  const settings = await tx<{ name: RoomSettingName; value: string }[]>`
-    select name, value from room_settings where room_id = ${row.id}`
+  const members = await tx
+    .select({ userId: roomMembers.userId })
+    .from(roomMembers)
+    .where(eq(roomMembers.roomId, row.id))
+  const settings = await tx
+    .select({ name: roomSettings.name, value: roomSettings.value })
+    .from(roomSettings)
+    .where(eq(roomSettings.roomId, row.id))
   const stored: Partial<RoomSettings> = {}
   for (const { name, value } of settings) {
     if ((roomSettingNames as readonly string[]).includes(name)) {
-      stored[name] = value
+      stored[name as RoomSettingName] = value
     }
   }
-  return { row, memberIds: members.map(member => member.user_id), stored }
+  return { row, memberIds: members.map(member => member.userId), stored }
 }
 
 export async function saveSettings(
@@ -74,12 +77,20 @@ export async function saveSettings(
   room: RoomRow,
   settings: Partial<RoomSettings>
 ): Promise<void> {
-  for (const [name, value] of Object.entries(settings)) {
-    await tx`
-      insert into room_settings (room_id, org_id, name, value)
-      values (${room.id}, ${room.org_id}, ${name}, ${value})
-      on conflict (room_id, name) do update set value = excluded.value`
-  }
+  const values = Object.entries(settings).map(([name, value]) => ({
+    roomId: room.id,
+    orgId: room.orgId,
+    name,
+    value
+  }))
+  if (values.length === 0) return
+  await tx
+    .insert(roomSettings)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [roomSettings.roomId, roomSettings.name],
+      set: { value: sql`excluded.value` }
+    })
 }
 
 export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
@@ -97,10 +108,10 @@ export async function organizationSettings(
   tx: Tx,
   organizationId: string
 ): Promise<OrganizationSettings & { blocked: boolean }> {
-  const [row] = await tx<
-    { settings: Partial<OrganizationSettings>; blocked: boolean }[]
-  >`
-    select settings, blocked from org_settings where org_id = ${organizationId}`
+  const [row] = await tx
+    .select({ settings: orgSettings.settings, blocked: orgSettings.blocked })
+    .from(orgSettings)
+    .where(eq(orgSettings.orgId, organizationId))
   const settings = {
     ...DEFAULT_ORGANIZATION_SETTINGS,
     ...(row?.settings ?? {})
@@ -117,8 +128,13 @@ export async function roomConfiguration(
 ): Promise<RoomConfiguration> {
   const configuration = { ...DEFAULT_CONFIGURATION }
   if (!organizationId) return configuration
-  const rows = await tx<{ name: RoomSettingName; value: ConfigurationValue }[]>`
-    select name, value from org_room_configuration where org_id = ${organizationId}`
+  const rows = await tx
+    .select({
+      name: orgRoomConfiguration.name,
+      value: orgRoomConfiguration.value
+    })
+    .from(orgRoomConfiguration)
+    .where(eq(orgRoomConfiguration.orgId, organizationId))
   for (const { name, value } of rows) {
     if ((roomSettingNames as readonly string[]).includes(name)) {
       configuration[name] = value
@@ -127,83 +143,81 @@ export async function roomConfiguration(
   return configuration
 }
 
-export async function membersOf(tx: Tx, roomId: string): Promise<Person[]> {
-  const rows = await tx<
-    { user_id: string; email: string; name: string | null }[]
-  >`
-    select user_id, email, name from room_members where room_id = ${roomId}
-    order by lower(coalesce(name, email))`
-  return rows.map(row => ({
-    userId: row.user_id,
-    email: row.email,
-    name: row.name
-  }))
+export function membersOf(tx: Tx, roomId: string): Promise<Person[]> {
+  return tx
+    .select({
+      userId: roomMembers.userId,
+      email: roomMembers.email,
+      name: roomMembers.name
+    })
+    .from(roomMembers)
+    .where(eq(roomMembers.roomId, roomId))
+    .orderBy(sql`lower(coalesce(${roomMembers.name}, ${roomMembers.email}))`)
 }
 
 export async function invitesOf(tx: Tx, roomId: string): Promise<string[]> {
-  const rows = await tx<{ email: string }[]>`
-    select email from room_invites where room_id = ${roomId} order by email`
+  const rows = await tx
+    .select({ email: roomInvites.email })
+    .from(roomInvites)
+    .where(eq(roomInvites.roomId, roomId))
+    .orderBy(asc(roomInvites.email))
   return rows.map(row => row.email)
-}
-
-export interface MemberRow {
-  user_id: string
-  email: string
-  name: string | null
-  role: OrganizationRole | null
-  disabled: boolean
-  role_from_event: boolean
 }
 
 export async function findMemberByEmail(
   tx: Tx,
   organizationId: string,
   email: string
-): Promise<MemberRow | null> {
-  const [row] = await tx<MemberRow[]>`
-    select * from org_members
-    where org_id = ${organizationId} and email = ${email.toLowerCase()}`
+) {
+  const [row] = await tx
+    .select()
+    .from(orgMembers)
+    .where(
+      and(
+        eq(orgMembers.orgId, organizationId),
+        eq(orgMembers.email, email.toLowerCase())
+      )
+    )
   return row ?? null
 }
 
 export async function userSettings(tx: Tx, email: string) {
-  const [row] = await tx<
-    {
-      language: string | null
-      timezone: string | null
-      theme: string | null
-      avatar: string | null
-      name: string | null
-    }[]
-  >`select language, timezone, theme, avatar, name from user_settings
-    where email = ${email.toLowerCase()}`
+  const [row] = await tx
+    .select({
+      language: userSettingsTable.language,
+      timezone: userSettingsTable.timezone,
+      theme: userSettingsTable.theme,
+      avatar: userSettingsTable.avatar,
+      name: userSettingsTable.name
+    })
+    .from(userSettingsTable)
+    .where(eq(userSettingsTable.email, email.toLowerCase()))
   return row ?? null
 }
 
-export interface RecordingRow {
-  record_id: string
-  room_id: string
-  org_id: string | null
-  name: string
-  visibility: Visibility
-  length_minutes: number
-  participants: number
-  recorded_at: Date
-  formats: { type: string; url: string }[]
-  friendly_id: string
-  room_name: string
-}
+/** A recording with the link and name of its room. */
+export const selectRecordings = (tx: Tx) =>
+  tx
+    .select({
+      ...getColumns(recordings),
+      friendlyId: rooms.friendlyId,
+      roomName: rooms.name
+    })
+    .from(recordings)
+    .innerJoin(rooms, eq(rooms.id, recordings.roomId))
+
+export type RecordingRow = Awaited<ReturnType<typeof selectRecordings>>[number]
 
 export function recordingOf(row: RecordingRow): Recording {
   return {
-    recordId: row.record_id,
+    recordId: row.recordId,
     name: row.name,
     visibility: row.visibility,
-    lengthMinutes: row.length_minutes,
+    lengthMinutes: row.lengthMinutes,
     participants: row.participants,
-    recordedAt: row.recorded_at.toISOString(),
+    recordedAt: row.recordedAt.toISOString(),
     formats: row.formats,
-    room: { friendlyId: row.friendly_id, name: row.room_name }
+    room: { friendlyId: row.friendlyId, name: row.roomName }
   }
 }
 
@@ -218,7 +232,7 @@ export async function emit(
     data: Record<string, unknown>
   }
 ): Promise<void> {
-  const cloudEvent = {
+  const cloudEvent: OutgoingEvent = {
     specversion: '1.0',
     id: randomUUID(),
     source: 'twake://bbb',
@@ -229,6 +243,8 @@ export async function emit(
     ...(event.actorId ? { twakeactorid: event.actorId } : {}),
     data: event.data
   }
-  await tx`insert into outbox (org_id, event)
-    values (${event.organizationId}, ${tx.json(JSON.parse(JSON.stringify(cloudEvent)) as never)})`
+  await tx.insert(outbox).values({
+    orgId: event.organizationId,
+    event: cloudEvent
+  })
 }

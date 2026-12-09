@@ -133,7 +133,7 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     intervalMs: 3600_000
   })
   const deps: Deps = {
-    sql: db,
+    db,
     bbb: fake.bbb,
     config,
     logger,
@@ -148,7 +148,7 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     isAlive: () => true
   }
   const handle = createMessageHandler({
-    sql: db,
+    db,
     routes: platformRoutes(deps),
     park: parkIn(db),
     logger
@@ -183,7 +183,7 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     })
     await raw`delete from revoked_sessions where session_id = 'sid-logout-test'`
     await raw.end()
-    await db.end()
+    await db.$client.end()
   })
 
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the body it expects
