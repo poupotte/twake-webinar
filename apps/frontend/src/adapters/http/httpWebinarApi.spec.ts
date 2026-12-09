@@ -39,7 +39,7 @@ function backend(answer: (request: Request) => Response) {
   })
   const reportApiMismatch = vi.fn<Reporting['reportApiMismatch']>()
   return {
-    api: httpWebinarApi('https://bbb.test', send, reportApiMismatch),
+    api: httpWebinarApi('https://webinar.test', send, reportApiMismatch),
     requests,
     reportApiMismatch
   }
@@ -49,7 +49,7 @@ describe('httpWebinarApi', () => {
   it('reads the rooms from their list', async () => {
     const { api, requests } = backend(() => json({ rooms: [room] }))
     await expect(api.rooms()).resolves.toEqual([room])
-    expect(requests[0]?.url).toBe('https://bbb.test/api/rooms')
+    expect(requests[0]?.url).toBe('https://webinar.test/api/rooms')
     expect(requests[0]?.method).toBe('GET')
   })
 
@@ -68,7 +68,7 @@ describe('httpWebinarApi', () => {
     await api.uploadPresentation('abc-def-ghi-jkl', file)
     const [request] = requests
     expect(request?.url).toBe(
-      'https://bbb.test/api/rooms/abc-def-ghi-jkl/presentation?filename=slides%201.pdf'
+      'https://webinar.test/api/rooms/abc-def-ghi-jkl/presentation?filename=slides%201.pdf'
     )
     expect(request?.headers.get('content-type')).toBe('application/pdf')
   })
@@ -77,7 +77,7 @@ describe('httpWebinarApi', () => {
     const { api, requests } = backend(() => new Response(null, { status: 204 }))
     await api.removeInvite('abc-def-ghi-jkl', 'bob/../x@example.com')
     expect(requests[0]?.url).toBe(
-      'https://bbb.test/api/rooms/abc-def-ghi-jkl/invites/bob%2F..%2Fx%40example.com'
+      'https://webinar.test/api/rooms/abc-def-ghi-jkl/invites/bob%2F..%2Fx%40example.com'
     )
     await expect(api.room('..')).rejects.toEqual(new ApiError(404, 'not_found'))
   })

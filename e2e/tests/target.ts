@@ -8,7 +8,7 @@ export const ON_WORKPLACE = DOMAIN !== ''
 
 export const APP_URL =
   process.env.BASE_URL ??
-  (ON_WORKPLACE ? `https://bbb.${DOMAIN}` : 'http://localhost:3400')
+  (ON_WORKPLACE ? `https://webinar.${DOMAIN}` : 'http://localhost:3400')
 export const AUTH =
   process.env.AUTH_URL ??
   (ON_WORKPLACE ? `https://auth.${DOMAIN}` : 'https://oidc:8444')

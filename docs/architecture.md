@@ -1,9 +1,9 @@
 # Architecture
 
 ```
-browser ── bbb.<domain> ── frontend (nginx: SPA, /api proxy) ── backend (Fastify) ── PostgreSQL (RLS)
-   │                                                               │   │   └──────── RabbitMQ (events in, outbox out)
-   │                                                               │   └──────────── BBB API (checksum SHA-256)
+browser ── webinar.<domain> ── frontend (nginx: SPA, /api proxy) ── backend (Fastify) ── PostgreSQL (RLS)
+   │                                                                   │   │   └──────── RabbitMQ (events in, outbox out)
+   │                                                                   │   └──────────── BBB API (checksum SHA-256)
    └── bbb-server.<domain> (BBB html5 client, LiveKit) ── callbacks: /meeting_ended, /recording_ready, presentations
 ```
 

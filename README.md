@@ -80,7 +80,7 @@ reaches them as `oidc` and `bbb` (`playwright.config.ts` maps these names to
 with the Greenlight import tool. `e2e/run.sh` runs the suite in the
 Playwright image instead.
 
-**On a Workplace** where the app is deployed at `https://bbb.<domain>`, with
+**On a Workplace** where the app is deployed at `https://webinar.<domain>`, with
 the users user1, user2 and user3 (password: their name) of one organization,
 user1 its admin: `E2E_DOMAIN=<workplace domain> e2e/run.sh [playwright
 args]` runs every test but those tagged `@stack`, including the Twake bar,
