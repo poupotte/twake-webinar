@@ -23,11 +23,11 @@ into a share.
 
 ## Consumed
 
-One quorum queue, `twake-bbb` (`RABBITMQ_QUEUE`), with single active
+One quorum queue, `twake-webinar` (`RABBITMQ_QUEUE`), with single active
 consumer and prefetch 1, bound to every routing key below
 (`src/events/topology.ts`). The exchanges belong to the platform: the app
 checks that they exist and never declares them. Its dead letters go through
-the topic exchange `twake-bbb.dlx` to `twake-bbb.dlq`, for someone to look at,
+the topic exchange `twake-webinar.dlx` to `twake-webinar.dlq`, for someone to look at,
 never replayed by the app.
 
 Each event is handled in one transaction that first claims its key in
@@ -77,5 +77,5 @@ parked, failed), `events_dead_lettered_total{reason}`, `events_parked`,
 broker has been unreachable for a minute; the client reconnects on its own
 meanwhile.
 
-Worth an alert: messages in `twake-bbb.dlq`, `outbox_oldest_pending_seconds`
+Worth an alert: messages in `twake-webinar.dlq`, `outbox_oldest_pending_seconds`
 over 60, and the liveness.

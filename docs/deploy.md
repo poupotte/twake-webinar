@@ -65,13 +65,18 @@ adds the feedback button. Without a DSN nothing leaves the browser. A
 `frontend-vX.Y.Z` release uploads the source maps to the `twake-webinar`
 Sentry project when the repository has a `SENTRY_AUTH_TOKEN` secret.
 
-## Upgrading to the quorum queue
+## Upgrading from twake-bbb
 
-Before 003_events, the queue `twake-bbb` was a classic queue and
-`twake-bbb.dlx` a fanout exchange; RabbitMQ refuses to declare them again with
-other arguments. Once the backend is stopped and the queues are empty, delete
-`twake-bbb`, `twake-bbb.dlq` and `twake-bbb.dlx`: the backend declares them
-again at start, as a quorum queue and a topic exchange.
+The app was named twake-bbb before; a deployment of that name moves over as
+follows.
+
+- RabbitMQ: the backend declares the queue `twake-webinar`, the exchange
+  `twake-webinar.dlx` and the queue `twake-webinar.dlq` at start. The queue
+  `twake-bbb` stays bound to the exchanges of the platform and keeps
+  receiving their messages: once the new backend runs, move what is left in
+  `twake-bbb` to `twake-webinar` (a shovel, or "Move messages" in the
+  management UI), then delete `twake-bbb`, `twake-bbb.dlq` and
+  `twake-bbb.dlx`.
 
 ## SSO clients
 

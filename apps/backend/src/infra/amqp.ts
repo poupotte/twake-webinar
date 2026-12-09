@@ -173,9 +173,9 @@ export async function startConsumer(options: {
         }),
         mandatory: true,
         headers: {
-          'x-twake-bbb-exchange': message.exchange,
-          'x-twake-bbb-routing-key': message.routingKey,
-          'x-twake-bbb-reason': reason
+          'x-twake-webinar-exchange': message.exchange,
+          'x-twake-webinar-routing-key': message.routingKey,
+          'x-twake-webinar-reason': reason
         }
       }
     )

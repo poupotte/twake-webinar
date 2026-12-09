@@ -30,7 +30,7 @@ const schema = z.object({
   DATABASE_MIGRATION_URL: z.string().min(1).optional(),
   MIGRATE_ON_START: flag,
   RABBITMQ_URL: z.string().min(1),
-  RABBITMQ_QUEUE: z.string().default('twake-bbb'),
+  RABBITMQ_QUEUE: z.string().default('twake-webinar'),
   // Attempts of a failing event in the process, with a growing delay, before
   // its dead letter queue.
   RABBITMQ_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(10),

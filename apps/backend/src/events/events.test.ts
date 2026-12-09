@@ -58,7 +58,7 @@ describe('platformEvent', () => {
 describe('subscription', () => {
   it('binds every platform event to one quorum queue, consumed by one replica, on exchanges it does not own', () => {
     const queue = subscription({
-      queue: 'twake-bbb',
+      queue: 'twake-webinar',
       maxAttempts: 10,
       deliveryLimit: 20
     })
@@ -67,7 +67,7 @@ describe('subscription', () => {
       ...queue.options.bindings
     ]).toEqual(bindings)
     expect(queue.options).toMatchObject({
-      deadLetterExchange: 'twake-bbb.dlx',
+      deadLetterExchange: 'twake-webinar.dlx',
       passiveExchanges: true,
       maxRetries: 10,
       queueArguments: {

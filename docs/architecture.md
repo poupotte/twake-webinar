@@ -36,10 +36,10 @@ browser ── bbb.<domain> ── frontend (nginx: SPA, /api proxy) ── back
 - **Rights** live in `src/domain/permissions.ts` (`can`, `decideJoin`), pure
   functions with a table of rights under test.
 - **Events** (`src/events/`, ADR 067): consumed from `settings`, `b2b`,
-  `auth`, `billing` on the quorum queue `twake-bbb` through
+  `auth`, `billing` on the quorum queue `twake-webinar` through
   `@linagora/rabbitmq-client`, each in one transaction with its
   deduplication, ordered per object, parked when early, dead lettered to
-  `twake-bbb.dlq` when refused; published as CloudEvents through an outbox
+  `twake-webinar.dlq` when refused; published as CloudEvents through an outbox
   relay on `activity`. See [events](events.md).
 - **Poller:** every `POLL_SECONDS`, rooms marked online that BBB no longer
   has are closed (a missed `meeting_ended`), and rooms with recordings in
