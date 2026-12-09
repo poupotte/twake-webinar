@@ -1,11 +1,11 @@
 {
   "name": "Webinar",
   "name_prefix": "Twake",
-  "slug": "bbb",
+  "slug": "webinar",
   "version": "0.1.1",
   "type": "webapp",
   "standalone": true,
-  "client_url_flag": "bbb.embedded-app-url",
+  "client_url_flag": "webinar.embedded-app-url",
   "licence": "AGPL-3.0",
   "icon": "icon.svg",
   "categories": [
@@ -21,12 +21,12 @@
     "en": {
       "name": "Webinar",
       "short_description": "Webinars and virtual classes with BigBlueButton",
-      "long_description": "Rooms with a permanent link for webinars and virtual classes: presentations, recordings and sharing, on BigBlueButton. The app runs at the URL of the bbb.embedded-app-url flag; the home and the bar open it there."
+      "long_description": "Rooms with a permanent link for webinars and virtual classes: presentations, recordings and sharing, on BigBlueButton. The app runs at the URL of the webinar.embedded-app-url flag; the home and the bar open it there."
     },
     "fr": {
       "name": "Webinar",
       "short_description": "Webinaires et classes virtuelles avec BigBlueButton",
-      "long_description": "Des salles à lien permanent pour les webinaires et les classes virtuelles : présentations, enregistrements et partage, sur BigBlueButton. L'app tourne à l'URL du flag bbb.embedded-app-url ; l'accueil et la barre l'y ouvrent."
+      "long_description": "Des salles à lien permanent pour les webinaires et les classes virtuelles : présentations, enregistrements et partage, sur BigBlueButton. L'app tourne à l'URL du flag webinar.embedded-app-url ; l'accueil et la barre l'y ouvrent."
     }
   },
   "routes": {
