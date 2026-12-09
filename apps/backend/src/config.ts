@@ -31,6 +31,12 @@ const schema = z.object({
   MIGRATE_ON_START: flag,
   RABBITMQ_URL: z.string().min(1),
   RABBITMQ_QUEUE: z.string().default('twake-bbb'),
+  // Attempts of a failing event in the process, with a growing delay, before
+  // its dead letter queue.
+  RABBITMQ_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(10),
+  // Deliveries of one message before the broker dead letters it: stops a
+  // message that crashes the process from looping.
+  RABBITMQ_DELIVERY_LIMIT: z.coerce.number().int().min(1).default(20),
   RABBITMQ_ACTIVITY_EXCHANGE: z.string().default('activity'),
   OIDC_ISSUER: z.url(),
   OIDC_CLIENT_ID: z.string().min(1),

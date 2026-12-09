@@ -24,8 +24,10 @@ Node 24 runs the TypeScript sources directly (type stripping).
 
 - Typecheck: `npx tsc --noEmit -p apps/backend` and `-p apps/frontend`.
 - Unit tests: `npx vitest run` in `apps/backend`.
-- Isolation tests: the same with
-  `RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb`, the serving role.
+- Isolation and event tests: the same with
+  `RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb_test`, the serving
+  role on a database of their own, migrated like the app's: the event tests
+  write to the outbox and the inbox, which the running backend reads.
 
 Each sign-in creates an OAuth client on the instance for the Twake bar, and
 cozy-stack allows 50 of them per instance and per hour. A run signs user1 in

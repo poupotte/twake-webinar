@@ -30,10 +30,12 @@ browser ── bbb.<domain> ── frontend (nginx: SPA, /api proxy) ── back
   and its role. Back-channel logout revokes a session at once.
 - **Rights** live in `src/domain/permissions.ts` (`can`, `decideJoin`), pure
   functions with a table of rights under test.
-- **Events:** consumed from `settings`, `b2b`, `auth`, `billing` on the queue
-  `twake-bbb` (dead letters to `twake-bbb.dlq` after 5 attempts, applied once
-  per message id); published as CloudEvents through an outbox relay on
-  `activity`. See [events](events.md).
+- **Events** (`src/events/`, ADR 067): consumed from `settings`, `b2b`,
+  `auth`, `billing` on the quorum queue `twake-bbb` through
+  `@linagora/rabbitmq-client`, each in one transaction with its
+  deduplication, ordered per object, parked when early, dead lettered to
+  `twake-bbb.dlq` when refused; published as CloudEvents through an outbox
+  relay on `activity`. See [events](events.md).
 - **Poller:** every `POLL_SECONDS`, rooms marked online that BBB no longer
   has are closed (a missed `meeting_ended`), and rooms with recordings in
   progress are synced with `getRecordings`.
@@ -77,8 +79,6 @@ sections under its sidebar entry. Pages use twake-mui components and
 twake-css classes only; what twake-mui lacks lives in `src/ds/`, listed in
 [twake-mui gaps](twake-mui-gaps.md).
 
-LemonLDAP 2.21 keeps the request of a refused silent sign-in (`prompt=none`)
-in its `lemonldappdata` cookie and answers it after the next login, with a
 ### Save to Drive
 
 A recording goes to the user's Drive as Twake Mail saves an attachment: the
@@ -94,6 +94,8 @@ recording has the mp4. The mp4 is served by BBB as its playback is, to
 anyone who has the link while the recording is published. The contract is
 twake-drive's `docs/upload-intent.md`.
 
+LemonLDAP 2.21 keeps the request of a refused silent sign-in (`prompt=none`)
+in its `lemonldappdata` cookie and answers it after the next login, with a
 state that is not the expected one. `src/session.ts` restarts the sign-in
 once in that case: the SSO session exists by then, so it comes straight back
 to the page the user started from. twake-tasks has the same issue in a

@@ -4,8 +4,12 @@ import { buildApp, renderMetrics, type Metrics } from './app.ts'
 import { createAuthenticator, discoverIdentityProvider } from './auth.ts'
 import { loadConfig } from './config.ts'
 import type { Deps } from './context.ts'
-import { createHandler, bindings, startRelay } from './events.ts'
-import { startConsumer, startPublisher } from './infra/amqp.ts'
+import { renderEventMetrics } from './events/metrics.ts'
+import { startRelay } from './events/outbox.ts'
+import { parkIn, scheduleParkedRetries } from './events/parking.ts'
+import { platformRoutes } from './events/platform.ts'
+import { createMessageHandler } from './events/router.ts'
+import { consumerStats, startConsumer, startPublisher } from './infra/amqp.ts'
 import { httpBbb } from './infra/bbb.ts'
 import { contactSearchClient } from './infra/contacts.ts'
 import {
@@ -57,6 +61,7 @@ const status = createStatusHub({
 })
 
 let accepting = false
+let consumerAlive = () => true
 const deps: Deps = {
   sql,
   bbb,
@@ -74,7 +79,8 @@ const deps: Deps = {
       : null,
   status,
   isReady: async () =>
-    accepting && (await pendingMigrations(sql)).length === 0
+    accepting && (await pendingMigrations(sql)).length === 0,
+  isAlive: () => consumerAlive()
 }
 
 const metrics: Metrics = { requests: new Map() }
@@ -82,27 +88,49 @@ const app = await buildApp(deps, metrics)
 await app.listen({ host: config.HTTP_HOST, port: config.HTTP_PORT })
 
 // Prometheus, on a port of its own that the ingress does not route.
+const stats = consumerStats()
 const metricsServer = createServer((request, response) => {
   if (request.url !== '/metrics') {
     response.writeHead(404).end()
     return
   }
-  response.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' })
-  response.end(renderMetrics(metrics))
+  renderEventMetrics(sql, stats).then(
+    events => {
+      response.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' })
+      response.end(renderMetrics(metrics) + events)
+    },
+    (error: unknown) => {
+      logger.warn({ err: error }, 'metrics not rendered')
+      response.writeHead(503).end()
+    }
+  )
 }).listen(config.METRICS_PORT, config.HTTP_HOST)
 
 const publisher = await startPublisher(
   config.RABBITMQ_URL,
-  config.RABBITMQ_ACTIVITY_EXCHANGE
+  config.RABBITMQ_ACTIVITY_EXCHANGE,
+  logger
 )
-const stopRelay = startRelay(sql, publisher, logger)
+const stopRelay = startRelay(sql, publisher.publish, logger)
+const handle = createMessageHandler({
+  sql,
+  routes: platformRoutes(deps),
+  park: parkIn(sql),
+  logger
+})
 const consumer = await startConsumer({
   url: config.RABBITMQ_URL,
-  queue: config.RABBITMQ_QUEUE,
-  bindings,
+  queue: {
+    queue: config.RABBITMQ_QUEUE,
+    maxAttempts: config.RABBITMQ_MAX_ATTEMPTS,
+    deliveryLimit: config.RABBITMQ_DELIVERY_LIMIT
+  },
   logger,
-  handle: createHandler(deps)
+  stats,
+  handle
 })
+consumerAlive = consumer.isAlive
+const stopParked = scheduleParkedRetries(sql, handle, consumer.deadLetter, logger)
 const stopPoller = startPoller(deps)
 accepting = true
 logger.info('twake-bbb backend started')
@@ -115,9 +143,11 @@ async function shutdown(signal: string) {
   logger.info({ signal }, 'shutting down')
   try {
     stopPoller()
-    stopRelay()
     status.close()
+    // A parking pass may still dead letter through the consumer's connection.
+    await stopParked()
     await consumer.close()
+    await stopRelay()
     await publisher.close()
     await app.close()
     metricsServer.close()

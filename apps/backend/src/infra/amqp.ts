@@ -1,145 +1,177 @@
-import { createHash } from 'node:crypto'
-import amqplib from 'amqplib'
+import {
+  DeadLetterError,
+  RabbitMQClient,
+  type RabbitMQMessageHandler
+} from '@linagora/rabbitmq-client'
 import type { Logger } from 'pino'
-import { isTransient } from './db.ts'
+import type { IncomingMessage } from '../events/envelope.ts'
+import type { OutgoingEvent } from '../events/outbox.ts'
+import type { DeadLetter } from '../events/parking.ts'
+import type { Outcome } from '../events/router.ts'
+import { subscription, type QueueOptions } from '../events/topology.ts'
 
-export interface Delivery {
-  exchange: string
-  routingKey: string
-  messageId: string
-  body: unknown
+const FIRST_RETRY_MS = 1000
+// A handler running longer is stuck.
+const STUCK_MS = 5 * 60_000
+// The client reconnects on its own: a broker restart should not restart the
+// backend.
+const DISCONNECTED_MS = 60_000
+
+export type DeadLetterReason = 'invalid_json' | 'max_retries_exhausted' | 'dead_letter_error'
+
+/** What the consumer did, for the metrics and the liveness. */
+export function consumerStats() {
+  const outcomes = new Map<Outcome | 'failed', number>()
+  const deadLettered = new Map<DeadLetterReason, number>()
+  const handling = new Set<{ since: number }>()
+  let unsubscribed = false
+  return {
+    outcomes,
+    deadLettered,
+    started() {
+      const started = { since: Date.now() }
+      handling.add(started)
+      return started
+    },
+    ended(started: { since: number }, outcome: Outcome | 'failed') {
+      handling.delete(started)
+      outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1)
+    },
+    deadLetter(reason: DeadLetterReason) {
+      deadLettered.set(reason, (deadLettered.get(reason) ?? 0) + 1)
+    },
+    // The client gives up on a subscription it fails to restore, and stays
+    // connected without consuming.
+    reconnected({ subscriptionsFailed }: { subscriptionsFailed: number }) {
+      unsubscribed = subscriptionsFailed > 0
+    },
+    isUnsubscribed: () => unsubscribed,
+    isStuck: () => [...handling].some(({ since }) => Date.now() - since > STUCK_MS)
+  }
 }
 
-export interface Binding {
-  exchange: string
-  routingKey: string
+export type ConsumerStats = ReturnType<typeof consumerStats>
+
+/** Alive unless a handler is stuck, the subscription is lost or the broker is gone for long. */
+export function consumerAlive(
+  client: Pick<RabbitMQClient, 'isConnected'>,
+  stats: ConsumerStats
+): () => boolean {
+  let disconnectedSince: number | null = null
+  return () => {
+    if (client.isConnected()) disconnectedSince = null
+    else disconnectedSince ??= Date.now()
+    const lost = disconnectedSince !== null && Date.now() - disconnectedSince > DISCONNECTED_MS
+    return !lost && !stats.isStuck() && !stats.isUnsubscribed()
+  }
 }
-
-export interface OutgoingEvent {
-  specversion: '1.0'
-  id: string
-  source: string
-  type: string
-  time: string
-  subject?: string
-  twakeorg?: string
-  twakeactorid?: string
-  data: Record<string, unknown>
-}
-
-const MAX_ATTEMPTS = 5
-
-// Common settings sends no message id: a redelivery has the same content, and
-// two updates never do, since each carries its own version.
-const contentId = (body: Buffer) =>
-  `sha256:${createHash('sha256').update(body).digest('base64url')}`
 
 /**
- * One queue for the app, bound to the platform events it reads, with a dead
- * letter queue. A transient failure is retried; one that keeps failing goes
- * to the dead letter queue so the others go on.
+ * Hands each delivery to the router. A rejected event goes to the dead letter
+ * queue at once; a thrown error is retried by the client with a growing delay,
+ * then dead lettered.
  */
-export async function startConsumer(options: {
-  url: string
-  queue: string
-  bindings: readonly Binding[]
-  logger: Logger
-  handle: (delivery: Delivery) => Promise<void>
-  prefetch?: number
-}) {
-  const connection = await amqplib.connect(options.url)
-  const channel = await connection.createChannel()
-  const deadLetterExchange = `${options.queue}.dlx`
-  await channel.assertExchange(deadLetterExchange, 'fanout', { durable: true })
-  await channel.assertQueue(`${options.queue}.dlq`, { durable: true })
-  await channel.bindQueue(`${options.queue}.dlq`, deadLetterExchange, '')
-  await channel.assertQueue(options.queue, {
-    durable: true,
-    deadLetterExchange
-  })
-  for (const { exchange, routingKey } of options.bindings) {
-    await channel.assertExchange(exchange, 'topic', { durable: true })
-    await channel.bindQueue(options.queue, exchange, routingKey)
-  }
-  await channel.prefetch(options.prefetch ?? 5)
-  const attempts = new Map<string, number>()
-  const { consumerTag } = await channel.consume(options.queue, message => {
-    if (!message) return
-    const { exchange, routingKey } = message.fields
-    const messageId =
-      typeof message.properties.messageId === 'string'
-        ? message.properties.messageId
-        : contentId(message.content)
-    let body: unknown
+export function deliveryHandler(
+  handle: (message: IncomingMessage) => Promise<Outcome>,
+  stats: ConsumerStats
+): RabbitMQMessageHandler {
+  return async (body, properties) => {
+    const started = stats.started()
+    let outcome: Outcome
     try {
-      body = JSON.parse(message.content.toString('utf8'))
-    } catch {
-      options.logger.warn({ routingKey }, 'event is not JSON, dropped')
-      channel.nack(message, false, false)
-      return
-    }
-    options
-      .handle({ exchange, routingKey, messageId, body })
-      .then(() => {
-        attempts.delete(messageId)
-        channel.ack(message)
+      outcome = await handle({
+        exchange: properties.exchange,
+        routingKey: properties.routingKey,
+        ...(properties.messageId !== undefined && { messageId: properties.messageId }),
+        ...(properties.timestamp !== undefined && { timestamp: properties.timestamp }),
+        body
       })
-      .catch((error: unknown) => {
-        const attempt = (attempts.get(messageId) ?? 0) + 1
-        attempts.set(messageId, attempt)
-        if (!isTransient(error) && attempt >= MAX_ATTEMPTS) {
-          options.logger.error(
-            { err: error, routingKey, messageId },
-            'event sent to the dead letter queue after repeated failures'
-          )
-          attempts.delete(messageId)
-          channel.nack(message, false, false)
-          return
-        }
-        options.logger.warn(
-          { err: error, routingKey, messageId, attempt },
-          'event failed, retried'
-        )
-        setTimeout(() => channel.nack(message, false, true), 1000 * attempt)
-      })
-  })
-  options.logger.info(
-    { queue: options.queue, bindings: options.bindings.length },
-    'consuming platform events'
-  )
-  return {
-    async close() {
-      await channel.cancel(consumerTag)
-      await channel.close()
-      await connection.close()
+    } catch (error) {
+      stats.ended(started, 'failed')
+      throw error
     }
+    stats.ended(started, outcome)
+    if (outcome === 'rejected') throw new DeadLetterError(`rejected ${properties.routingKey}`)
   }
 }
 
-export async function startPublisher(url: string, exchange: string) {
-  const connection = await amqplib.connect(url)
-  const channel = await connection.createConfirmChannel()
-  await channel.assertExchange(exchange, 'topic', { durable: true })
+function client(url: string, logger: Logger, options: { prefetch: number; maxRetries?: number; stats?: ConsumerStats }) {
+  const { stats } = options
+  return new RabbitMQClient({
+    url,
+    prefetch: options.prefetch,
+    retryDelay: FIRST_RETRY_MS,
+    ...(options.maxRetries !== undefined && { maxRetries: options.maxRetries }),
+    // The client logs every message at info: the router logs them already.
+    logger: logger.child({ component: 'amqp' }, { level: 'warn' }),
+    ...(stats && {
+      hooks: {
+        onReconnect: info => stats.reconnected(info),
+        onMessageDlq: info => stats.deadLetter(info.reason)
+      }
+    })
+  })
+}
+
+/** Consumes the platform events, one at a time, on the app's queue. */
+export async function startConsumer(options: {
+  url: string
+  queue: QueueOptions
+  logger: Logger
+  stats: ConsumerStats
+  handle: (message: IncomingMessage) => Promise<Outcome>
+}) {
+  const consumer = client(options.url, options.logger, {
+    prefetch: 1,
+    maxRetries: options.queue.maxAttempts,
+    stats: options.stats
+  })
+  await consumer.init()
+  const { exchange, routingKey, queue, deadLetterRoutingKey, options: subscribeOptions } =
+    subscription(options.queue)
+  await consumer.subscribe(
+    exchange,
+    routingKey,
+    queue,
+    deliveryHandler(options.handle, options.stats),
+    subscribeOptions
+  )
+  options.logger.info({ queue }, 'consuming platform events')
+
+  // Through the queue's dead letter exchange and the key its dead letter
+  // queue is bound with.
+  const deadLetter: DeadLetter = (message, reason) =>
+    consumer.publish(
+      subscribeOptions.deadLetterExchange,
+      deadLetterRoutingKey,
+      message.body as Record<string, unknown>,
+      {
+        ...(message.messageId !== undefined && { messageId: message.messageId }),
+        mandatory: true,
+        headers: {
+          'x-twake-bbb-exchange': message.exchange,
+          'x-twake-bbb-routing-key': message.routingKey,
+          'x-twake-bbb-reason': reason
+        }
+      }
+    )
+
   return {
-    publish(event: OutgoingEvent): Promise<void> {
-      return new Promise((resolve, reject) => {
-        channel.publish(
-          exchange,
-          event.type,
-          Buffer.from(JSON.stringify(event)),
-          {
-            messageId: event.id,
-            contentType: 'application/cloudevents+json',
-            persistent: true
-          },
-          error => (error ? reject(error as Error) : resolve())
-        )
-      })
-    },
-    async close() {
-      await channel.close()
-      await connection.close()
-    }
+    deadLetter,
+    isAlive: consumerAlive(consumer, options.stats),
+    close: () => consumer.close()
+  }
+}
+
+/** Publishes the app's CloudEvents, routing key = type, with confirms. */
+export async function startPublisher(url: string, exchange: string, logger: Logger) {
+  const publisher = client(url, logger, { prefetch: 1 })
+  await publisher.init()
+  return {
+    // One attempt: the outbox relay tries again on its next pass.
+    publish: (event: OutgoingEvent) =>
+      publisher.publish(exchange, event.type, { ...event }, { messageId: event.id, maxAttempts: 1 }),
+    close: () => publisher.close()
   }
 }
 

@@ -25,6 +25,8 @@ export interface Deps {
   contacts: ContactSearch | null
   status: StatusHub
   isReady: () => Promise<boolean>
+  /** False when the event consumer is stuck or disconnected for too long */
+  isAlive: () => boolean
 }
 
 /** The signed-in person, as the app sees them for this request. */

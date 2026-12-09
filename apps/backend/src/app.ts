@@ -66,7 +66,10 @@ export async function buildApp(deps: Deps, metrics?: Metrics) {
     })
   }
 
-  app.get('/health/live', { logLevel: 'silent' }, () => ({ status: 'ok' }))
+  app.get('/health/live', { logLevel: 'silent' }, (_request, reply) => {
+    const alive = deps.isAlive()
+    return reply.code(alive ? 200 : 503).send({ status: alive ? 'ok' : 'unavailable' })
+  })
   app.get('/health/ready', { logLevel: 'silent' }, async (_request, reply) => {
     const ready = await deps.isReady().catch(() => false)
     return reply.code(ready ? 200 : 503).send({ status: ready ? 'ok' : 'unavailable' })

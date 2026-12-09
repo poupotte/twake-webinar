@@ -1,0 +1,281 @@
+// The event pipeline against a real PostgreSQL, with the serving role:
+// RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb. Each case uses
+// keys of its own and removes its rows.
+import { randomUUID } from 'node:crypto'
+import { pino } from 'pino'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import type { Deps } from '../context.ts'
+import { asSystem, connect, organizationTenant, enterTenant } from '../infra/db.ts'
+import type { IncomingMessage } from './envelope.ts'
+import { isFresh, deletedSince, markDeleted } from './freshness.ts'
+import { relayOutbox, type OutgoingEvent } from './outbox.ts'
+import { parkIn, retryParked } from './parking.ts'
+import { platformRoutes } from './platform.ts'
+import {
+  createMessageHandler,
+  MalformedEventError,
+  NotYetKnownError,
+  RejectedEventError,
+  type Handler
+} from './router.ts'
+
+const url = process.env.RLS_DATABASE_URL
+const logger = pino({ level: 'silent' })
+
+describe.skipIf(!url)('event pipeline', () => {
+  const sql = connect(url ?? '', 4)
+  afterAll(() => sql.end())
+
+  const keys: string[] = []
+  const objects: string[] = []
+  const organizations: string[] = []
+  afterAll(() =>
+    asSystem(sql, async tx => {
+      await tx`delete from processed_events where id = any(${keys})`
+      await tx`delete from parked_events where id = any(${keys})`
+      await tx`delete from last_changes where object = any(${objects})
+        or object like any(${organizations.map(o => `organization:${o}:%`)})`
+      await tx`delete from org_members where org_id = any(${organizations})`
+      await tx`delete from org_settings where org_id = any(${organizations})`
+    })
+  )
+
+  const newMessage = (routingKey: string, body: unknown = {}): IncomingMessage => {
+    const messageId = `test-${randomUUID()}`
+    keys.push(messageId)
+    return { exchange: 'b2b', routingKey, messageId, body }
+  }
+
+  const handlerWith = (routes: Record<string, Handler>) =>
+    createMessageHandler({ sql, routes: new Map(Object.entries(routes)), park: parkIn(sql), logger })
+
+  const parked = (id: string) =>
+    asSystem(sql, tx => tx`select reason from parked_events where source = 'amqp' and id = ${id}`)
+
+  describe('router', () => {
+    it('applies an event once, its claim committed with its writes', async () => {
+      const organizationId = `org-${randomUUID()}`
+      organizations.push(organizationId)
+      const handle = handlerWith({
+        'organization.blocked': async (_event, tx) => {
+          await enterTenant(tx, organizationTenant(organizationId))
+          await tx`insert into org_settings (org_id, blocked) values (${organizationId}, true)`
+          return { organizationId }
+        }
+      })
+      const message = newMessage('organization.blocked')
+      expect(await handle(message)).toBe('handled')
+      expect(await handle(message)).toBe('duplicate')
+    })
+
+    it('undoes the claim with the writes of a failing handler, so a retry applies it', async () => {
+      let calls = 0
+      const handle = handlerWith({
+        'organization.blocked': async () => {
+          calls += 1
+          if (calls === 1) throw new Error('BBB is down')
+          return {}
+        }
+      })
+      const message = newMessage('organization.blocked')
+      await expect(handle(message)).rejects.toThrow('BBB is down')
+      expect(await handle(message)).toBe('handled')
+    })
+
+    it('drops a malformed event, dead letters a rejected one and one Postgres refuses', async () => {
+      const handle = handlerWith({
+        malformed: async () => {
+          throw new MalformedEventError('no organization')
+        },
+        rejected: async () => {
+          throw new RejectedEventError('contradicts the copy')
+        },
+        refused: async (_event, tx) => {
+          await tx`select 1 / 0`
+          return {}
+        }
+      })
+      expect(await handle(newMessage('malformed'))).toBe('dropped')
+      expect(await handle(newMessage('rejected'))).toBe('rejected')
+      expect(await handle(newMessage('refused'))).toBe('rejected')
+      expect(await handle(newMessage('nobody.handles.this'))).toBe('unrouted')
+    })
+
+    it('parks an event that comes too early, and handles it once its object is there', async () => {
+      let known = false
+      const handle = handlerWith({
+        'b2b.member.disabled': async () => {
+          if (!known) throw new NotYetKnownError('member not known yet')
+          return {}
+        }
+      })
+      const message = newMessage('b2b.member.disabled')
+      expect(await handle(message)).toBe('parked')
+      expect(await parked(message.messageId ?? '')).toEqual([{ reason: 'member not known yet' }])
+
+      const deadLetter = vi.fn(async () => undefined)
+      await retryParked(sql, handle, deadLetter, logger)
+      expect(await parked(message.messageId ?? '')).toHaveLength(1)
+
+      known = true
+      await retryParked(sql, handle, deadLetter, logger)
+      expect(await parked(message.messageId ?? '')).toHaveLength(0)
+      expect(deadLetter).not.toHaveBeenCalled()
+      expect(await handle(message)).toBe('duplicate')
+    })
+
+    it('dead letters a parked event still unknown after the wait', async () => {
+      const handle = handlerWith({
+        'b2b.member.disabled': async () => {
+          throw new NotYetKnownError('member not known yet')
+        }
+      })
+      const message = newMessage('b2b.member.disabled')
+      await handle(message)
+      await asSystem(sql, tx =>
+        tx`update parked_events set parked_at = now() - interval '6 minutes'
+          where id = ${message.messageId ?? ''}`
+      )
+      const deadLetter = vi.fn(async () => undefined)
+      await retryParked(sql, handle, deadLetter, logger)
+      expect(deadLetter).toHaveBeenCalledWith(
+        expect.objectContaining({ routingKey: 'b2b.member.disabled' }),
+        'member not known yet'
+      )
+      expect(await parked(message.messageId ?? '')).toHaveLength(0)
+    })
+  })
+
+  describe('freshness', () => {
+    it('applies the newer event of an object, refuses an older one, and orders nothing without a time', async () => {
+      const object = `test:${randomUUID()}`
+      objects.push(object)
+      await asSystem(sql, async tx => {
+        expect(await isFresh(tx, new Date('2026-12-09T10:00:00Z'), object)).toBe(true)
+        expect(await isFresh(tx, new Date('2026-12-09T09:00:00Z'), object)).toBe(false)
+        expect(await isFresh(tx, new Date('2026-12-09T10:00:00Z'), object)).toBe(true)
+        expect(await isFresh(tx, undefined, object)).toBe(true)
+      })
+    })
+
+    it('holds back the events older than a deletion only', async () => {
+      const marker = `test:${randomUUID()}:deleted`
+      objects.push(marker)
+      await asSystem(sql, async tx => {
+        await markDeleted(tx, new Date('2026-12-09T10:00:00Z'), [marker])
+        expect(await deletedSince(tx, new Date('2026-12-09T09:59:00Z'), [marker])).toBe(true)
+        expect(await deletedSince(tx, new Date('2026-12-09T10:01:00Z'), [marker])).toBe(false)
+        expect(await deletedSince(tx, undefined, [marker])).toBe(false)
+      })
+    })
+  })
+
+  describe('platform events', () => {
+    const deps = { bbb: {}, logger } as unknown as Deps
+    const handle = createMessageHandler({
+      sql,
+      routes: platformRoutes(deps),
+      park: parkIn(sql),
+      logger
+    })
+    const role = (organizationId: string, userId: string) =>
+      asSystem(sql, tx =>
+        tx<{ role: string }[]>`select role from org_members
+          where org_id = ${organizationId} and user_id = ${userId}`
+      )
+
+    it('keeps the newer role when an older change comes late', async () => {
+      const organizationId = `org-${randomUUID()}`
+      organizations.push(organizationId)
+      const uuid = randomUUID()
+      const change = (newRole: string, timestamp: string) =>
+        newMessage('b2b.member.role.changed', {
+          organizationId,
+          uuid,
+          internalEmail: 'late@a.test',
+          newRole,
+          timestamp
+        })
+      expect(await handle(change('admin', '2026-12-09T10:00:00Z'))).toBe('handled')
+      expect(await handle(change('member', '2026-12-09T09:00:00Z'))).toBe('handled')
+      expect(await role(organizationId, uuid)).toEqual([{ role: 'admin' }])
+    })
+
+    it('does not bring back a person deleted after the change', async () => {
+      const organizationId = `org-${randomUUID()}`
+      organizations.push(organizationId)
+      const uuid = randomUUID()
+      const person = { organizationId, uuid, internalEmail: 'gone@a.test' }
+      expect(
+        await handle(newMessage('domain.user.deleted', { ...person, timestamp: '2026-12-09T10:00:00Z' }))
+      ).toBe('handled')
+      expect(
+        await handle(
+          newMessage('b2b.member.role.changed', { ...person, newRole: 'admin', timestamp: '2026-12-09T09:00:00Z' })
+        )
+      ).toBe('handled')
+      expect(await role(organizationId, uuid)).toEqual([])
+    })
+
+    it('drops a member event that names nobody', async () => {
+      expect(await handle(newMessage('b2b.member.disabled', { organizationId: 'org-x' }))).toBe('dropped')
+    })
+  })
+
+  describe('outbox relay', () => {
+    const queued = async (count: number) => {
+      const events: OutgoingEvent[] = Array.from({ length: count }, () => ({
+        specversion: '1.0',
+        id: randomUUID(),
+        source: 'twake://bbb',
+        type: 'com.twake.bbb.test.v1',
+        time: new Date().toISOString(),
+        data: {}
+      }))
+      await asSystem(sql, async tx => {
+        // Rows left by another case would go first: mark them sent.
+        await tx`update outbox set sent_at = now() where sent_at is null`
+        for (const event of events) {
+          await tx`insert into outbox (org_id, event) values (null, ${tx.json(event as never)})`
+        }
+      })
+      return events.map(event => event.id)
+    }
+    const sent = (ids: string[]) =>
+      asSystem(sql, tx =>
+        tx<{ id: string }[]>`select event->>'id' as id from outbox
+          where event->>'id' = any(${ids}) and sent_at is not null`
+      )
+    afterAll(() => asSystem(sql, tx => tx`delete from outbox where event->>'type' = 'com.twake.bbb.test.v1'`))
+
+    it('publishes in order and stops at the first failure, for the next pass', async () => {
+      const ids = await queued(3)
+      const published: string[] = []
+      await relayOutbox(
+        sql,
+        async event => {
+          if (event.id === ids[1] && published.length === 1) throw new Error('broker down')
+          published.push(event.id)
+        },
+        logger
+      )
+      expect(published).toEqual([ids[0]])
+      expect((await sent(ids)).map(row => row.id)).toEqual([ids[0]])
+
+      await relayOutbox(sql, async event => void published.push(event.id), logger)
+      expect(published).toEqual(ids)
+    })
+
+    it('lets one replica relay at a time', async () => {
+      const ids = await queued(1)
+      const published: string[] = []
+      await sql.begin(async tx => {
+        await tx`select pg_advisory_xact_lock(${0x6262726c})`
+        await relayOutbox(sql, async event => void published.push(event.id), logger)
+      })
+      expect(published).toEqual([])
+      await relayOutbox(sql, async event => void published.push(event.id), logger)
+      expect(published).toEqual(ids)
+    })
+  })
+})

@@ -17,6 +17,7 @@ Build from the repository root: `docker build -f apps/<app>/Dockerfile .`
 | `DATABASE_URL` | Serving role: not owner, not superuser |
 | `DATABASE_MIGRATION_URL`, `MIGRATE_ON_START` | Owner role, to migrate at start |
 | `RABBITMQ_URL`, `RABBITMQ_QUEUE`, `RABBITMQ_ACTIVITY_EXCHANGE` | |
+| `RABBITMQ_MAX_ATTEMPTS`, `RABBITMQ_DELIVERY_LIMIT` | Attempts of a failing event before its dead letter queue (10), deliveries before the broker dead letters it (20) |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE` | Confidential client for introspection; the audience is the public client |
 | `BBB_URL`, `BBB_SECRET` | `https://<bbb>/bigbluebutton` and its shared secret |
 | `CALLBACK_SECRET` | 32 characters or more; signs `meeting_ended` and the presentation links |
@@ -28,6 +29,14 @@ Build from the repository root: `docker build -f apps/<app>/Dockerfile .`
 `API_UPSTREAM`, `SSO_BASE_URL`, `SSO_CLIENT_ID`, `SSO_SCOPE`,
 `SSO_REDIRECT_URI`, `SSO_POST_LOGOUT_REDIRECT`, and `CSP_CONNECT_SRC` (the
 workplace stacks the bar talks to).
+
+## Upgrading to the quorum queue
+
+Before 003_events, the queue `twake-bbb` was a classic queue and
+`twake-bbb.dlx` a fanout exchange; RabbitMQ refuses to declare them again with
+other arguments. Once the backend is stopped and the queues are empty, delete
+`twake-bbb`, `twake-bbb.dlq` and `twake-bbb.dlx`: the backend declares them
+again at start, as a quorum queue and a topic exchange.
 
 ## SSO clients
 
@@ -41,8 +50,6 @@ workplace stacks the bar talks to).
 ```sh
 GREENLIGHT_DATABASE_URL=postgres://<read-only>@<greenlight-db>/greenlight \
 DATABASE_MIGRATION_URL=postgres://twake_bbb_owner:...@<db>/twake_bbb \
-- The frontend lets the workplace frame in (`CSP_FRAME_SRC`, here
-  `https://*.<domain>`), for the intents of Drive.
 node src/tools/importGreenlight.ts --storage /path/to/greenlight/storage [--organization <org_id>] [--dry-run]
 ```
 

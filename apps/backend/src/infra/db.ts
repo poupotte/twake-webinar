@@ -22,7 +22,8 @@ export function connect(url: string, max = 10): Sql {
   })
 }
 
-async function setTenant(tx: Tx, tenant: Tenant): Promise<void> {
+/** Switches the transaction to `tenant`, for the statements that follow. */
+export async function enterTenant(tx: Tx, tenant: Tenant): Promise<void> {
   await tx`select
     set_config('app.org_id', ${tenant.organizationId ?? ''}, true),
     set_config('app.user_id', ${tenant.userId ?? ''}, true),
@@ -38,23 +39,32 @@ export function inTenant<T>(
   work: (tx: Tx) => Promise<T>
 ): Promise<T> {
   return sql.begin(async tx => {
-    await setTenant(tx, tenant)
+    await enterTenant(tx, tenant)
     return work(tx)
   }) as Promise<T>
 }
 
+export const SYSTEM: Tenant = {
+  organizationId: null,
+  userId: null,
+  email: null,
+  system: true
+}
+
 export const asSystem = <T>(sql: Sql, work: (tx: Tx) => Promise<T>) =>
-  inTenant(
-    sql,
-    { organizationId: null, userId: null, email: null, system: true },
-    work
-  )
+  inTenant(sql, SYSTEM, work)
+
+export const organizationTenant = (organizationId: string): Tenant => ({
+  organizationId,
+  userId: null,
+  email: null
+})
 
 export const asOrganization = <T>(
   sql: Sql,
   organizationId: string,
   work: (tx: Tx) => Promise<T>
-) => inTenant(sql, { organizationId, userId: null, email: null }, work)
+) => inTenant(sql, organizationTenant(organizationId), work)
 
 /** The tenant of a room known by its link, for a request without login. */
 export async function publicRoomTenant(
@@ -169,4 +179,14 @@ export function isTransient(error: unknown): boolean {
       code
     )
   )
+}
+
+/**
+ * Why Postgres refused a statement for its data (classes 22 and 23: a value
+ * out of range, a broken constraint), which no retry changes; null otherwise.
+ */
+export function postgresRefusal(error: unknown): string | null {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown }
+  if (typeof code !== 'string' || !/^2[23]/.test(code)) return null
+  return typeof message === 'string' ? `${code}: ${message}` : code
 }
