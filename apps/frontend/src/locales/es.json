@@ -49,8 +49,6 @@
   },
   "room": {
     "detail": "Sala",
-    "expand": "Abrir a página completa",
-    "peek": "Abrir en un panel lateral",
     "start": "Iniciar reunión",
     "join": "Unirse a la reunión",
     "starting": "Iniciando…",

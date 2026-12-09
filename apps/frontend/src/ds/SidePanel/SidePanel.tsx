@@ -1,18 +1,11 @@
 // An item opened from a list, as Twake Project opens a task: a peek over the
-// right of the content, the list beside it still in use, or expanded over
-// the whole content. On a phone, both take the whole content.
+// right of the content, the list beside it still in use. On a phone, it takes
+// the whole content.
 // Upstream candidate: the side panel of Twake Project (ds/SidePanel of
-// twake-tasks), which twake-mui does not have. This is its frame, without the
-// task's own parts (sub-tasks stacked over their parent, unsaved edits).
-import { Icon, Narrow, OpenInFull } from '@linagora/twake-icons'
-import {
-  Box,
-  IconButton,
-  Tooltip,
-  styled,
-  useMediaQuery,
-  useTheme
-} from '@linagora/twake-mui'
+// twake-tasks), which twake-mui does not have. This is its peek, without the
+// full page view nor the task's own parts (sub-tasks stacked over their
+// parent, unsaved edits).
+import { Box, styled, useMediaQuery, useTheme } from '@linagora/twake-mui'
 import {
   createContext,
   useContext,
@@ -119,41 +112,26 @@ function usePageBesidePeek(
   }, [page, onClose])
 }
 
-// The panel's own width decides, not the window's.
-const WIDE = '@container (min-width: 960px)'
-const ASIDE_WIDTH = 'max(280px, 100% / 3)'
 const PEEK_WIDTH = 'clamp(480px, 36vw, 560px)'
 
 export interface SidePanelProps {
   /** Accessible name of the panel */
   label: string
   onClose: () => void
-  expanded: boolean
-  onExpand: (expanded: boolean) => void
-  expandLabel: string
-  peekLabel: string
-  /** The actions of the pinned header, after the expand button */
+  /** The actions of the pinned header */
   header: ReactNode
   /** The title, and what must be read before it */
   lead: ReactNode
-  /** Beside the content when the panel is wide, between lead and content otherwise */
+  /** Set apart between the lead and the content, as the properties of a task */
   aside?: ReactNode
   children?: ReactNode
   'data-testid'?: string
 }
 
-/**
- * An open item: its header pinned at the top, then its lead, its aside and
- * its content. A wide panel puts the aside in a column of its own (a third),
- * from the top, as Twake Project does with the properties of a task.
- */
+/** An open item: its header pinned at the top, then its lead, aside and content. */
 export function SidePanel({
   label,
   onClose,
-  expanded,
-  onExpand,
-  expandLabel,
-  peekLabel,
   header,
   lead,
   aside,
@@ -164,21 +142,25 @@ export function SidePanel({
   const focused = useFocusWhileOpen(host)
   const theme = useTheme()
   const phone = useMediaQuery(theme.breakpoints.down('md'))
-  const peek = !expanded
-  usePageBesidePeek(peek && !phone ? host?.parentElement : null, onClose)
+  usePageBesidePeek(phone ? null : host?.parentElement, onClose)
   if (!host) return null
 
   const hasAside = aside !== undefined && aside !== null && aside !== false
-  const gutter = { minWidth: 0, px: { xs: 2, sm: 3 } }
-  const column = { display: 'flex', flexDirection: 'column', gap: 3 }
-  const expandName = expanded ? peekLabel : expandLabel
+  const section = {
+    minWidth: 0,
+    px: { xs: 2, sm: 3 },
+    py: 2,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 3
+  }
   return createPortal(
     <Box
       ref={focused}
       role="dialog"
       aria-label={label}
       tabIndex={-1}
-      data-peek={peek ? '' : undefined}
+      data-peek=""
       data-testid={rest['data-testid']}
       onKeyDown={event => {
         closeOnEscape(event, onClose)
@@ -186,99 +168,45 @@ export function SidePanel({
       sx={{
         position: 'absolute',
         inset: 0,
-        ...(peek && {
-          left: { md: 'auto' },
-          width: { md: PEEK_WIDTH },
-          boxShadow: {
-            md: '-12px 0 32px rgb(0 0 0 / 0.2), -1px 0 0 rgb(0 0 0 / 0.08)'
-          }
-        }),
-        display: 'flex',
-        flexDirection: 'column',
+        left: { md: 'auto' },
+        width: { md: PEEK_WIDTH },
+        boxShadow: {
+          md: '-12px 0 32px rgb(0 0 0 / 0.2), -1px 0 0 rgb(0 0 0 / 0.08)'
+        },
+        overflowY: 'auto',
+        scrollbarWidth: 'none',
         bgcolor: 'background.paper',
-        outline: 'none',
-        containerType: 'inline-size'
+        outline: 'none'
       }}
     >
+      {/* Pinned, so that Close stays in reach while the panel scrolls */}
       <Box
         sx={{
-          flex: 1,
-          minHeight: 0,
           display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          ...(peek && { scrollbarWidth: 'none' }),
-          ...(hasAside && {
-            [WIDE]: { overflowY: 'hidden', mr: ASIDE_WIDTH }
-          })
+          alignItems: 'center',
+          gap: 0.5,
+          minHeight: { xs: 56, md: 72 },
+          px: { xs: 2, sm: 3 },
+          borderBottom: 1,
+          borderColor: 'divider',
+          position: 'sticky',
+          top: 0,
+          zIndex: 2,
+          bgcolor: 'background.paper'
         }}
       >
-        {/* Pinned, so that Close stays in reach while the panel scrolls */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.5,
-            flex: '0 0 auto',
-            minHeight: { xs: 56, md: 72 },
-            px: { xs: 2, sm: 3 },
-            borderBottom: 1,
-            borderColor: 'divider',
-            position: 'sticky',
-            top: 0,
-            zIndex: 2,
-            bgcolor: 'background.paper'
-          }}
-        >
-          <Tooltip title={expandName}>
-            <IconButton
-              size="small"
-              aria-label={expandName}
-              onClick={() => {
-                onExpand(!expanded)
-              }}
-              sx={{ display: { xs: 'none', md: 'inline-flex' }, ml: -0.5 }}
-            >
-              <Icon icon={expanded ? Narrow : OpenInFull} />
-            </IconButton>
-          </Tooltip>
-          {header}
-        </Box>
-        <Box
-          sx={
-            hasAside
-              ? { [WIDE]: { flex: 1, minHeight: 0, overflowY: 'auto' } }
-              : {}
-          }
-        >
-          <Box sx={{ ...gutter, ...column, pt: 2 }}>{lead}</Box>
-          {hasAside && (
-            <Box
-              component="aside"
-              sx={{
-                ...gutter,
-                ...column,
-                py: 2,
-                borderStyle: 'solid',
-                borderColor: 'divider',
-                borderWidth: '0 0 1px',
-                [WIDE]: {
-                  position: 'absolute',
-                  top: 0,
-                  right: 0,
-                  bottom: 0,
-                  width: ASIDE_WIDTH,
-                  overflowY: 'auto',
-                  borderWidth: '0 0 0 1px'
-                }
-              }}
-            >
-              {aside}
-            </Box>
-          )}
-          <Box sx={{ ...gutter, ...column, py: 2 }}>{children}</Box>
-        </Box>
+        {header}
       </Box>
+      <Box sx={{ ...section, pb: 0 }}>{lead}</Box>
+      {hasAside && (
+        <Box
+          component="aside"
+          sx={{ ...section, borderBottom: 1, borderColor: 'divider' }}
+        >
+          {aside}
+        </Box>
+      )}
+      <Box sx={section}>{children}</Box>
     </Box>,
     host
   )

@@ -195,23 +195,15 @@ test(
   }
 )
 
-test('a room opens beside the list as a task of Twake Project, or over it', async ({
+test('a room opens beside the list as a task of Twake Project', async ({
   browser
 }) => {
   const { page } = await signedIn(browser, 'user1')
   const other = uniqueName('Beside')
   await createRoom(page, other)
   const name = uniqueName('Peek')
-  const friendlyId = await createRoom(page, name)
-  const panel = page.getByRole('dialog', { name })
-  await expect(panel).toBeFocused()
-
-  // Over the whole content, from a link that keeps it so, then beside again
-  await panel.getByRole('button', { name: 'Open as full page' }).click()
-  await expect(page).toHaveURL(new RegExp(`/rooms/${friendlyId}\\?panel=full$`))
-  await page.reload()
-  await panel.getByRole('button', { name: 'Open in side peek' }).click()
-  await expect(page).toHaveURL(new RegExp(`/rooms/${friendlyId}$`))
+  await createRoom(page, name)
+  await expect(page.getByRole('dialog', { name })).toBeFocused()
 
   // The list beside it stays in use: another room opens in its place
   await roomRow(page, other).getByText(other).click()

@@ -49,8 +49,6 @@
   },
   "room": {
     "detail": "Raum",
-    "expand": "Als ganze Seite öffnen",
-    "peek": "In der Seitenansicht öffnen",
     "start": "Meeting starten",
     "join": "Meeting beitreten",
     "starting": "Wird gestartet…",

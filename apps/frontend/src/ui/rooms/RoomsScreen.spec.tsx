@@ -42,7 +42,7 @@ describe('RoomsScreen', () => {
     )
   })
 
-  it('opens the room as a task of Twake Project: beside the list, or over it', async () => {
+  it('opens the room beside the list, as a task of Twake Project', async () => {
     const daily = aRoom({ name: 'Daily' })
     const api = fakeWebinarApi({ rooms: [weekly, daily] })
     renderRoute(`/rooms/${weekly.friendlyId}`, { api })
@@ -50,14 +50,6 @@ describe('RoomsScreen', () => {
     await waitFor(() => {
       expect(panel).toHaveFocus()
     })
-
-    // Expanded over the list, then back beside it
-    fireEvent.click(
-      within(panel).getByRole('button', { name: 'Open as full page' })
-    )
-    fireEvent.click(
-      await within(panel).findByRole('button', { name: 'Open in side peek' })
-    )
 
     // Another room of the list opens in its place
     const dailyRow = screen

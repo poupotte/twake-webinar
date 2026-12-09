@@ -9,7 +9,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 import { useCallback, useState, type ReactElement } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { ApiError } from '@/application/api'
 import type { RoomDetails } from '@/domain/room'
@@ -31,28 +31,8 @@ import { RoomSettingsList } from '@/ui/rooms/RoomSettingsList'
 import { RoomSharing } from '@/ui/rooms/RoomSharing'
 
 /**
- * `?panel=full` opens the room over the whole content, so that a copied link
- * opens it the same way; without it, the room opens in a peek beside the list.
- */
-function useExpandedPanel(): [boolean, (expanded: boolean) => void] {
-  const [params, setParams] = useSearchParams()
-  const expand = (expanded: boolean) => {
-    setParams(
-      current => {
-        const next = new URLSearchParams(current)
-        if (expanded) next.set('panel', 'full')
-        else next.delete('panel')
-        return next
-      },
-      { replace: true }
-    )
-  }
-  return [params.get('panel') === 'full', expand]
-}
-
-/**
  * The room opened from the list, as Twake Project opens a task: in a peek
- * beside the list, or over the whole content.
+ * beside the list.
  */
 export function RoomPanel({
   friendlyId,
@@ -64,14 +44,9 @@ export function RoomPanel({
   const t = useT()
   const navigate = useNavigate()
   const room = useRoom(friendlyId)
-  const [expanded, expand] = useExpandedPanel()
   const close = useCallback(() => void navigate(closeTo), [navigate, closeTo])
   const frame = {
     onClose: close,
-    expanded,
-    onExpand: expand,
-    expandLabel: t('room.expand'),
-    peekLabel: t('room.peek'),
     'data-testid': 'room-detail'
   }
   if (room.isSuccess)
