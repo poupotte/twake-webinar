@@ -49,14 +49,15 @@ publishes `ghcr.io/<owner>/twake-webinar-<app>:latest`. A tag
 `backend-vX.Y.Z` or `frontend-vX.Y.Z`, whose version matches the app's
 `package.json`, publishes that version and a GitHub release with the app's
 commits. CodeQL runs on every pull request and every week, `npm audit` every
-week (it opens an issue labelled `security`). The end-to-end tests need a
-whole Workplace, so the CI does not run them.
+week (it opens an issue labelled `security`). The end-to-end tests run on a
+stack of their own on the pull requests that touch the apps, the contract or
+the suite, and on every push to `main`.
 
 ## End-to-end tests
 
 The Playwright suite in `e2e` runs in two ways.
 
-**On a stack of its own**: the images built from the
+**On a stack of its own**, as the CI does: the images built from the
 repository, PostgreSQL, RabbitMQ, and stand-ins for what the Workplace
 provides: an SSO (`e2e/oidc`, OpenID Connect with a login form, the users
 user1, user2 and user3 of one organization, user1 its admin, password: their
