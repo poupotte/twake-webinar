@@ -11,7 +11,7 @@ require 'json'
 require 'stringio'
 
 data = JSON.parse(File.read(ARGV.fetch(0)))
-abort 'not a twake-bbb export' unless data['format'] == 'twake-bbb-export'
+abort 'not a twake-webinar export' unless data['format'] == 'twake-webinar-export'
 
 provider = 'greenlight'
 role = Role.find_by(name: SettingGetter.new(setting_name: 'DefaultRole', provider:).call) ||

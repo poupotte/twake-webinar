@@ -170,7 +170,7 @@ const stopParked = scheduleParkedRetries(
 )
 const stopPoller = startPoller(deps)
 accepting = true
-logger.info('twake-bbb backend started')
+logger.info('twake-webinar backend started')
 
 let stopping = false
 async function shutdown(signal: string) {

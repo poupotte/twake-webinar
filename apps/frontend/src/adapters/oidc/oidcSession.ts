@@ -18,7 +18,7 @@ import {
   type User
 } from '@/application/session'
 
-const RETRIED = 'twake-bbb:sign-in-retried'
+const RETRIED = 'twake-webinar:sign-in-retried'
 
 /** The signed-in user, from the SSO's answer */
 function userOf({ userinfo, tokenSet }: SignInResult): User {

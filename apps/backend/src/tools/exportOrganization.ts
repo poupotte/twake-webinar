@@ -99,7 +99,7 @@ try {
       .from(orgRoomConfiguration)
       .where(eq(orgRoomConfiguration.orgId, organizationId))
     return {
-      format: 'twake-bbb-export',
+      format: 'twake-webinar-export',
       version: 1,
       organization: organizationId,
       exported_at: new Date().toISOString(),

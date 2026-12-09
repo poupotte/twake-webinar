@@ -21,7 +21,7 @@ RUN find apps/frontend/dist -name '*.map' -delete
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 RUN rm /etc/nginx/conf.d/default.conf
 COPY apps/frontend/docker/nginx.conf /etc/nginx/nginx.conf
-COPY --chmod=755 apps/frontend/docker/40-twake-bbb-runtime.sh /docker-entrypoint.d/
+COPY --chmod=755 apps/frontend/docker/40-twake-webinar-runtime.sh /docker-entrypoint.d/
 COPY --from=site /app/apps/frontend/dist /usr/share/nginx/html
 USER 101
 EXPOSE 8080
