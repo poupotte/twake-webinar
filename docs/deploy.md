@@ -70,6 +70,20 @@ Sentry project when the repository has a `SENTRY_AUTH_TOKEN` secret.
 The app was named twake-bbb before; a deployment of that name moves over as
 follows.
 
+- PostgreSQL: the examples name the database `twake_webinar` and its roles
+  `twake_webinar_owner` and `twake_webinar`. Keeping the old names works. To
+  rename them, stop the backend, rename the database and both roles with
+  `alter database ... rename to ...` and `alter role ... rename to ...`
+  (PostgreSQL keeps SCRAM passwords across a rename), then update
+  `DATABASE_URL` and `DATABASE_MIGRATION_URL`.
+- SSO: declare the clients `twake-webinar` and `twake-webinar-backend` (see
+  below), point `SSO_CLIENT_ID`, `OIDC_CLIENT_ID` and `OIDC_AUDIENCE` at them,
+  then remove `twake-bbb` and `twake-bbb-backend`. Users sign in again.
+- Workplace: install the container app `webinar` (its slug was `bbb`), set
+  its flag `webinar.embedded-app-url`, let the SSO client `twake-webinar`
+  exchange its id_token for `registry://webinar`, then uninstall `bbb`.
+- An organization export (`exportOrganization.ts`) now has the format
+  `twake-webinar-export`: export again before importing into Greenlight.
 - RabbitMQ: the backend declares the queue `twake-webinar`, the exchange
   `twake-webinar.dlx` and the queue `twake-webinar.dlq` at start. The queue
   `twake-bbb` stays bound to the exchanges of the platform and keeps
