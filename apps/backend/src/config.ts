@@ -27,6 +27,7 @@ const schema = z.object({
   // Where BBB calls back, when it does not reach APP_URL.
   CALLBACK_URL: z.url({ protocol: /^https?$/ }).optional(),
   DATABASE_URL: z.string().min(1),
+  // The role that owns the tables and migrates them: DATABASE_URL when unset.
   DATABASE_MIGRATION_URL: z.string().min(1).optional(),
   MIGRATE_ON_START: flag,
   RABBITMQ_URL: z.string().min(1),

@@ -21,8 +21,9 @@ browser ── webinar.<domain> ── frontend (nginx: SPA, /api proxy) ── 
   `/health/ready` stays 503 while one is pending. See
   [deployment](deploy.md#database-migrations).
 - **Two database roles:** the owner migrates, the serving role owns nothing.
-  The backend refuses to start as a superuser, with `BYPASSRLS`, or as the
-  owner of a table.
+  The backend refuses to start as a superuser or with `BYPASSRLS`. One role
+  for both still starts, with a warning: row level security is forced on
+  every table, but their owner can lift it.
 - **Tenancy:** every request runs in one transaction that sets `app.org_id`,
   `app.user_id`, `app.email`, and for a public request `app.room_id`. Row
   level security is forced on every table. B2C rows have a null `org_id` and

@@ -109,9 +109,13 @@ export async function meetingRoomTenant(
   return row ? { id: row.id, organizationId: row.org_id } : null
 }
 
-// The owner of a table may lift its row level security, a superuser always
-// does: the backend refuses to serve as either.
-export async function assertRowLevelSecurity(db: Db): Promise<void> {
+/**
+ * A superuser always skips row level security: the backend refuses to serve
+ * as one. The owner of a table may lift it: returns the tables the serving
+ * role owns, for the caller to warn about, so that a deployment with one role
+ * still starts.
+ */
+export async function assertRowLevelSecurity(db: Db): Promise<string[]> {
   const [role] = await db.execute<{ rolsuper: boolean; rolbypassrls: boolean }>(
     sql`select rolsuper, rolbypassrls from pg_roles where rolname = current_user`
   )
@@ -125,11 +129,7 @@ export async function assertRowLevelSecurity(db: Db): Promise<void> {
       where schemaname = 'public'
         and pg_has_role(current_user, tableowner, 'MEMBER')`
   )
-  if (owned.length > 0) {
-    throw new Error(
-      `the database role owns ${owned.map(row => row.tablename).join(', ')}: serve as a role that owns nothing and migrate through DATABASE_MIGRATION_URL`
-    )
-  }
+  return owned.map(row => row.tablename)
 }
 
 const MIGRATION_LOCK = 0x62626d69

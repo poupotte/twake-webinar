@@ -1,6 +1,7 @@
 // Tenant isolation, against a real PostgreSQL with the serving role (not the
 // owner, no BYPASSRLS): RLS_DATABASE_URL=postgres://twake_webinar:...@host/db.
 // Every case runs in a transaction that is rolled back.
+// RLS_OWNER_DATABASE_URL, the owner of the tables, adds the case of one role.
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -13,6 +14,7 @@ import {
 import { newFriendlyId, newMeetingId } from './domain/rooms.ts'
 
 const url = process.env.RLS_DATABASE_URL
+const ownerUrl = process.env.RLS_OWNER_DATABASE_URL
 
 class Rollback extends Error {}
 
@@ -77,7 +79,16 @@ describe.skipIf(!url)('row level security', () => {
   }
 
   it('serves with a role that row level security binds', async () => {
-    await expect(assertRowLevelSecurity(db)).resolves.toBeUndefined()
+    await expect(assertRowLevelSecurity(db)).resolves.toEqual([])
+  })
+
+  it.skipIf(!ownerUrl)('names the tables a serving role owns', async () => {
+    const owner = connect(ownerUrl ?? '', 1)
+    try {
+      expect(await assertRowLevelSecurity(owner)).toContain('rooms')
+    } finally {
+      await owner.$client.end()
+    }
   })
 
   // drizzle-kit enables row level security but cannot force it: every table

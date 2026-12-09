@@ -44,12 +44,9 @@ const logger = pino({ level: config.LOG_LEVEL })
 const db = connect(config.DATABASE_URL)
 
 if (config.MIGRATE_ON_START) {
-  if (!config.DATABASE_MIGRATION_URL) {
-    throw new Error('MIGRATE_ON_START needs DATABASE_MIGRATION_URL')
-  }
   const servingRole = db.$client.options.user
   const { adopted, applied } = await migrate(
-    config.DATABASE_MIGRATION_URL,
+    config.DATABASE_MIGRATION_URL ?? config.DATABASE_URL,
     servingRole
   )
   if (adopted) {
@@ -60,7 +57,13 @@ if (config.MIGRATE_ON_START) {
   }
   if (applied.length > 0) logger.info({ applied }, 'migrations applied')
 }
-await assertRowLevelSecurity(db)
+const ownedTables = await assertRowLevelSecurity(db)
+if (ownedTables.length > 0) {
+  logger.warn(
+    { tables: ownedTables },
+    'the database role owns tables, so it can lift their row level security: serve as a role without ownership and migrate through DATABASE_MIGRATION_URL'
+  )
+}
 
 const bbb = httpBbb({ url: config.BBB_URL, secret: config.BBB_SECRET })
 const provider = await discoverIdentityProvider({
