@@ -1,4 +1,9 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import {
+  useQuery,
+  useQueryClient,
+  type UseQueryResult
+} from '@tanstack/react-query'
+import { useCallback } from 'react'
 
 import type { Me } from '@/application/account'
 import type { Person } from '@/domain/room'
@@ -18,14 +23,19 @@ export function useMe(): UseQueryResult<Me> {
   })
 }
 
-export function usePeople(
-  query: string,
-  enabled: boolean
-): UseQueryResult<Person[]> {
+/**
+ * Searches the people of the organization and the common contacts, for a field
+ * that asks for them as the user types
+ */
+export function useSearchPeople(): (query: string) => Promise<Person[]> {
   const api = useWebinarApi()
-  return useQuery({
-    queryKey: keys.people(query),
-    queryFn: () => api.searchPeople(query),
-    enabled
-  })
+  const client = useQueryClient()
+  return useCallback(
+    (query: string) =>
+      client.query({
+        queryKey: keys.people(query),
+        queryFn: () => api.searchPeople(query)
+      }),
+    [api, client]
+  )
 }

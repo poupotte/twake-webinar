@@ -1,32 +1,53 @@
 import {
   Alert,
-  Autocomplete,
-  Avatar,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  ListSubheader,
-  TextField,
-  Typography
+  MemberAutocomplete,
+  MemberList,
+  type Member
 } from '@linagora/twake-mui'
 import { useId, useState, type ReactElement } from 'react'
 
 import { initials, type Person, type RoomDetails } from '@/domain/room'
 import { useT } from '@/ui/i18n/useI18n'
-import { usePeople } from '@/ui/queries/account'
+import { useMe, useSearchPeople } from '@/ui/queries/account'
 import {
   useRemoveInvite,
   useShareRoom,
   useUnshareRoom
 } from '@/ui/queries/rooms'
 
-/** Who the room is shared with, and the search to share it with more people. */
+/** What a row of the members list stands for, given back on removal */
+type Access =
+  { kind: 'member'; userId: string } | { kind: 'invite'; email: string }
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function toMember(person: Person): Member {
+  return {
+    id: person.email,
+    name: person.name ?? person.email,
+    subtitle: person.email,
+    email: person.email,
+    initials: initials(person)
+  }
+}
+
+/** The addresses of a typed or pasted text, as members to invite */
+function membersFromText(text: string): Member[] {
+  return text
+    .split(/[\s,;]+/)
+    .filter(part => EMAIL.test(part))
+    .map(email => toMember({ userId: null, name: null, email }))
+}
+
+/**
+ * Who the room is shared with, and the field to share it with more people,
+ * built from the sharing blocks of twake-mui as the other Twake apps.
+ */
 export function ShareDialog({
   room,
   open,
@@ -38,21 +59,49 @@ export function ShareDialog({
 }): ReactElement {
   const t = useT()
   const titleId = useId()
-  const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState<(Person | string)[]>([])
-  const people = usePeople(query, open)
+  const me = useMe()
+  const searchPeople = useSearchPeople()
+  const [picked, setPicked] = useState<Member[]>([])
   const share = useShareRoom(room.friendlyId, () => {
     setPicked([])
   })
   const unshare = useUnshareRoom(room.friendlyId)
   const uninvite = useRemoveInvite(room.friendlyId)
   const known = new Set([
+    room.owner.email,
     ...room.members.map(member => member.email),
     ...room.invites
   ])
-  const options = (people.data ?? []).filter(person => !known.has(person.email))
-  const emailOf = (value: Person | string) =>
-    typeof value === 'string' ? value.trim() : value.email
+  const fetchSuggestions = async (text: string) =>
+    (await searchPeople(text))
+      .filter(person => !known.has(person.email))
+      .map(toMember)
+
+  const members: Member[] = [
+    {
+      ...toMember(room.owner),
+      id: `owner:${room.owner.email}`,
+      isOwner: true,
+      isCurrentUser: room.owner.email === me.data?.email
+    },
+    ...room.members.map(person => {
+      const name = person.name ?? person.email
+      return {
+        ...toMember(person),
+        canRemove: person.userId !== null,
+        removeLabel: t('share.removeWho', { name }),
+        data: { kind: 'member', userId: person.userId ?? '' } satisfies Access
+      }
+    }),
+    ...room.invites.map(email => ({
+      ...toMember({ userId: null, name: null, email }),
+      subtitle: t('share.invited'),
+      canRemove: true,
+      removeLabel: t('share.removeWho', { name: email }),
+      data: { kind: 'invite', email } satisfies Access
+    }))
+  ]
+
   return (
     <Dialog
       open={open}
@@ -64,114 +113,37 @@ export function ShareDialog({
         {t('share.title', { name: room.name })}
       </DialogTitle>
       <DialogContent>
-        <div className="u-flex u-flex-items-start u-mt-half">
-          <Autocomplete
-            multiple
-            freeSolo
-            fullWidth
-            options={options}
-            value={picked}
-            filterOptions={list => list}
-            getOptionLabel={option =>
-              typeof option === 'string'
-                ? option
-                : option.name
-                  ? `${option.name} <${option.email}>`
-                  : option.email
-            }
-            onInputChange={(_event, value) => {
-              setQuery(value)
-            }}
-            onChange={(_event, value) => {
-              setPicked(value)
-            }}
-            renderInput={params => (
-              <TextField
-                {...params}
-                label={t('share.search')}
-                helperText={t('share.help')}
-              />
-            )}
-          />
-          <Button
-            variant="contained"
-            size="large"
-            className="u-ml-1 u-flex-shrink-0"
-            disabled={picked.length === 0 || share.isPending}
-            onClick={() => {
-              share.mutate(picked.map(emailOf).filter(Boolean))
-            }}
-          >
-            {t('share.add')}
-          </Button>
-        </div>
+        <MemberAutocomplete
+          title={t('share.invite')}
+          placeholder={t('share.search')}
+          value={picked}
+          fetchSuggestions={fetchSuggestions}
+          getMembersFromText={membersFromText}
+          minQueryLength={2}
+          disabled={share.isPending}
+          onChange={setPicked}
+          onSubmit={() => {
+            share.mutate(picked.flatMap(member => member.email ?? []))
+          }}
+        />
         {share.isError && (
           <Alert severity="error" role="alert" className="u-mt-1">
             {t('app.error')}
           </Alert>
         )}
-        <List
-          data-testid="members"
-          subheader={
-            <ListSubheader disableSticky>{t('share.members')}</ListSubheader>
-          }
-        >
-          <ListItem>
-            <ListItemAvatar>
-              <Avatar>{initials(room.owner)}</Avatar>
-            </ListItemAvatar>
-            <ListItemText
-              primary={room.owner.name ?? room.owner.email}
-              secondary={room.owner.email}
-            />
-            <Typography variant="body2" color="text.secondary">
-              {t('share.owner')}
-            </Typography>
-          </ListItem>
-          {room.members.map(member => (
-            <ListItem key={member.email}>
-              <ListItemAvatar>
-                <Avatar>{initials(member)}</Avatar>
-              </ListItemAvatar>
-              <ListItemText
-                primary={member.name ?? member.email}
-                secondary={member.email}
-              />
-              {member.userId && (
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => {
-                    unshare.mutate(member.userId ?? '')
-                  }}
-                  aria-label={t('share.removeWho', {
-                    name: member.name ?? member.email
-                  })}
-                >
-                  {t('common.remove')}
-                </Button>
-              )}
-            </ListItem>
-          ))}
-          {room.invites.map(email => (
-            <ListItem key={email}>
-              <ListItemAvatar>
-                <Avatar>{initials({ name: null, email })}</Avatar>
-              </ListItemAvatar>
-              <ListItemText primary={email} secondary={t('share.invited')} />
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => {
-                  uninvite.mutate(email)
-                }}
-                aria-label={t('share.removeWho', { name: email })}
-              >
-                {t('common.remove')}
-              </Button>
-            </ListItem>
-          ))}
-        </List>
+        <div data-testid="members" className="u-mt-1">
+          <MemberList
+            members={members}
+            roles={[]}
+            showEmptyState
+            onRoleChange={() => undefined}
+            onRemove={member => {
+              const access = member.data as Access
+              if (access.kind === 'member') unshare.mutate(access.userId)
+              else uninvite.mutate(access.email)
+            }}
+          />
+        </div>
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" onClick={onClose}>

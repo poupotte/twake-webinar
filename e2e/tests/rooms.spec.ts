@@ -35,12 +35,10 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   const friendlyId = await createRoom(page, name)
   await page.getByRole('button', { name: 'Share', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  const search = dialog.getByRole('combobox', {
-    name: 'Search people in your organization'
-  })
+  const search = dialog.getByRole('combobox', { name: 'Add people' })
   await search.fill(`user2@${MAIL_DOMAIN}`)
   await search.press('Enter')
-  await dialog.getByRole('button', { name: 'Share', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Send', exact: true }).click()
   // user2 may never have signed in here: an invite until then
   await expect(dialog.getByTestId('members')).toContainText(
     `user2@${MAIL_DOMAIN}`
@@ -219,14 +217,12 @@ test(
     await createRoom(page, uniqueName('Partners'))
     await page.getByRole('button', { name: 'Share', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog
-      .getByRole('combobox', { name: 'Search people in your organization' })
-      .fill('grace')
+    await dialog.getByRole('combobox', { name: 'Add people' }).fill('grace')
     // From the contacts search of the platform (e2e/contacts/server.ts)
     await page
-      .getByRole('option', { name: 'Grace Hopper <grace@partner.e2e.test>' })
+      .getByRole('option', { name: /Grace Hopper.*grace@partner\.e2e\.test/ })
       .click()
-    await dialog.getByRole('button', { name: 'Share', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(dialog.getByTestId('members')).toContainText(
       'grace@partner.e2e.test'
     )
