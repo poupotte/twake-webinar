@@ -14,10 +14,9 @@ import {
   signedIn,
   uniqueName
 } from './helpers'
+import { DOMAIN } from './workplace'
 
 test.afterEach(closeAll)
-
-const DOMAIN = 'example.com'
 
 async function toggle(page: Page, label: string, on: boolean) {
   const control = settingSwitch(page, label)

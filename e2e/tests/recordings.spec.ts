@@ -13,6 +13,7 @@ import {
   signedIn,
   uniqueName
 } from './helpers'
+import { DOMAIN, literally } from './workplace'
 
 test.afterEach(closeAll)
 
@@ -108,7 +109,7 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   const driveLink = saved.getByRole('link', { name: 'See in Drive' })
   await expect(driveLink).toHaveAttribute(
     'href',
-    /^https:\/\/user1-drive\.example\.com\/#\/file\//
+    new RegExp(`^https://user1-drive\\.${literally(DOMAIN)}/#/file/`)
   )
   // Once the alert has faded in: axe reads the colors of each step of it
   await expect(saved).toHaveCSS('opacity', '1')

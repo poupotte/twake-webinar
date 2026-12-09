@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { closeAll, signedIn } from './helpers'
+import { APP_URL, literally } from './workplace'
 
 test.afterEach(closeAll)
 
@@ -18,7 +19,7 @@ test('user1 sees the rooms page under the Twake bar, with the app in its grid', 
   await expect(tile).toBeVisible()
   await expect(tile).toHaveAttribute(
     'href',
-    /^https:\/\/bbb\.example\.com/
+    new RegExp(`^${literally(APP_URL)}`)
   )
   // A room opens in a panel next to the list
   await page.goto('/')

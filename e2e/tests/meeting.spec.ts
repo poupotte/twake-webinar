@@ -34,7 +34,7 @@ test('the owner starts a meeting and a guest joins it from the link', async ({
   // The guest joins on its own once the meeting runs
   await expectInMeeting(guest)
 
-  // Audio goes through LiveKit, on its own address
+  // Audio goes through LiveKit
   await joinAudio(page)
   await joinAudio(guest)
   for (const who of [page, guest]) {

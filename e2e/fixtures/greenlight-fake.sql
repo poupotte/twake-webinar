@@ -1,5 +1,6 @@
 -- The tables of Greenlight 3 that importGreenlight.ts reads, reduced to the
--- columns it reads, with one room of user3 shared with user2.
+-- columns it reads, with one room of user3 shared with user2:
+--   psql -v domain=<workplace domain> -f greenlight-fake.sql
 create table users (id uuid primary key, email text, name text, external_id text, provider text);
 create table rooms (id uuid primary key, user_id uuid, name text, friendly_id text, meeting_id text,
   last_session timestamptz, created_at timestamptz);
@@ -13,8 +14,8 @@ create table active_storage_blobs (id bigint primary key, key text, filename tex
 create table active_storage_attachments (name text, record_type text, record_id uuid, blob_id bigint);
 
 insert into users values
-  ('00000000-0000-0000-0000-000000000003', 'User3@example.com', 'User Three', null, 'greenlight'),
-  ('00000000-0000-0000-0000-000000000002', 'user2@example.com', 'User Two', null, 'greenlight');
+  ('00000000-0000-0000-0000-000000000003', 'User3@' || :'domain', 'User Three', null, 'greenlight'),
+  ('00000000-0000-0000-0000-000000000002', 'user2@' || :'domain', 'User Two', null, 'greenlight');
 insert into rooms values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003',
   'Greenlight weekly', 'glx-imp-ort-001', 'greenlightimportedmeetingid0000000000001',
   '2026-11-20 10:00+00', '2025-01-10 09:00+00');

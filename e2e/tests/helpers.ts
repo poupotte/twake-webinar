@@ -8,8 +8,7 @@ import {
   type Page
 } from '@playwright/test'
 
-export const AUTH =
-  process.env.AUTH_URL ?? 'https://auth.example.com'
+import { AUTH, BBB_SERVER } from './workplace'
 
 /** Signs in on LemonLDAP from wherever the app sent the browser. */
 export async function signInOnPortal(
@@ -164,7 +163,7 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
   expect(summary, 'accessibility violations').toEqual([])
 }
 
-export const BBB_SERVER = 'https://bbb-server.example.com'
+export { BBB_SERVER }
 
 /** Waits until the BBB client shows the meeting to the user. */
 export async function expectInMeeting(page: Page): Promise<void> {

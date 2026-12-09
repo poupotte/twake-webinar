@@ -1,9 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = process.env.BASE_URL ?? 'https://bbb.example.com'
+import { APP_URL } from './tests/workplace'
+
+const baseURL = APP_URL
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './globalSetup.ts',
   timeout: 90_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
