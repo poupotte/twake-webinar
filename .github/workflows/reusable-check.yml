@@ -24,4 +24,23 @@ jobs:
       - run: npm ci --no-fund
       - run: npm audit --omit=dev --audit-level=high
       - run: npx knip
+      # The isolation, event and route tests of the backend run against a
+      # database of their own, migrated as the app migrates it
+      - name: PostgreSQL for the database tests
+        if: inputs.project == 'backend'
+        env:
+          OWNER_URL: postgres://twake_bbb_owner:twake_bbb_owner@127.0.0.1:5432/twake_bbb_test
+          SERVING_URL: postgres://twake_bbb:twake_bbb@127.0.0.1:5432/twake_bbb_test
+        run: |
+          docker run -d --name postgres -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=postgres postgres:16
+          for _ in $(seq 1 60); do
+            docker exec postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec postgres psql -U postgres -v ON_ERROR_STOP=1 \
+            -c "create role twake_bbb_owner login password 'twake_bbb_owner'" \
+            -c "create role twake_bbb login password 'twake_bbb'" \
+            -c "create database twake_bbb_test owner twake_bbb_owner"
+          DATABASE_MIGRATION_URL="$OWNER_URL" DATABASE_URL="$SERVING_URL" node apps/backend/src/tools/migrate.ts
+          echo "RLS_DATABASE_URL=$SERVING_URL" >> "$GITHUB_ENV"
       - run: npm run check --workspace "@twake-bbb/${{ inputs.project }}"
