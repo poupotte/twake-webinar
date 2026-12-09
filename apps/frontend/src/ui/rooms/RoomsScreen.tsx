@@ -6,7 +6,6 @@ import {
   Empty,
   IconButton,
   List,
-  ListItem,
   ListItemIcon,
   ListItemText,
   ListSkeleton,
@@ -24,6 +23,7 @@ import {
   type Room,
   type RoomScope
 } from '@/domain/room'
+import { ActionListItem } from '@/ds/ActionListItem/ActionListItem'
 import { ListItemLink } from '@/ds/ListItemLink/ListItemLink'
 import { SplitView } from '@/ds/SplitView/SplitView'
 import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
@@ -60,7 +60,7 @@ function RoomRow({
       : null
   ].filter(Boolean)
   return (
-    <ListItem disablePadding divider data-testid="room-row">
+    <ActionListItem disablePadding divider data-testid="room-row">
       <ListItemLink
         component={RouterLink}
         to={`${BASE[scope]}/${room.friendlyId}`}
@@ -103,7 +103,7 @@ function RoomRow({
           </IconButton>
         </Tooltip>
       </div>
-    </ListItem>
+    </ActionListItem>
   )
 }
 

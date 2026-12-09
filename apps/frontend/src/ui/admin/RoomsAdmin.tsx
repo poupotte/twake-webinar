@@ -2,7 +2,6 @@ import { Home, Icon, Trash } from '@linagora/twake-icons'
 import {
   Chip,
   List,
-  ListItem,
   ListItemIcon,
   ListItemText,
   ListSkeleton,
@@ -13,6 +12,7 @@ import { Link as RouterLink } from 'react-router'
 
 import type { Room } from '@/domain/room'
 import { ConfirmDialog } from '@/ds/ConfirmDialog/ConfirmDialog'
+import { ActionListItem } from '@/ds/ActionListItem/ActionListItem'
 import { ListItemLink } from '@/ds/ListItemLink/ListItemLink'
 import { RowMenu } from '@/ds/RowMenu/RowMenu'
 import { AdminView } from '@/ui/admin/AdminView'
@@ -36,7 +36,7 @@ function AdminRoomRow({
       ? formatDate(room.lastSession, lang)
       : t('rooms.noSession')
   return (
-    <ListItem disablePadding divider data-testid="admin-room-row">
+    <ActionListItem disablePadding divider data-testid="admin-room-row">
       <ListItemLink component={RouterLink} to={`/rooms/${room.friendlyId}`}>
         <ListItemIcon>
           <Icon icon={Home} />
@@ -89,7 +89,7 @@ function AdminRoomRow({
           setDeleting(false)
         }}
       />
-    </ListItem>
+    </ActionListItem>
   )
 }
 
