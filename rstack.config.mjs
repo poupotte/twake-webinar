@@ -5,6 +5,10 @@ import { define } from 'rstack'
 
 const FRONTEND = 'apps/frontend'
 
+const LAYERS = ['domain', 'application', 'adapters', 'ui', 'ds', 'app']
+
+const layers = (...names) => names.map(name => `@/${name}/**`)
+
 const EVERYWHERE = [
   { group: ['cozy-ui', 'cozy-ui/**'], message: 'cozy-ui is never used.' },
   {
@@ -29,6 +33,48 @@ const NO_STYLED = {
 // May only shrink: a file leaves the list when it is split under the limit.
 const OVER_MAX_LINES = ['src/ui/rooms/RoomDetail.tsx']
 
+const FRAMEWORKS = [
+  'react',
+  'react-dom',
+  'react-router',
+  'twake-i18n',
+  '@tanstack/*',
+  '@linagora/*'
+]
+
+// The wire format stays in adapters/http/, which maps it to our own types.
+const WIRE = {
+  group: ['zod', '@twake-bbb/api-contract'],
+  message: 'Only adapters/http/ imports the wire format.'
+}
+
+const BOUNDARIES = {
+  domain: [...layers(...LAYERS.filter(l => l !== 'domain')), ...FRAMEWORKS],
+  application: [...layers('adapters', 'ui', 'ds', 'app'), ...FRAMEWORKS],
+  adapters: layers('ui', 'ds', 'app'),
+  ui: layers('adapters', 'app'),
+  ds: [
+    ...layers('domain', 'application', 'adapters', 'ui', 'app'),
+    'react-router',
+    'twake-i18n',
+    '@tanstack/*'
+  ],
+  app: []
+}
+
+const restrictImports = (layer, { wire = false } = {}) => {
+  const patterns = wire ? [...EVERYWHERE] : [...EVERYWHERE, WIRE]
+  if (layer !== 'ds') patterns.push(...RAW_UI)
+  if (BOUNDARIES[layer].length > 0) {
+    patterns.push({
+      group: BOUNDARIES[layer],
+      message: `Not allowed from ${layer}/ (hexagonal boundaries).`
+    })
+  }
+  const paths = layer === 'ds' ? [] : [NO_STYLED]
+  return ['error', { paths, patterns }]
+}
+
 const FORBIDDEN_SYNTAX = [
   {
     selector: 'ExportDefaultDeclaration',
@@ -49,6 +95,14 @@ const FORBIDDEN_SYNTAX = [
 const NO_SX = {
   selector: 'JSXAttribute[name.name="sx"]',
   message: 'No sx outside @/ds/.'
+}
+
+const KEYS_FILE = 'src/ui/queries/keys.ts'
+
+const NO_LITERAL_QUERY_KEY = {
+  selector:
+    'Property[key.name="queryKey"] > ArrayExpression, Property[key.name="queryKey"] > TSAsExpression > ArrayExpression, CallExpression[callee.property.name=/QueryData$/] > ArrayExpression.arguments:first-child, CallExpression[callee.property.name=/QueryData$/] > TSAsExpression.arguments:first-child > ArrayExpression',
+  message: `Query keys come from ${KEYS_FILE}.`
 }
 
 // The React Compiler rules of eslint-plugin-react-hooks, which Rslint does not
@@ -155,10 +209,15 @@ const frontendConfig = ({ jsxA11yPlugin }) => [
       'react-hooks/exhaustive-deps': 'warn',
       eqeqeq: ['error', 'always'],
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
-      'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX, NO_SX],
+      'no-restricted-syntax': [
+        'error',
+        ...FORBIDDEN_SYNTAX,
+        NO_SX,
+        NO_LITERAL_QUERY_KEY
+      ],
       'no-restricted-imports': [
         'error',
-        { paths: [NO_STYLED], patterns: [...EVERYWHERE, ...RAW_UI] }
+        { paths: [NO_STYLED], patterns: [...EVERYWHERE, ...RAW_UI, WIRE] }
       ]
     }
   },
@@ -178,11 +237,39 @@ const frontendConfig = ({ jsxA11yPlugin }) => [
     }
   },
   {
-    files: ['src/ds/**/*.{ts,tsx}'],
+    files: [KEYS_FILE, 'src/**/*.spec.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX, NO_SX] }
+  },
+  ...LAYERS.map(layer => ({
+    files: [`src/${layer}/**/*.{ts,tsx}`],
+    rules: { 'no-restricted-imports': restrictImports(layer) }
+  })),
+  {
+    files: ['src/adapters/http/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX],
-      'no-restricted-imports': ['error', { patterns: EVERYWHERE }]
+      'no-restricted-imports': restrictImports('adapters', { wire: true })
     }
+  },
+  {
+    files: ['src/adapters/http/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...FORBIDDEN_SYNTAX,
+        NO_SX,
+        NO_LITERAL_QUERY_KEY,
+        {
+          selector: 'TSAsExpression',
+          message:
+            'No cast on what the backend answers: parse it with its schema.'
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/ds/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX] }
   },
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
