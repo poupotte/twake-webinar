@@ -3,7 +3,12 @@
 // Every case runs in a transaction that is rolled back.
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { assertRowLevelSecurity, connect, type Tenant, type Tx } from './infra/db.ts'
+import {
+  assertRowLevelSecurity,
+  connect,
+  type Tenant,
+  type Tx
+} from './infra/db.ts'
 import { newFriendlyId, newMeetingId } from './domain/rooms.ts'
 
 const url = process.env.RLS_DATABASE_URL
@@ -14,10 +19,26 @@ describe.skipIf(!url)('row level security', () => {
   const sql = connect(url ?? '', 2)
   afterAll(() => sql.end())
 
-  const alice = { organizationId: `org-a-${randomUUID()}`, userId: randomUUID(), email: 'alice@a.test' }
-  const bob = { organizationId: `org-b-${randomUUID()}`, userId: randomUUID(), email: 'bob@b.test' }
-  const carol = { organizationId: null, userId: randomUUID(), email: 'carol@c.test' }
-  const dave = { organizationId: null, userId: randomUUID(), email: 'dave@d.test' }
+  const alice = {
+    organizationId: `org-a-${randomUUID()}`,
+    userId: randomUUID(),
+    email: 'alice@a.test'
+  }
+  const bob = {
+    organizationId: `org-b-${randomUUID()}`,
+    userId: randomUUID(),
+    email: 'bob@b.test'
+  }
+  const carol = {
+    organizationId: null,
+    userId: randomUUID(),
+    email: 'carol@c.test'
+  }
+  const dave = {
+    organizationId: null,
+    userId: randomUUID(),
+    email: 'dave@d.test'
+  }
 
   async function as(tx: Tx, tenant: Tenant) {
     await tx`select
@@ -37,7 +58,11 @@ describe.skipIf(!url)('row level security', () => {
     ).rejects.toBeInstanceOf(Rollback)
   }
 
-  async function roomOf(tx: Tx, owner: typeof alice | typeof carol, name: string) {
+  async function roomOf(
+    tx: Tx,
+    owner: typeof alice | typeof carol,
+    name: string
+  ) {
     await as(tx, owner)
     const [room] = await tx<{ id: string; friendly_id: string }[]>`
       insert into rooms (org_id, owner_id, owner_email, name, friendly_id, meeting_id)
@@ -58,12 +83,19 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, alice, 'A')
       await as(tx, bob)
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(0)
-      expect(await tx`select room_id from room_settings where room_id = ${room.id}`).toHaveLength(0)
-      const updated = await tx`update rooms set name = 'stolen' where id = ${room.id} returning id`
+      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
+        0
+      )
+      expect(
+        await tx`select room_id from room_settings where room_id = ${room.id}`
+      ).toHaveLength(0)
+      const updated =
+        await tx`update rooms set name = 'stolen' where id = ${room.id} returning id`
       expect(updated).toHaveLength(0)
       await as(tx, alice)
-      expect(await tx`select name from rooms where id = ${room.id}`).toEqual([{ name: 'A' }])
+      expect(await tx`select name from rooms where id = ${room.id}`).toEqual([
+        { name: 'A' }
+      ])
     })
   })
 
@@ -82,8 +114,12 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, carol, 'C')
       await as(tx, dave)
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(0)
-      expect(await tx`select room_id from room_settings where room_id = ${room.id}`).toHaveLength(0)
+      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
+        0
+      )
+      expect(
+        await tx`select room_id from room_settings where room_id = ${room.id}`
+      ).toHaveLength(0)
     })
   })
 
@@ -91,8 +127,15 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const one = await roomOf(tx, alice, 'one')
       const two = await roomOf(tx, alice, 'two')
-      await as(tx, { organizationId: alice.organizationId, userId: null, email: null, roomId: one.id })
-      const seen = await tx<{ id: string }[]>`select id from rooms where id in (${one.id}, ${two.id})`
+      await as(tx, {
+        organizationId: alice.organizationId,
+        userId: null,
+        email: null,
+        roomId: one.id
+      })
+      const seen = await tx<
+        { id: string }[]
+      >`select id from rooms where id in (${one.id}, ${two.id})`
       expect(seen.map(row => row.id)).toEqual([one.id])
     })
   })
@@ -101,7 +144,9 @@ describe.skipIf(!url)('row level security', () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, alice, 'A')
       await as(tx, { organizationId: null, userId: null, email: null })
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(0)
+      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
+        0
+      )
       expect(await tx`select * from outbox limit 1`).toHaveLength(0)
       expect(await tx`select * from org_members limit 1`).toHaveLength(0)
     })
@@ -109,12 +154,21 @@ describe.skipIf(!url)('row level security', () => {
 
   it('keeps the preferences of a person to that person', async () => {
     await rolledBack(async tx => {
-      await as(tx, { organizationId: null, userId: null, email: null, system: true })
+      await as(tx, {
+        organizationId: null,
+        userId: null,
+        email: null,
+        system: true
+      })
       await tx`insert into user_settings (email, version, language) values (${alice.email}, 1, 'fr')`
       await as(tx, bob)
-      expect(await tx`select * from user_settings where email = ${alice.email}`).toHaveLength(0)
+      expect(
+        await tx`select * from user_settings where email = ${alice.email}`
+      ).toHaveLength(0)
       await as(tx, alice)
-      expect(await tx`select language from user_settings where email = ${alice.email}`).toEqual([{ language: 'fr' }])
+      expect(
+        await tx`select language from user_settings where email = ${alice.email}`
+      ).toEqual([{ language: 'fr' }])
     })
   })
 
@@ -126,7 +180,9 @@ describe.skipIf(!url)('row level security', () => {
         select id, org_id from public_room_tenant(${room.friendly_id})`
       expect(found).toEqual({ id: room.id, org_id: alice.organizationId })
       // The lookup leaves no system right behind it
-      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(0)
+      expect(await tx`select id from rooms where id = ${room.id}`).toHaveLength(
+        0
+      )
     })
   })
 })

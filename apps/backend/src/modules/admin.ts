@@ -59,7 +59,11 @@ export function registerAdmin(
         limit 1000`
       return {
         rooms: rows.map(row =>
-          roomOf(row, row.owner_id === admin.identity.userId ? 'owner' : 'admin', row.presentation)
+          roomOf(
+            row,
+            row.owner_id === admin.identity.userId ? 'owner' : 'admin',
+            row.presentation
+          )
         )
       }
     })
@@ -84,10 +88,11 @@ export function registerAdmin(
     const admin = await requireAdmin(resolve, request, reply)
     if (!admin) return reply
     return inTenant(deps.sql, admin.tenant, async tx => {
-      const { blocked: _blocked, ...settings } = await organizationSettings(
-        tx,
-        admin.organizationId
-      )
+      const settings: Partial<
+        Awaited<ReturnType<typeof organizationSettings>>
+      > = await organizationSettings(tx, admin.organizationId)
+      // Billing blocks an organization: not a setting its admin sees.
+      delete settings.blocked
       return settings
     })
   })
@@ -97,13 +102,18 @@ export function registerAdmin(
     if (!admin) return reply
     const body = organizationSettingsSchema.safeParse(request.body)
     if (!body.success) {
-      return reply.code(400).send({ error: 'invalid_request', issues: body.error.issues })
+      return reply
+        .code(400)
+        .send({ error: 'invalid_request', issues: body.error.issues })
     }
     if (!body.data.allowedVisibilities.includes(body.data.defaultVisibility)) {
       return reply.code(400).send({ error: 'default_visibility_not_allowed' })
     }
-    await inTenant(deps.sql, admin.tenant, tx =>
-      tx`insert into org_settings (org_id, settings)
+    await inTenant(
+      deps.sql,
+      admin.tenant,
+      tx =>
+        tx`insert into org_settings (org_id, settings)
         values (${admin.organizationId}, ${tx.json(body.data)})
         on conflict (org_id) do update set settings = excluded.settings, updated_at = now()`
     )

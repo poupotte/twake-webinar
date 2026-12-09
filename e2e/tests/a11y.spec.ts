@@ -1,10 +1,19 @@
 import { expect, test } from '@playwright/test'
 
-import { closeAll, createRoom, expectNoA11yViolations, guestPage, signedIn, uniqueName } from './helpers'
+import {
+  closeAll,
+  createRoom,
+  expectNoA11yViolations,
+  guestPage,
+  signedIn,
+  uniqueName
+} from './helpers'
 
 test.afterEach(closeAll)
 
-test('every screen passes the WCAG 2.1 AA checks of axe', async ({ browser }) => {
+test('every screen passes the WCAG 2.1 AA checks of axe', async ({
+  browser
+}) => {
   const { page } = await signedIn(browser, 'user1')
   await expectNoA11yViolations(page)
 
@@ -22,7 +31,14 @@ test('every screen passes the WCAG 2.1 AA checks of axe', async ({ browser }) =>
   await expectNoA11yViolations(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
 
-  for (const path of ['/shared', '/recordings', '/admin/rooms', '/admin/recordings', '/admin/settings', '/admin/configuration']) {
+  for (const path of [
+    '/shared',
+    '/recordings',
+    '/admin/rooms',
+    '/admin/recordings',
+    '/admin/settings',
+    '/admin/configuration'
+  ]) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expectNoA11yViolations(page)
@@ -37,12 +53,19 @@ test('every screen passes the WCAG 2.1 AA checks of axe', async ({ browser }) =>
   await expectNoA11yViolations(guest)
 })
 
-test('a room is created and opened with the keyboard only', async ({ browser }) => {
+test('a room is created and opened with the keyboard only', async ({
+  browser
+}) => {
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Keyboard')
   const newRoom = page.getByRole('button', { name: 'New room' }).first()
   // From the top of the page, Tab reaches the button
-  for (let step = 0; step < 30 && !(await newRoom.evaluate(element => element === document.activeElement)); step += 1) {
+  for (
+    let step = 0;
+    step < 30 &&
+    !(await newRoom.evaluate(element => element === document.activeElement));
+    step += 1
+  ) {
     await page.keyboard.press('Tab')
   }
   await expect(newRoom).toBeFocused()
@@ -64,10 +87,14 @@ test('a room is created and opened with the keyboard only', async ({ browser }) 
   await page.getByRole('button', { name: 'Close' }).focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByTestId('room-row').filter({ hasText: name })).toBeVisible()
+  await expect(
+    page.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible()
 })
 
-test('the rooms page fits a phone screen, the navigation at the bottom', async ({ browser }) => {
+test('the rooms page fits a phone screen, the navigation at the bottom', async ({
+  browser
+}) => {
   const { page } = await signedIn(browser, 'user1')
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByRole('link', { name: 'Recordings' })).toBeVisible()

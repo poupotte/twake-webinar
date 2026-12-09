@@ -34,7 +34,12 @@ export function ConfirmDialog({
 }: ConfirmDialogProps): ReactElement {
   const titleId = useId()
   return (
-    <Dialog open={open} onClose={onClose} size="small" aria-labelledby={titleId}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="small"
+      aria-labelledby={titleId}
+    >
       <DialogTitle id={titleId}>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{text}</DialogContentText>

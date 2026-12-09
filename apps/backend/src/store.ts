@@ -97,9 +97,14 @@ export async function organizationSettings(
   tx: Tx,
   organizationId: string
 ): Promise<OrganizationSettings & { blocked: boolean }> {
-  const [row] = await tx<{ settings: Partial<OrganizationSettings>; blocked: boolean }[]>`
+  const [row] = await tx<
+    { settings: Partial<OrganizationSettings>; blocked: boolean }[]
+  >`
     select settings, blocked from org_settings where org_id = ${organizationId}`
-  const settings = { ...DEFAULT_ORGANIZATION_SETTINGS, ...(row?.settings ?? {}) }
+  const settings = {
+    ...DEFAULT_ORGANIZATION_SETTINGS,
+    ...(row?.settings ?? {})
+  }
   settings.allowedVisibilities = settings.allowedVisibilities.filter(value =>
     (visibilities as readonly string[]).includes(value)
   )
@@ -123,7 +128,9 @@ export async function roomConfiguration(
 }
 
 export async function membersOf(tx: Tx, roomId: string): Promise<Person[]> {
-  const rows = await tx<{ user_id: string; email: string; name: string | null }[]>`
+  const rows = await tx<
+    { user_id: string; email: string; name: string | null }[]
+  >`
     select user_id, email, name from room_members where room_id = ${roomId}
     order by lower(coalesce(name, email))`
   return rows.map(row => ({
@@ -223,5 +230,5 @@ export async function emit(
     data: event.data
   }
   await tx`insert into outbox (org_id, event)
-    values (${event.organizationId}, ${tx.json(JSON.parse(JSON.stringify(cloudEvent)))})`
+    values (${event.organizationId}, ${tx.json(JSON.parse(JSON.stringify(cloudEvent)) as never)})`
 }

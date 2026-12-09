@@ -26,8 +26,9 @@ export function createStatusHub(deps: {
         online => {
           if (last.get(roomId) !== online) notify(roomId, online)
         },
-        (error: unknown) =>
+        (error: unknown) => {
           deps.logger.warn({ err: error, roomId }, 'meeting check failed')
+        }
       )
     }
   }, deps.intervalMs ?? 5000)
@@ -50,7 +51,9 @@ export function createStatusHub(deps: {
         }
       }
     },
-    close: () => clearInterval(timer)
+    close: () => {
+      clearInterval(timer)
+    }
   }
 }
 

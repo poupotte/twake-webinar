@@ -8,7 +8,9 @@ import postgres from 'postgres'
 const organizationId = process.argv[2]
 const url = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL
 if (!organizationId || !url) {
-  console.error('usage: DATABASE_MIGRATION_URL=... exportOrganization.ts <org_id>')
+  console.error(
+    'usage: DATABASE_MIGRATION_URL=... exportOrganization.ts <org_id>'
+  )
   process.exit(2)
 }
 
@@ -17,7 +19,14 @@ const sql = postgres(url, { max: 1, onnotice: () => undefined })
 try {
   const document = await sql.begin(async tx => {
     await tx`select set_config('app.system', 'on', true)`
-    const users = await tx<{ email: string; name: string | null; role: string | null; uuid: string }[]>`
+    const users = await tx<
+      {
+        email: string
+        name: string | null
+        role: string | null
+        uuid: string
+      }[]
+    >`
       select email, name, role, user_id as uuid from org_members
       where org_id = ${organizationId} and not disabled order by email`
     const rooms = await tx<
@@ -40,7 +49,9 @@ try {
       const shared = await tx<{ email: string }[]>`
         select email from room_members where room_id = ${room.id}
         union select email from room_invites where room_id = ${room.id}`
-      const [presentation] = await tx<{ filename: string; content_type: string; data: Buffer }[]>`
+      const [presentation] = await tx<
+        { filename: string; content_type: string; data: Buffer }[]
+      >`
         select filename, content_type, data from room_presentations where room_id = ${room.id}`
       exported.push({
         name: room.name,
@@ -50,7 +61,9 @@ try {
         owner_name: room.owner_name,
         last_session: room.last_session,
         created_at: room.created_at,
-        settings: Object.fromEntries(settings.map(row => [row.name, row.value])),
+        settings: Object.fromEntries(
+          settings.map(row => [row.name, row.value])
+        ),
         shared_with: shared.map(row => row.email),
         presentation: presentation
           ? {
@@ -73,7 +86,9 @@ try {
       users,
       rooms: exported,
       site_settings: settings?.settings ?? {},
-      room_configuration: Object.fromEntries(configuration.map(row => [row.name, row.value]))
+      room_configuration: Object.fromEntries(
+        configuration.map(row => [row.name, row.value])
+      )
     }
   })
   process.stdout.write(`${JSON.stringify(document, null, 2)}\n`)

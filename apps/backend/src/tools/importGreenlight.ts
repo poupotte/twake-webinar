@@ -26,11 +26,16 @@ const { values: options } = parseArgs({
 const greenlightUrl = process.env.GREENLIGHT_DATABASE_URL
 const targetUrl = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL
 if (!greenlightUrl || !targetUrl) {
-  console.error('GREENLIGHT_DATABASE_URL and DATABASE_MIGRATION_URL are required')
+  console.error(
+    'GREENLIGHT_DATABASE_URL and DATABASE_MIGRATION_URL are required'
+  )
   process.exit(2)
 }
 
-const greenlight = postgres(greenlightUrl, { max: 1, onnotice: () => undefined })
+const greenlight = postgres(greenlightUrl, {
+  max: 1,
+  onnotice: () => undefined
+})
 const target = postgres(targetUrl, { max: 1, onnotice: () => undefined })
 
 interface GreenlightRoom {
@@ -48,7 +53,9 @@ const known = new Set<string>(roomSettingNames)
 
 async function presentationOf(roomId: string) {
   if (!options.storage) return null
-  const [blob] = await greenlight<{ key: string; filename: string; content_type: string | null }[]>`
+  const [blob] = await greenlight<
+    { key: string; filename: string; content_type: string | null }[]
+  >`
     select b.key, b.filename, b.content_type
     from active_storage_attachments a
     join active_storage_blobs b on b.id = a.blob_id
@@ -56,7 +63,12 @@ async function presentationOf(roomId: string) {
     limit 1`
   if (!blob) return null
   // The disk service of Active Storage: ab/cd/abcd...
-  const path = join(options.storage, blob.key.slice(0, 2), blob.key.slice(2, 4), blob.key)
+  const path = join(
+    options.storage,
+    blob.key.slice(0, 2),
+    blob.key.slice(2, 4),
+    blob.key
+  )
   try {
     return {
       filename: blob.filename,
@@ -84,7 +96,9 @@ async function importRooms() {
       join meeting_options o on o.id = rmo.meeting_option_id
       where rmo.room_id = ${room.id}`
     const settings = Object.fromEntries(
-      options_.filter(option => known.has(option.name)).map(option => [option.name, option.value])
+      options_
+        .filter(option => known.has(option.name))
+        .map(option => [option.name, option.value])
     )
     const shared = await greenlight<{ email: string }[]>`
       select lower(u.email) as email
@@ -92,7 +106,9 @@ async function importRooms() {
       where s.room_id = ${room.id}`
     const presentation = await presentationOf(room.id)
     if (options['dry-run']) {
-      console.log(`${room.friendly_id} ${room.name} (${room.owner_email}), shared with ${shared.length}`)
+      console.log(
+        `${room.friendly_id} ${room.name} (${room.owner_email}), shared with ${String(shared.length)}`
+      )
       continue
     }
     const [row] = await target`
@@ -122,16 +138,20 @@ async function importSite(organizationId: string) {
   )
   const settings: Record<string, unknown> = {}
   if (site.Maintenance) settings.maintenanceBanner = site.Maintenance
-  if (site.ShareRooms !== undefined) settings.shareRooms = truthy(site.ShareRooms)
+  if (site.ShareRooms !== undefined)
+    settings.shareRooms = truthy(site.ShareRooms)
   if (site.PreuploadPresentation !== undefined) {
     settings.presentationUpload = truthy(site.PreuploadPresentation)
   }
-  if (site.DefaultRecordingVisibility) settings.defaultVisibility = site.DefaultRecordingVisibility
+  if (site.DefaultRecordingVisibility)
+    settings.defaultVisibility = site.DefaultRecordingVisibility
   const configuration = await greenlight<{ name: string; value: string }[]>`
     select o.name, c.value from rooms_configurations c
     join meeting_options o on o.id = c.meeting_option_id`
   const valid = configuration.filter(
-    row => known.has(row.name) && (configurationValues as readonly string[]).includes(row.value)
+    row =>
+      known.has(row.name) &&
+      (configurationValues as readonly string[]).includes(row.value)
   )
   if (options['dry-run']) {
     console.log('site settings', settings, 'room configuration', valid)
@@ -150,7 +170,9 @@ async function importSite(organizationId: string) {
         on conflict (org_id, name) do update set value = excluded.value`
     }
   })
-  console.log(`site settings and ${valid.length} room configuration values imported into ${organizationId}`)
+  console.log(
+    `site settings and ${String(valid.length)} room configuration values imported into ${organizationId}`
+  )
 }
 
 try {
@@ -159,8 +181,8 @@ try {
   const { found, imported } = await importRooms()
   console.log(
     options['dry-run']
-      ? `${found} rooms found (dry run: nothing written)`
-      : `${found} rooms found, ${imported} imported (the others were imported before)`
+      ? `${String(found)} rooms found (dry run: nothing written)`
+      : `${String(found)} rooms found, ${String(imported)} imported (the others were imported before)`
   )
   if (options.organization) await importSite(options.organization)
 } finally {

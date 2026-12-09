@@ -52,8 +52,12 @@ const authenticate = createAuthenticator({
 const status = createStatusHub({
   logger,
   check: async roomId => {
-    const [room] = await asSystem(sql, tx =>
-      tx<{ meeting_id: string }[]>`select meeting_id from rooms where id = ${roomId}`
+    const [room] = await asSystem(
+      sql,
+      tx =>
+        tx<
+          { meeting_id: string }[]
+        >`select meeting_id from rooms where id = ${roomId}`
     )
     // Joinable as soon as BBB has it, the same rule as the join route
     return room ? (await bbb.getMeetingInfo(room.meeting_id)) !== null : false
@@ -78,8 +82,7 @@ const deps: Deps = {
         })
       : null,
   status,
-  isReady: async () =>
-    accepting && (await pendingMigrations(sql)).length === 0,
+  isReady: async () => accepting && (await pendingMigrations(sql)).length === 0,
   isAlive: () => consumerAlive()
 }
 
@@ -130,7 +133,12 @@ const consumer = await startConsumer({
   handle
 })
 consumerAlive = consumer.isAlive
-const stopParked = scheduleParkedRetries(sql, handle, consumer.deadLetter, logger)
+const stopParked = scheduleParkedRetries(
+  sql,
+  handle,
+  consumer.deadLetter,
+  logger
+)
 const stopPoller = startPoller(deps)
 accepting = true
 logger.info('twake-bbb backend started')

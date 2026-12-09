@@ -10,12 +10,12 @@ publisher confirms and the AMQP message id equal to the CloudEvent `id`. It
 holds a Postgres advisory lock, so one replica relays at a time, and stops at
 the first failure, retried on its next pass. Sent rows are kept one day.
 
-| Type | Subject | Data |
-|---|---|---|
-| `com.twake.bbb.meeting.started.v1` | room id | `room {id, friendlyId, name}`, `url` |
-| `com.twake.bbb.meeting.ended.v1` | room id | `room` |
+| Type                               | Subject   | Data                                                                                  |
+| ---------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| `com.twake.bbb.meeting.started.v1` | room id   | `room {id, friendlyId, name}`, `url`                                                  |
+| `com.twake.bbb.meeting.ended.v1`   | room id   | `room`                                                                                |
 | `com.twake.bbb.recording.ready.v1` | record id | `recording {id, name}`, `room`, `url`, `recipients: [{uuid, email, reason: 'owner'}]` |
-| `com.twake.bbb.room.shared.v1` | room id | `room`, `url`, `recipients: [{uuid, email, reason: 'shared'}]` |
+| `com.twake.bbb.room.shared.v1`     | room id   | `room`, `url`, `recipients: [{uuid, email, reason: 'shared'}]`                        |
 
 `room.shared` goes out when a known member is added, or, for a share made to
 an email, when that person signs in for the first time and the invite turns
@@ -35,15 +35,15 @@ Each event is handled in one transaction that first claims its key in
 the `request_id` of its body (common settings sends no message id), else the
 hash of its content.
 
-| What happens | Outcome |
-|---|---|
-| Not JSON | Dead lettered |
-| No handler for its routing key | Acknowledged (`unrouted`) |
-| Seen before | Acknowledged (`duplicate`) |
-| Malformed for its handler (`MalformedEventError`) | Logged and dropped |
-| Contradicts the copy (`RejectedEventError`), or refused by Postgres for its data (classes 22 and 23) | Dead lettered |
-| About an object a later event may bring (`NotYetKnownError`) | Parked in `parked_events`, retried every 5 s by one replica, dead lettered after 5 minutes |
-| Any other failure | Retried in the process from 1 s, doubling up to 60 s, `RABBITMQ_MAX_ATTEMPTS` times (10), then dead lettered |
+| What happens                                                                                         | Outcome                                                                                                      |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Not JSON                                                                                             | Dead lettered                                                                                                |
+| No handler for its routing key                                                                       | Acknowledged (`unrouted`)                                                                                    |
+| Seen before                                                                                          | Acknowledged (`duplicate`)                                                                                   |
+| Malformed for its handler (`MalformedEventError`)                                                    | Logged and dropped                                                                                           |
+| Contradicts the copy (`RejectedEventError`), or refused by Postgres for its data (classes 22 and 23) | Dead lettered                                                                                                |
+| About an object a later event may bring (`NotYetKnownError`)                                         | Parked in `parked_events`, retried every 5 s by one replica, dead lettered after 5 minutes                   |
+| Any other failure                                                                                    | Retried in the process from 1 s, doubling up to 60 s, `RABBITMQ_MAX_ATTEMPTS` times (10), then dead lettered |
 
 The queue's delivery limit (`RABBITMQ_DELIVERY_LIMIT`, 20) dead letters a
 message that keeps crashing the process.
@@ -56,15 +56,15 @@ same object is ignored. Deletions leave markers there that outlive the object
 deletion cannot bring it back. An undated event cannot be ordered and
 applies.
 
-| Exchange | Routing key | Effect |
-|---|---|---|
-| `settings` | `user.settings.updated` | Language, time zone, theme, avatar, name; an older `version`, or settings older than the person's deletion, are ignored |
-| `b2b` | `b2b.member.role.changed` | Role in the organization (wins over the token claim from then on); ordered per member |
-| `b2b` | `b2b.member.disabled`, `b2b.member.enabled` | A disabled member's token is refused; ordered per member |
-| `b2b` | `domain.user.deleted` | Their rooms (and recordings in BBB), shares and invites are deleted |
-| `b2b` | `domain.organization.deleted` | Everything of the organization is deleted |
-| `auth` | `user.deleted` | A B2C user's rooms and preferences are deleted |
-| `billing` | `organization.blocked`, `organization.unblocked` | No meeting starts while blocked; ordered per organization |
+| Exchange   | Routing key                                      | Effect                                                                                                                  |
+| ---------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `settings` | `user.settings.updated`                          | Language, time zone, theme, avatar, name; an older `version`, or settings older than the person's deletion, are ignored |
+| `b2b`      | `b2b.member.role.changed`                        | Role in the organization (wins over the token claim from then on); ordered per member                                   |
+| `b2b`      | `b2b.member.disabled`, `b2b.member.enabled`      | A disabled member's token is refused; ordered per member                                                                |
+| `b2b`      | `domain.user.deleted`                            | Their rooms (and recordings in BBB), shares and invites are deleted                                                     |
+| `b2b`      | `domain.organization.deleted`                    | Everything of the organization is deleted                                                                               |
+| `auth`     | `user.deleted`                                   | A B2C user's rooms and preferences are deleted                                                                          |
+| `billing`  | `organization.blocked`, `organization.unblocked` | No meeting starts while blocked; ordered per organization                                                               |
 
 ## Observability
 

@@ -14,13 +14,25 @@ export interface ListItemLinkProps {
   children: ReactNode
 }
 
-export function ListItemLink({ component, to, selected = false, children }: ListItemLinkProps): ReactElement {
-  const props = {
-    component,
+export function ListItemLink({
+  component,
+  to,
+  selected = false,
+  children
+}: ListItemLinkProps): ReactElement {
+  // ListItemButton passes the props it does not know to its component.
+  const linkProps: Record<string, unknown> = {
     to,
-    href: component === 'a' ? to : undefined,
-    selected,
-    'aria-current': selected ? 'page' : undefined
-  } as unknown as ListItemButtonProps
-  return <ListItemButton {...props}>{children}</ListItemButton>
+    href: component === 'a' ? to : undefined
+  }
+  return (
+    <ListItemButton
+      component={component}
+      selected={selected}
+      aria-current={selected ? 'page' : undefined}
+      {...(linkProps as ListItemButtonProps)}
+    >
+      {children}
+    </ListItemButton>
+  )
 }

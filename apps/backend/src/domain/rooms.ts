@@ -13,7 +13,8 @@ const LOWER_ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
 function randomString(length: number, alphabet = LOWER_ALNUM): string {
   let out = ''
-  for (let i = 0; i < length; i++) out += alphabet[randomInt(alphabet.length)]
+  for (let i = 0; i < length; i++)
+    out += alphabet.charAt(randomInt(alphabet.length))
   return out
 }
 
@@ -152,8 +153,13 @@ export const isPublicVisibility = (visibility: Visibility) =>
  * The mp4 BBB publishes for a recording in its "video" format (`video.yml`:
  * `video-0.m4v` in the playback folder), null without that format.
  */
-export function videoFileUrl(formats: { type: string; url: string }[]): string | null {
+export function videoFileUrl(
+  formats: { type: string; url: string }[]
+): string | null {
   const video = formats.find(format => format.type === 'video')
   if (!video) return null
-  return new URL('video-0.m4v', video.url.endsWith('/') ? video.url : `${video.url}/`).href
+  return new URL(
+    'video-0.m4v',
+    video.url.endsWith('/') ? video.url : `${video.url}/`
+  ).href
 }

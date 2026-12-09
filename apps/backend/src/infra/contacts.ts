@@ -43,7 +43,7 @@ export function contactSearchClient(deps: {
           }),
           signal: AbortSignal.timeout(1000)
         })
-        if (!response.ok) throw new Error(`answered ${response.status}`)
+        if (!response.ok) throw new Error(`answered ${String(response.status)}`)
         const found = new Map<string, Contact>()
         for (const contact of results.parse(await response.json())) {
           const email = contact.emailAddresses[0]?.value.trim().toLowerCase()

@@ -37,7 +37,11 @@ const orgRoom: RoomFacts = {
   organizationId: 'acme',
   memberIds: [shared]
 }
-const b2cRoom: RoomFacts = { ownerId: owner, organizationId: null, memberIds: [] }
+const b2cRoom: RoomFacts = {
+  ownerId: owner,
+  organizationId: null,
+  memberIds: []
+}
 
 describe('identifiers', () => {
   it('makes links and meeting ids as Greenlight does', () => {
@@ -106,11 +110,13 @@ describe('join rules', () => {
   })
 
   it('lets a guest in as a viewer who waits', () => {
-    expect(decideJoin({ kind: 'guest' }, orgRoom, settings, undefined)).toEqual({
-      allowed: true,
-      moderator: false,
-      mayStart: false
-    })
+    expect(decideJoin({ kind: 'guest' }, orgRoom, settings, undefined)).toEqual(
+      {
+        allowed: true,
+        moderator: false,
+        mayStart: false
+      }
+    )
   })
 
   it('refuses guests when the room requires a login', () => {
@@ -120,7 +126,10 @@ describe('join rules', () => {
       { ...settings, glRequireAuthentication: 'true' },
       undefined
     )
-    expect(decision).toEqual({ allowed: false, reason: 'authentication_required' })
+    expect(decision).toEqual({
+      allowed: false,
+      reason: 'authentication_required'
+    })
     expect(
       decideJoin(
         user(other, 'globex'),
@@ -163,7 +172,11 @@ describe('join rules', () => {
       decideJoin(
         { kind: 'guest' },
         orgRoom,
-        { ...settings, glAnyoneCanStart: 'true', glAnyoneJoinAsModerator: 'true' },
+        {
+          ...settings,
+          glAnyoneCanStart: 'true',
+          glAnyoneJoinAsModerator: 'true'
+        },
         undefined
       )
     ).toEqual({ allowed: true, moderator: true, mayStart: true })
@@ -191,17 +204,30 @@ describe('room settings under the organization configuration', () => {
   })
 
   it('turns default_enabled settings on in a new room only', () => {
-    const configuration = { ...DEFAULT_CONFIGURATION, muteOnStart: 'default_enabled' as const }
+    const configuration = {
+      ...DEFAULT_CONFIGURATION,
+      muteOnStart: 'default_enabled' as const
+    }
     expect(initialSettings(configuration).muteOnStart).toBe('true')
-    expect(effectiveSettings({ muteOnStart: 'false' }, configuration).muteOnStart).toBe('false')
+    expect(
+      effectiveSettings({ muteOnStart: 'false' }, configuration).muteOnStart
+    ).toBe('false')
   })
 
   it('checks values', () => {
-    expect(checkSetting('guestPolicy', 'ASK_MODERATOR', DEFAULT_CONFIGURATION)).toBe('ok')
-    expect(checkSetting('guestPolicy', 'NOPE', DEFAULT_CONFIGURATION)).toBe('invalid')
+    expect(
+      checkSetting('guestPolicy', 'ASK_MODERATOR', DEFAULT_CONFIGURATION)
+    ).toBe('ok')
+    expect(checkSetting('guestPolicy', 'NOPE', DEFAULT_CONFIGURATION)).toBe(
+      'invalid'
+    )
     expect(checkSetting('record', 'yes', DEFAULT_CONFIGURATION)).toBe('invalid')
-    expect(checkSetting('glViewerAccessCode', 'abc123', DEFAULT_CONFIGURATION)).toBe('ok')
-    expect(checkSetting('glViewerAccessCode', 'x', DEFAULT_CONFIGURATION)).toBe('invalid')
+    expect(
+      checkSetting('glViewerAccessCode', 'abc123', DEFAULT_CONFIGURATION)
+    ).toBe('ok')
+    expect(checkSetting('glViewerAccessCode', 'x', DEFAULT_CONFIGURATION)).toBe(
+      'invalid'
+    )
   })
 })
 
@@ -222,13 +248,21 @@ describe('recording visibility', () => {
 
 describe('recording file', () => {
   it('points at the mp4 of the video format, if BBB made one', () => {
-    const presentation = { type: 'presentation', url: 'https://bbb.example/playback/presentation/2.3/r1' }
+    const presentation = {
+      type: 'presentation',
+      url: 'https://bbb.example/playback/presentation/2.3/r1'
+    }
     expect(videoFileUrl([presentation])).toBe(null)
     expect(
-      videoFileUrl([presentation, { type: 'video', url: 'https://bbb.example/playback/video/r1/' }])
+      videoFileUrl([
+        presentation,
+        { type: 'video', url: 'https://bbb.example/playback/video/r1/' }
+      ])
     ).toBe('https://bbb.example/playback/video/r1/video-0.m4v')
-    expect(videoFileUrl([{ type: 'video', url: 'https://bbb.example/playback/video/r1' }])).toBe(
-      'https://bbb.example/playback/video/r1/video-0.m4v'
-    )
+    expect(
+      videoFileUrl([
+        { type: 'video', url: 'https://bbb.example/playback/video/r1' }
+      ])
+    ).toBe('https://bbb.example/playback/video/r1/video-0.m4v')
   })
 })

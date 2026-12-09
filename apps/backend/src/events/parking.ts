@@ -8,12 +8,17 @@ const RETRY_EVERY_MS = 5000
 const BATCH = 100
 const PARKING_LOCK = 0x62626470
 
-export type DeadLetter = (message: IncomingMessage, reason: string) => Promise<void>
+export type DeadLetter = (
+  message: IncomingMessage,
+  reason: string
+) => Promise<void>
 
 export function parkIn(sql: Sql): Park {
   return async (message, key, reason) => {
-    await asSystem(sql, tx =>
-      tx`insert into parked_events
+    await asSystem(
+      sql,
+      tx =>
+        tx`insert into parked_events
           (source, id, exchange, routing_key, message_id, body, reason)
         values (${key.source}, ${key.id}, ${message.exchange}, ${message.routingKey},
           ${message.messageId ?? null}, ${tx.json(message.body as never)}, ${reason})
@@ -43,8 +48,12 @@ export async function retryParked(
   deadLetter: DeadLetter,
   log: Logger
 ): Promise<void> {
-  const rows = await asSystem(sql, tx =>
-    tx<ParkedRow[]>`select source, id, exchange, routing_key, message_id, body, reason,
+  const rows = await asSystem(
+    sql,
+    tx =>
+      tx<
+        ParkedRow[]
+      >`select source, id, exchange, routing_key, message_id, body, reason,
         parked_at < now() - make_interval(secs => ${WAIT_SECONDS}) as expired
       from parked_events order by parked_at limit ${BATCH}`
   )
@@ -55,7 +64,11 @@ export async function retryParked(
       ...(row.message_id !== null && { messageId: row.message_id }),
       body: row.body
     }
-    const context = { routingKey: row.routing_key, source: row.source, id: row.id }
+    const context = {
+      routingKey: row.routing_key,
+      source: row.source,
+      id: row.id
+    }
     let outcome: Outcome
     try {
       outcome = await handle(message)
@@ -70,11 +83,17 @@ export async function retryParked(
         await tx`delete from parked_events where source = ${row.source} and id = ${row.id}`
         if (outcome === 'parked' || outcome === 'rejected') {
           await deadLetter(message, row.reason)
-          log.warn({ ...context, reason: row.reason }, 'parked event dead lettered')
+          log.warn(
+            { ...context, reason: row.reason },
+            'parked event dead lettered'
+          )
         }
       })
     } catch (error) {
-      log.error({ err: error, ...context }, 'parked event could not leave the parking')
+      log.error(
+        { err: error, ...context },
+        'parked event could not leave the parking'
+      )
     }
   }
 }

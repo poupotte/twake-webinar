@@ -65,11 +65,17 @@ const parser = new XMLParser({
 type Xml = Record<string, unknown>
 
 const text = (value: unknown): string =>
-  typeof value === 'string' ? value : value === undefined ? '' : String(value)
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
+    ? String(value)
+    : ''
 
 function recordingOf(node: Xml): BbbRecording {
   const metadata: Record<string, string> = {}
-  for (const [key, value] of Object.entries((node.metadata as Xml) ?? {})) {
+  for (const [key, value] of Object.entries(
+    (node.metadata as Xml | undefined) ?? {}
+  )) {
     metadata[key] = text(value)
   }
   const playback = (node.playback as Xml | undefined) ?? {}
@@ -178,8 +184,7 @@ export function httpBbb(options: {
       if (query.recordId) params.recordID = query.recordId
       const answer = await call('getRecordings', params)
       const list = (answer.recordings as Xml | undefined)?.recording as
-        | Xml[]
-        | undefined
+        Xml[] | undefined
       return (list ?? []).map(recordingOf)
     },
     async publishRecordings(recordId, publish) {

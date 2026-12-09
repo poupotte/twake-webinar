@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignore": ["cozy-app/**"],
+  "workspaces": {
+    ".": {
+      "entry": ["rstack.config.mjs"]
+    },
+    "apps/backend": {
+      "entry": ["src/tools/*.ts"]
+    },
+    "e2e": {
+      "entry": ["tests/**/*.spec.ts"]
+    }
+  }
+}

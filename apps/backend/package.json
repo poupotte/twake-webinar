@@ -9,7 +9,11 @@
     "start": "node src/main.ts",
     "migrate": "node src/tools/migrate.ts",
     "import:greenlight": "node src/tools/importGreenlight.ts",
-    "export:organization": "node src/tools/exportOrganization.ts"
+    "export:organization": "node src/tools/exportOrganization.ts",
+    "lint": "rs lint -c ../../rstack.config.mjs --singleThreaded",
+    "format": "rs fmt -c ../../rstack.config.mjs",
+    "format:check": "rs fmt --check -c ../../rstack.config.mjs",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.2.1",

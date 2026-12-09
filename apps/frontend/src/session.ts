@@ -1,7 +1,6 @@
 import {
   configureAuth,
   fetchSignedIn,
-  getAccessToken,
   getPendingReturnTo,
   logOut,
   readAuthConfig,
@@ -39,7 +38,8 @@ export function configureSession(): void {
 export async function startSession(): Promise<SessionUser | null> {
   const onRedirectUri =
     window.location.pathname ===
-    new URL(window.SSO_REDIRECT_URI ?? '/auth/callback', window.location.origin).pathname
+    new URL(window.SSO_REDIRECT_URI ?? '/auth/callback', window.location.origin)
+      .pathname
   const publicPage = isPublicPath(window.location.pathname) && !onRedirectUri
   const login = publicPage
     ? await signInSilently().catch(() => null)
@@ -85,16 +85,21 @@ async function resumeOrRetry(onRedirectUri: boolean) {
 
 export const signIn = () => startLogin()
 export const signOut = () => logOut()
-export const isSignedIn = () => getAccessToken() !== null
 
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
   constructor(status: number, code: string) {
-    super(`${status} ${code}`)
+    super(`${String(status)} ${code}`)
     this.status = status
     this.code = code
   }
+}
+
+function withJsonType(init: HeadersInit | undefined): Headers {
+  const headers = new Headers(init)
+  headers.set('content-type', 'application/json')
+  return headers
 }
 
 /** Calls the backend, with the token when signed in. */
@@ -109,7 +114,7 @@ export async function api<T>(
       ? {}
       : {
           body: JSON.stringify(json),
-          headers: { 'content-type': 'application/json', ...rest.headers }
+          headers: withJsonType(rest.headers)
         })
   })
   const response = await fetchSignedIn(request)

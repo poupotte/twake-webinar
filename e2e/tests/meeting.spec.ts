@@ -1,10 +1,20 @@
 import { expect, test } from '@playwright/test'
 
-import { closeAll, createRoom, expectInMeeting, guestPage, joinAudio, signedIn, uniqueName } from './helpers'
+import {
+  closeAll,
+  createRoom,
+  expectInMeeting,
+  guestPage,
+  joinAudio,
+  signedIn,
+  uniqueName
+} from './helpers'
 
 test.afterEach(closeAll)
 
-test('the owner starts a meeting and a guest joins it from the link', async ({ browser }) => {
+test('the owner starts a meeting and a guest joins it from the link', async ({
+  browser
+}) => {
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Standup')
   const friendlyId = await createRoom(page, name)

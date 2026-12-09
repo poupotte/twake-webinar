@@ -60,12 +60,6 @@ export const organizationTenant = (organizationId: string): Tenant => ({
   email: null
 })
 
-export const asOrganization = <T>(
-  sql: Sql,
-  organizationId: string,
-  work: (tx: Tx) => Promise<T>
-) => inTenant(sql, organizationTenant(organizationId), work)
-
 /** The tenant of a room known by its link, for a request without login. */
 export async function publicRoomTenant(
   sql: Sql,
@@ -186,7 +180,10 @@ export function isTransient(error: unknown): boolean {
  * out of range, a broken constraint), which no retry changes; null otherwise.
  */
 export function postgresRefusal(error: unknown): string | null {
-  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown }
+  const { code, message } = (error ?? {}) as {
+    code?: unknown
+    message?: unknown
+  }
   if (typeof code !== 'string' || !/^2[23]/.test(code)) return null
   return typeof message === 'string' ? `${code}: ${message}` : code
 }

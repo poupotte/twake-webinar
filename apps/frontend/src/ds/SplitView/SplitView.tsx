@@ -12,7 +12,9 @@ const Root = styled('div')({
   minHeight: 0
 })
 
-const ListPane = styled('div', { shouldForwardProp: prop => prop !== 'covered' })<{
+const ListPane = styled('div', {
+  shouldForwardProp: prop => prop !== 'covered'
+})<{
   covered: boolean
 }>(({ theme, covered }) => ({
   flex: '1 1 auto',
@@ -29,7 +31,7 @@ const DetailPane = styled('section')(({ theme }) => ({
   flex: '0 0 420px',
   minWidth: 0,
   overflowY: 'auto',
-  borderLeft: `1px solid ${theme.vars?.palette.divider ?? theme.palette.divider}`,
+  borderLeft: `1px solid ${theme.vars.palette.divider}`,
   padding: theme.spacing(3),
   [theme.breakpoints.down('lg')]: {
     flex: '1 1 auto',
@@ -46,7 +48,12 @@ export interface SplitViewProps {
   'data-testid'?: string
 }
 
-export function SplitView({ list, detail, detailLabel, ...rest }: SplitViewProps): ReactElement {
+export function SplitView({
+  list,
+  detail,
+  detailLabel,
+  ...rest
+}: SplitViewProps): ReactElement {
   const open = detail !== undefined && detail !== null
   return (
     <Root data-testid={rest['data-testid']}>

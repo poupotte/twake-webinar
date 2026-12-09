@@ -33,14 +33,17 @@ export async function buildApp(deps: Deps, metrics?: Metrics) {
       'image/jpeg'
     ],
     { parseAs: 'buffer' },
-    (_request, body, done) => done(null, body)
+    (_request, body, done) => {
+      done(null, body)
+    }
   )
   // BBB and the SSO post forms.
   app.addContentTypeParser(
     'application/x-www-form-urlencoded',
     { parseAs: 'string' },
-    (_request, body, done) =>
+    (_request, body, done) => {
       done(null, Object.fromEntries(new URLSearchParams(body as string)))
+    }
   )
 
   // Only the routes that set their own limit are limited.
@@ -51,7 +54,7 @@ export async function buildApp(deps: Deps, metrics?: Metrics) {
       error.statusCode !== undefined && error.statusCode >= 400
         ? error.statusCode
         : 500
-    if (status < 500) return reply.code(status).send({ error: error.code ?? 'invalid_request' })
+    if (status < 500) return reply.code(status).send({ error: error.code })
     const unavailable = isTransient(error)
     request.log.error({ err: error }, error.message)
     return reply
@@ -60,19 +63,28 @@ export async function buildApp(deps: Deps, metrics?: Metrics) {
   })
 
   if (metrics) {
-    app.addHook('onResponse', async (request, reply) => {
-      const key = `${request.method} ${request.routeOptions.url ?? 'unmatched'} ${reply.statusCode}`
+    app.addHook('onResponse', (request, reply, done) => {
+      const key = [
+        request.method,
+        request.routeOptions.url ?? 'unmatched',
+        String(reply.statusCode)
+      ].join(' ')
       metrics.requests.set(key, (metrics.requests.get(key) ?? 0) + 1)
+      done()
     })
   }
 
   app.get('/health/live', { logLevel: 'silent' }, (_request, reply) => {
     const alive = deps.isAlive()
-    return reply.code(alive ? 200 : 503).send({ status: alive ? 'ok' : 'unavailable' })
+    return reply
+      .code(alive ? 200 : 503)
+      .send({ status: alive ? 'ok' : 'unavailable' })
   })
   app.get('/health/ready', { logLevel: 'silent' }, async (_request, reply) => {
     const ready = await deps.isReady().catch(() => false)
-    return reply.code(ready ? 200 : 503).send({ status: ready ? 'ok' : 'unavailable' })
+    return reply
+      .code(ready ? 200 : 503)
+      .send({ status: ready ? 'ok' : 'unavailable' })
   })
 
   const resolve = createUserResolver(deps, onFirstSeen)
@@ -91,15 +103,15 @@ export function renderMetrics(metrics: Metrics): string {
     '# TYPE http_requests_total counter'
   ]
   for (const [key, count] of metrics.requests) {
-    const [method, route, status] = key.split(' ')
+    const [method = '', route = '', status = ''] = key.split(' ')
     lines.push(
-      `http_requests_total{method="${method}",route="${route}",status="${status}"} ${count}`
+      `http_requests_total{method="${method}",route="${route}",status="${status}"} ${String(count)}`
     )
   }
   const memory = process.memoryUsage()
   lines.push(
     '# TYPE process_resident_memory_bytes gauge',
-    `process_resident_memory_bytes ${memory.rss}`
+    `process_resident_memory_bytes ${String(memory.rss)}`
   )
   return `${lines.join('\n')}\n`
 }

@@ -22,8 +22,13 @@ import { useId, useState, type ReactElement } from 'react'
 import { useT } from '@/App'
 import { api } from '@/session'
 
-export function initials(person: { name: string | null; email: string }): string {
-  const source = person.name?.trim() || person.email
+export function initials(person: {
+  name: string | null
+  email: string
+}): string {
+  let source = person.email
+  const name = person.name?.trim()
+  if (name) source = name
   const parts = source.split(/[\s@.]+/).filter(Boolean)
   return parts
     .slice(0, 2)
@@ -48,31 +53,57 @@ export function ShareDialog({
   const [picked, setPicked] = useState<(Person | string)[]>([])
   const people = useQuery({
     queryKey: ['people', query],
-    queryFn: () => api<{ people: Person[] }>(`/api/people?q=${encodeURIComponent(query)}`),
+    queryFn: () =>
+      api<{ people: Person[] }>(`/api/people?q=${encodeURIComponent(query)}`),
     enabled: open
   })
-  const refresh = () => client.invalidateQueries({ queryKey: ['room', room.friendlyId] })
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: ['room', room.friendlyId] })
   const share = useMutation({
     mutationFn: (emails: string[]) =>
-      api(`/api/rooms/${room.friendlyId}/members`, { method: 'POST', json: { emails } }),
-    onSuccess: () => setPicked([]),
+      api(`/api/rooms/${room.friendlyId}/members`, {
+        method: 'POST',
+        json: { emails }
+      }),
+    onSuccess: () => {
+      setPicked([])
+    },
     onSettled: refresh
   })
   const unshare = useMutation({
-    mutationFn: (userId: string) => api(`/api/rooms/${room.friendlyId}/members/${userId}`, { method: 'DELETE' }),
+    mutationFn: (userId: string) =>
+      api(`/api/rooms/${room.friendlyId}/members/${userId}`, {
+        method: 'DELETE'
+      }),
     onSettled: refresh
   })
   const uninvite = useMutation({
     mutationFn: (email: string) =>
-      api(`/api/rooms/${room.friendlyId}/invites/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+      api(
+        `/api/rooms/${room.friendlyId}/invites/${encodeURIComponent(email)}`,
+        { method: 'DELETE' }
+      ),
     onSettled: refresh
   })
-  const known = new Set([...room.members.map(member => member.email), ...room.invites])
-  const options = (people.data?.people ?? []).filter(person => !known.has(person.email))
-  const emailOf = (value: Person | string) => (typeof value === 'string' ? value.trim() : value.email)
+  const known = new Set([
+    ...room.members.map(member => member.email),
+    ...room.invites
+  ])
+  const options = (people.data?.people ?? []).filter(
+    person => !known.has(person.email)
+  )
+  const emailOf = (value: Person | string) =>
+    typeof value === 'string' ? value.trim() : value.email
   return (
-    <Dialog open={open} onClose={onClose} size="medium" aria-labelledby={titleId}>
-      <DialogTitle id={titleId}>{t('share.title', { name: room.name })}</DialogTitle>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="medium"
+      aria-labelledby={titleId}
+    >
+      <DialogTitle id={titleId}>
+        {t('share.title', { name: room.name })}
+      </DialogTitle>
       <DialogContent>
         <div className="u-flex u-flex-items-start u-mt-half">
           <Autocomplete
@@ -83,18 +114,34 @@ export function ShareDialog({
             value={picked}
             filterOptions={list => list}
             getOptionLabel={option =>
-              typeof option === 'string' ? option : option.name ? `${option.name} <${option.email}>` : option.email
+              typeof option === 'string'
+                ? option
+                : option.name
+                  ? `${option.name} <${option.email}>`
+                  : option.email
             }
-            onInputChange={(_event, value) => setQuery(value)}
-            onChange={(_event, value) => setPicked(value)}
-            renderInput={params => <TextField {...params} label={t('share.search')} helperText={t('share.help')} />}
+            onInputChange={(_event, value) => {
+              setQuery(value)
+            }}
+            onChange={(_event, value) => {
+              setPicked(value)
+            }}
+            renderInput={params => (
+              <TextField
+                {...params}
+                label={t('share.search')}
+                helperText={t('share.help')}
+              />
+            )}
           />
           <Button
             variant="contained"
             size="large"
             className="u-ml-1 u-flex-shrink-0"
             disabled={picked.length === 0 || share.isPending}
-            onClick={() => share.mutate(picked.map(emailOf).filter(Boolean))}
+            onClick={() => {
+              share.mutate(picked.map(emailOf).filter(Boolean))
+            }}
           >
             {t('share.add')}
           </Button>
@@ -104,12 +151,20 @@ export function ShareDialog({
             {t('app.error')}
           </Alert>
         )}
-        <List data-testid="members" subheader={<ListSubheader disableSticky>{t('share.members')}</ListSubheader>}>
+        <List
+          data-testid="members"
+          subheader={
+            <ListSubheader disableSticky>{t('share.members')}</ListSubheader>
+          }
+        >
           <ListItem>
             <ListItemAvatar>
               <Avatar>{initials(room.owner)}</Avatar>
             </ListItemAvatar>
-            <ListItemText primary={room.owner.name ?? room.owner.email} secondary={room.owner.email} />
+            <ListItemText
+              primary={room.owner.name ?? room.owner.email}
+              secondary={room.owner.email}
+            />
             <Typography variant="body2" color="text.secondary">
               {t('share.owner')}
             </Typography>
@@ -119,12 +174,19 @@ export function ShareDialog({
               <ListItemAvatar>
                 <Avatar>{initials(member)}</Avatar>
               </ListItemAvatar>
-              <ListItemText primary={member.name ?? member.email} secondary={member.email} />
+              <ListItemText
+                primary={member.name ?? member.email}
+                secondary={member.email}
+              />
               {member.userId && (
                 <Button
                   size="small"
-                  onClick={() => unshare.mutate(member.userId ?? '')}
-                  aria-label={t('share.removeWho', { name: member.name ?? member.email })}
+                  onClick={() => {
+                    unshare.mutate(member.userId ?? '')
+                  }}
+                  aria-label={t('share.removeWho', {
+                    name: member.name ?? member.email
+                  })}
                 >
                   {t('common.remove')}
                 </Button>
@@ -139,7 +201,9 @@ export function ShareDialog({
               <ListItemText primary={email} secondary={t('share.invited')} />
               <Button
                 size="small"
-                onClick={() => uninvite.mutate(email)}
+                onClick={() => {
+                  uninvite.mutate(email)
+                }}
                 aria-label={t('share.removeWho', { name: email })}
               >
                 {t('common.remove')}

@@ -1,10 +1,22 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page
+} from '@playwright/test'
 
-export const AUTH = process.env.AUTH_URL ?? 'https://auth.example.com'
+export const AUTH =
+  process.env.AUTH_URL ?? 'https://auth.example.com'
 
 /** Signs in on LemonLDAP from wherever the app sent the browser. */
-export async function signInOnPortal(page: Page, user: string, password = user): Promise<void> {
+export async function signInOnPortal(
+  page: Page,
+  user: string,
+  password = user
+): Promise<void> {
   await page.waitForURL(url => url.origin === AUTH)
   await page.locator('input[name=user]').fill(user)
   await page.locator('input[name=password]').fill(password)
@@ -15,7 +27,9 @@ const opened: BrowserContext[] = []
 
 /** Closes the contexts the test opened: a meeting left open keeps its media running. */
 export async function closeAll(): Promise<void> {
-  await Promise.all(opened.splice(0).map(context => context.close().catch(() => undefined)))
+  await Promise.all(
+    opened.splice(0).map(context => context.close().catch(() => undefined))
+  )
 }
 
 /** A fresh browser, without any session: a guest. */
@@ -26,17 +40,23 @@ export async function guestPage(browser: Browser): Promise<Page> {
 }
 
 /** A browser context signed in as the user, on the rooms page. */
-export async function signedIn(browser: Browser, user: string): Promise<{ context: BrowserContext; page: Page }> {
+export async function signedIn(
+  browser: Browser,
+  user: string
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext()
   opened.push(context)
   const page = await context.newPage()
   await page.goto('/')
   await signInOnPortal(page, user)
-  await expect(page.getByRole('heading', { name: 'My rooms', level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'My rooms', level: 1 })
+  ).toBeVisible()
   return { context, page }
 }
 
-export const uniqueName = (prefix: string) => `${prefix} ${Date.now().toString(36)}`
+export const uniqueName = (prefix: string) =>
+  `${prefix} ${Date.now().toString(36)}`
 
 /** Creates a room from the rooms page; its panel opens next to the list. */
 export async function createRoom(page: Page, name: string): Promise<string> {
@@ -44,22 +64,33 @@ export async function createRoom(page: Page, name: string): Promise<string> {
   await page.getByRole('button', { name: 'New room' }).first().click()
   await page.getByRole('dialog').getByLabel('Room name').fill(name)
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
-  await page.waitForURL(/\/rooms\/[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}$/)
+  await page.waitForURL(
+    /\/rooms\/[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}-[a-z0-9]{3}$/
+  )
   await expect(page.getByTestId('room-title')).toHaveText(name)
   return new URL(page.url()).pathname.split('/')[2]
 }
 
 /** The row of a room in the rooms list. */
-export const roomRow = (page: Page, name: string): Locator => page.getByTestId('room-row').filter({ hasText: name })
+export const roomRow = (page: Page, name: string): Locator =>
+  page.getByTestId('room-row').filter({ hasText: name })
 
 /** A switch of the room settings (or of the administration), by its label. */
 export function settingSwitch(page: Page, label: string): Locator {
-  return page.getByRole('switch', { name: label }).or(page.getByRole('checkbox', { name: label }))
+  return page
+    .getByRole('switch', { name: label })
+    .or(page.getByRole('checkbox', { name: label }))
 }
 
 /** Picks an action in the "more actions" menu of an element. */
-export async function moreAction(scope: Locator | Page, action: string): Promise<void> {
-  await scope.getByRole('button', { name: /^More actions for/ }).first().click()
+export async function moreAction(
+  scope: Locator | Page,
+  action: string
+): Promise<void> {
+  await scope
+    .getByRole('button', { name: /^More actions for/ })
+    .first()
+    .click()
   const page = 'page' in scope ? scope.page() : scope
   await page.getByRole('menuitem', { name: action }).click()
 }
@@ -86,27 +117,49 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
  * violations are reported, they belong to that library.
  */
 export async function expectNoA11yViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('#twake-bar').analyze()
+  const results = await new AxeBuilder({ page })
+    .withTags(WCAG)
+    .exclude('#twake-bar')
+    .analyze()
   const upstream = new Set<string>()
   const summary: string[] = []
   for (const violation of results.violations) {
     for (const node of violation.nodes) {
-      const data = node.any[0]?.data as { fgColor?: string; bgColor?: string } | undefined
+      const data = node.any[0]?.data as
+        { fgColor?: string; bgColor?: string } | undefined
       const known =
         violation.id === 'color-contrast' &&
-        UPSTREAM_CONTRAST.some(([fg, bg]) => data?.fgColor === fg && data?.bgColor === bg)
-      if (known) upstream.add(`twake-mui color-contrast ${data?.fgColor} on ${data?.bgColor}`)
+        UPSTREAM_CONTRAST.some(
+          ([fg, bg]) => data?.fgColor === fg && data?.bgColor === bg
+        )
+      if (known)
+        upstream.add(
+          `twake-mui color-contrast ${data?.fgColor} on ${data?.bgColor}`
+        )
       else {
-        const colors = data?.fgColor ? ` ${data.fgColor} on ${data.bgColor}` : ''
-        summary.push(`${violation.id} (${violation.impact}): ${node.target.join(' ')}${colors}`)
+        const colors = data?.fgColor
+          ? ` ${data.fgColor} on ${data.bgColor}`
+          : ''
+        summary.push(
+          `${violation.id} (${violation.impact}): ${node.target.join(' ')}${colors}`
+        )
       }
     }
   }
-  const bar = await new AxeBuilder({ page }).withTags(WCAG).include('#twake-bar').analyze()
-  for (const violation of bar.violations) upstream.add(`twake-bar ${violation.id} (${violation.impact})`)
+  const bar = await new AxeBuilder({ page })
+    .withTags(WCAG)
+    .include('#twake-bar')
+    .analyze()
+  for (const violation of bar.violations)
+    upstream.add(`twake-bar ${violation.id} (${violation.impact})`)
   if (upstream.size > 0) {
-    test.info().annotations.push({ type: 'upstream a11y', description: [...upstream].join('; ') })
-    console.log(`upstream a11y on ${new URL(page.url()).pathname}: ${[...upstream].join('; ')}`)
+    test.info().annotations.push({
+      type: 'upstream a11y',
+      description: [...upstream].join('; ')
+    })
+    console.log(
+      `upstream a11y on ${new URL(page.url()).pathname}: ${[...upstream].join('; ')}`
+    )
   }
   expect(summary, 'accessibility violations').toEqual([])
 }
@@ -117,12 +170,20 @@ export const BBB_SERVER = 'https://bbb-server.example.com'
 export async function expectInMeeting(page: Page): Promise<void> {
   await page.waitForURL(url => url.origin === BBB_SERVER, { timeout: 30_000 })
   // The audio dialog, then the meeting itself
-  await expect(page.locator('[data-test="listenOnlyBtn"], [data-test="microphoneBtn"], [data-test="joinAudio"]').first()).toBeVisible({ timeout: 60_000 })
+  await expect(
+    page
+      .locator(
+        '[data-test="listenOnlyBtn"], [data-test="microphoneBtn"], [data-test="joinAudio"]'
+      )
+      .first()
+  ).toBeVisible({ timeout: 60_000 })
 }
 
 /** Joins the audio of the meeting: the microphone button shows once LiveKit carries it. */
 export async function joinAudio(page: Page): Promise<void> {
-  const microphone = page.locator('[data-test="muteMicButton"], [data-test="unmuteMicButton"]').first()
+  const microphone = page
+    .locator('[data-test="muteMicButton"], [data-test="unmuteMicButton"]')
+    .first()
   // The dialog may take the click before it is ready: click again until audio is on
   await expect(async () => {
     const join = page.getByRole('button', { name: 'Join audio' })

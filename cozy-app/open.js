@@ -1,3 +1,4 @@
+/* global document, fetch, URL, window */
 ;(async () => {
   const { domain, token } = JSON.parse(document.querySelector('[data-cozy]').dataset.cozy)
   const message = document.getElementById('message')

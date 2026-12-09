@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { jwtVerify } from 'jose'
 import { z } from 'zod'
 import {
@@ -108,7 +108,8 @@ async function startMeeting(
       )
     : 'false'
   const codes = [
-    settings.glViewerAccessCode && `Access code: ${settings.glViewerAccessCode}`,
+    settings.glViewerAccessCode &&
+      `Access code: ${settings.glViewerAccessCode}`,
     settings.glModeratorAccessCode &&
       `Moderator access code: ${settings.glModeratorAccessCode}`
   ].filter(Boolean)
@@ -289,7 +290,8 @@ export function registerMeetings(
     })
     if (outcome === 404) return reply.code(404).send({ error: 'not_found' })
     if (outcome === 403) return reply.code(403).send({ error: 'forbidden' })
-    if (outcome === 423) return reply.code(423).send({ error: 'organization_blocked' })
+    if (outcome === 423)
+      return reply.code(423).send({ error: 'organization_blocked' })
     return outcome
   })
 
@@ -310,45 +312,62 @@ export function registerMeetings(
       const params = friendlyParams.safeParse(request.params)
       const body = joinBody.safeParse(request.body ?? {})
       if (!params.success) return reply.code(404).send({ error: 'not_found' })
-      if (!body.success) return reply.code(400).send({ error: 'invalid_request' })
+      if (!body.success)
+        return reply.code(400).send({ error: 'invalid_request' })
       const user = await optionalUser(resolve, request)
       const tenant = await publicTenant(deps, params.data.friendlyId, user)
       if (!tenant) return reply.code(404).send({ error: 'not_found' })
-      const outcome: JoinOutcome | 404 = await inTenant(deps.sql, tenant, async tx => {
-        const room = await findRoom(tx, params.data.friendlyId)
-        if (!room) return 404
-        const { settings, organization } = await roomSettingsOf(tx, room)
-        const actor = actorOf(user)
-        const decision = decideJoin(actor, roomFacts(room), settings, body.data.accessCode)
-        if (!decision.allowed) return { status: 'refused', reason: decision.reason }
-        const relation = relationTo(actor, roomFacts(room))
-        if (settings.record === 'true' && relation === 'none' && !body.data.recordingConsent) {
-          return { status: 'refused', reason: 'recording_consent' }
+      const outcome: JoinOutcome | 404 = await inTenant(
+        deps.sql,
+        tenant,
+        async tx => {
+          const room = await findRoom(tx, params.data.friendlyId)
+          if (!room) return 404
+          const { settings, organization } = await roomSettingsOf(tx, room)
+          const actor = actorOf(user)
+          const decision = decideJoin(
+            actor,
+            roomFacts(room),
+            settings,
+            body.data.accessCode
+          )
+          if (!decision.allowed)
+            return { status: 'refused', reason: decision.reason }
+          const relation = relationTo(actor, roomFacts(room))
+          if (
+            settings.record === 'true' &&
+            relation === 'none' &&
+            !body.data.recordingConsent
+          ) {
+            return { status: 'refused', reason: 'recording_consent' }
+          }
+          const preferences = user
+            ? await userSettings(tx, user.identity.email)
+            : null
+          const name = user
+            ? preferences?.name || user.identity.name || user.identity.email
+            : body.data.name
+          if (!name) return { status: 'refused', reason: 'name_required' }
+          // Asked even when the room looks offline: a meeting another instance
+          // or BBB itself started is joined rather than created again
+          const running = await isRunning(deps, room.row)
+          if (!running) {
+            if (room.row.online) await markEnded(deps, tx, room.row, false)
+            if (!decision.mayStart) return { status: 'waiting' }
+            if (organization?.blocked)
+              return { status: 'refused', reason: 'organization_blocked' }
+            await startMeeting(deps, tx, room, settings, user)
+          }
+          return {
+            status: 'joined',
+            url: await joinUrlFor(deps, tx, room, settings, {
+              user,
+              name,
+              moderator: decision.moderator
+            })
+          }
         }
-        const preferences = user ? await userSettings(tx, user.identity.email) : null
-        const name = user
-          ? preferences?.name || user.identity.name || user.identity.email
-          : body.data.name
-        if (!name) return { status: 'refused', reason: 'name_required' }
-        // Asked even when the room looks offline: a meeting another instance
-        // or BBB itself started is joined rather than created again
-        let running = await isRunning(deps, room.row)
-        if (!running) {
-          if (room.row.online) await markEnded(deps, tx, room.row, false)
-          if (!decision.mayStart) return { status: 'waiting' }
-          if (organization?.blocked) return { status: 'refused', reason: 'organization_blocked' }
-          await startMeeting(deps, tx, room, settings, user)
-          running = true
-        }
-        return {
-          status: 'joined',
-          url: await joinUrlFor(deps, tx, room, settings, {
-            user,
-            name,
-            moderator: decision.moderator
-          })
-        }
-      })
+      )
       if (outcome === 404) return reply.code(404).send({ error: 'not_found' })
       return outcome
     }
@@ -390,26 +409,38 @@ export function registerMeetings(
     const { expires, token } = query.data
     if (
       Number(expires) < Date.now() ||
-      !verify(deps.config.CALLBACK_SECRET, `presentation:${roomId}:${expires}`, token)
+      !verify(
+        deps.config.CALLBACK_SECRET,
+        `presentation:${roomId}:${expires}`,
+        token
+      )
     ) {
       return reply.code(403).send()
     }
-    const [file] = await asSystem(deps.sql, tx =>
-      tx<{ filename: string; content_type: string; data: Buffer }[]>`
+    const [file] = await asSystem(
+      deps.sql,
+      tx =>
+        tx<{ filename: string; content_type: string; data: Buffer }[]>`
         select filename, content_type, data from room_presentations
         where room_id = ${roomId}`
     )
     if (!file) return reply.code(404).send()
     return reply
       .header('content-type', file.content_type)
-      .header('content-disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`)
+      .header(
+        'content-disposition',
+        `attachment; filename="${encodeURIComponent(file.filename)}"`
+      )
       .send(file.data)
   })
 
   // BBB calls this when the meeting ends: the path and scheme of Greenlight.
   app.get('/meeting_ended', async (request, reply) => {
     const query = z
-      .object({ meeting_id: z.string().min(1).max(100), token: z.string().min(1) })
+      .object({
+        meeting_id: z.string().min(1).max(100),
+        token: z.string().min(1)
+      })
       .safeParse(request.query)
     if (!query.success) return reply.code(400).send()
     const { meeting_id: meetingId, token } = query.data
@@ -420,7 +451,12 @@ export function registerMeetings(
     if (!tenant) return reply.code(404).send()
     await inTenant(
       deps.sql,
-      { organizationId: tenant.organizationId, userId: null, email: null, roomId: tenant.id },
+      {
+        organizationId: tenant.organizationId,
+        userId: null,
+        email: null,
+        roomId: tenant.id
+      },
       async tx => {
         const room = await findRoomById(tx, tenant.id)
         if (!room) return
@@ -449,7 +485,10 @@ export function registerMeetings(
       request.log.warn({ err: error }, 'recording_ready refused')
       return reply.code(401).send()
     }
-    if (typeof claims.meeting_id !== 'string' || typeof claims.record_id !== 'string') {
+    if (
+      typeof claims.meeting_id !== 'string' ||
+      typeof claims.record_id !== 'string'
+    ) {
       return reply.code(400).send()
     }
     const recordId = claims.record_id
@@ -457,7 +496,12 @@ export function registerMeetings(
     if (!tenant) return reply.code(404).send()
     await inTenant(
       deps.sql,
-      { organizationId: tenant.organizationId, userId: null, email: null, roomId: tenant.id },
+      {
+        organizationId: tenant.organizationId,
+        userId: null,
+        email: null,
+        roomId: tenant.id
+      },
       async tx => {
         const room = await findRoomById(tx, tenant.id)
         if (!room) return
@@ -484,9 +528,19 @@ export function registerMeetings(
           subject: recordId,
           data: {
             recording: { id: recordId, name: recording.name || room.row.name },
-            room: { id: room.row.id, friendlyId: room.row.friendly_id, name: room.row.name },
+            room: {
+              id: room.row.id,
+              friendlyId: room.row.friendly_id,
+              name: room.row.name
+            },
             url: `${deps.config.APP_URL}/rooms/${room.row.friendly_id}`,
-            recipients: [{ uuid: room.row.owner_id, email: room.row.owner_email, reason: 'owner' }]
+            recipients: [
+              {
+                uuid: room.row.owner_id,
+                email: room.row.owner_email,
+                reason: 'owner'
+              }
+            ]
           }
         })
       }
@@ -502,8 +556,12 @@ export function registerMeetings(
  */
 export function startPoller(deps: Deps): () => void {
   const run = async () => {
-    const rooms = await asSystem(deps.sql, tx =>
-      tx<RoomRow[]>`select * from rooms where online or recordings_processing > 0`
+    const rooms = await asSystem(
+      deps.sql,
+      tx =>
+        tx<
+          RoomRow[]
+        >`select * from rooms where online or recordings_processing > 0`
     )
     for (const row of rooms) {
       const tenant: Tenant = {
@@ -531,12 +589,12 @@ export function startPoller(deps: Deps): () => void {
     }
   }
   const timer = setInterval(() => {
-    run().catch((error: unknown) =>
+    run().catch((error: unknown) => {
       deps.logger.warn({ err: error }, 'meeting poll failed')
-    )
+    })
   }, deps.config.POLL_SECONDS * 1000)
   timer.unref()
-  return () => clearInterval(timer)
+  return () => {
+    clearInterval(timer)
+  }
 }
-
-export type { FastifyReply }

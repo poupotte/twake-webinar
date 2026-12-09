@@ -27,7 +27,12 @@ import {
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { Banner, PlatformBar, useMe, useT } from '@/App'
-import { AppFrame, DesktopOnly, FabSlot, ViewRoot } from '@/ds/AppFrame/AppFrame'
+import {
+  AppFrame,
+  DesktopOnly,
+  FabSlot,
+  ViewRoot
+} from '@/ds/AppFrame/AppFrame'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
 
 const NewRoomContext = createContext<() => void>(() => undefined)
@@ -43,13 +48,39 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
-  { to: '/', key: 'nav.rooms', icon: Home, match: path => path === '/' || path.startsWith('/rooms/') },
-  { to: '/shared', key: 'nav.shared', icon: Sharings, match: path => path.startsWith('/shared') },
-  { to: '/recordings', key: 'nav.recordings', icon: Videos, match: path => path.startsWith('/recordings') },
-  { to: '/admin/rooms', key: 'nav.admin', icon: Gear, match: path => path.startsWith('/admin'), admin: true }
+  {
+    to: '/',
+    key: 'nav.rooms',
+    icon: Home,
+    match: path => path === '/' || path.startsWith('/rooms/')
+  },
+  {
+    to: '/shared',
+    key: 'nav.shared',
+    icon: Sharings,
+    match: path => path.startsWith('/shared')
+  },
+  {
+    to: '/recordings',
+    key: 'nav.recordings',
+    icon: Videos,
+    match: path => path.startsWith('/recordings')
+  },
+  {
+    to: '/admin/rooms',
+    key: 'nav.admin',
+    icon: Gear,
+    match: path => path.startsWith('/admin'),
+    admin: true
+  }
 ]
 
-export const ADMIN_SECTIONS = ['rooms', 'recordings', 'settings', 'configuration'] as const
+export const ADMIN_SECTIONS = [
+  'rooms',
+  'recordings',
+  'settings',
+  'configuration'
+] as const
 
 function NavEntry({
   to,
@@ -100,7 +131,9 @@ export function Shell(): ReactElement {
   }, [pathname])
 
   const entries = ENTRIES.filter(entry => !entry.admin || me.data?.isAdmin)
-  const openNewRoom = () => setCreating(true)
+  const openNewRoom = () => {
+    setCreating(true)
+  }
   return (
     <NewRoomContext.Provider value={openNewRoom}>
       <AppFrame
@@ -150,15 +183,18 @@ export function Shell(): ReactElement {
           <Main>
             <Content role={undefined}>
               <ViewRoot ref={content} tabIndex={-1}>
-              {me.isPending ? (
-                <CircularProgress className="u-m-auto" aria-label={t('app.loading')} />
-              ) : me.isError ? (
-                <Alert severity="error" className="u-m-2">
-                  {t('app.error')}
-                </Alert>
-              ) : (
-                <Outlet />
-              )}
+                {me.isPending ? (
+                  <CircularProgress
+                    className="u-m-auto"
+                    aria-label={t('app.loading')}
+                  />
+                ) : me.isError ? (
+                  <Alert severity="error" className="u-m-2">
+                    {t('app.error')}
+                  </Alert>
+                ) : (
+                  <Outlet />
+                )}
               </ViewRoot>
             </Content>
           </Main>
@@ -166,10 +202,20 @@ export function Shell(): ReactElement {
       </AppFrame>
       {!pathname.startsWith('/admin') && (
         <FabSlot>
-          <ExtendableFab color="primary" label={t('rooms.new')} icon={Plus} onClick={openNewRoom} />
+          <ExtendableFab
+            color="primary"
+            label={t('rooms.new')}
+            icon={Plus}
+            onClick={openNewRoom}
+          />
         </FabSlot>
       )}
-      <NewRoomDialog open={creating} onClose={() => setCreating(false)} />
+      <NewRoomDialog
+        open={creating}
+        onClose={() => {
+          setCreating(false)
+        }}
+      />
     </NewRoomContext.Provider>
   )
 }

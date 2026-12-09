@@ -42,8 +42,11 @@ function RecordingRow({
   const path = `/api/recordings/${encodeURIComponent(recording.recordId)}`
   const refresh = () => client.invalidateQueries({ queryKey: ['recordings'] })
   const update = useMutation({
-    mutationFn: (body: { name?: string; visibility?: Visibility }) => api(path, { method: 'PATCH', json: body }),
-    onSuccess: () => setRenaming(false),
+    mutationFn: (body: { name?: string; visibility?: Visibility }) =>
+      api(path, { method: 'PATCH', json: body }),
+    onSuccess: () => {
+      setRenaming(false)
+    },
     onSettled: refresh
   })
   const remove = useMutation({
@@ -66,17 +69,34 @@ function RecordingRow({
     ...(canSave
       ? [
           {
-            label: t(`recordings.drive.${driveStatus === 'idle' ? 'save' : driveStatus}`),
+            label: t(
+              `recordings.drive.${driveStatus === 'idle' ? 'save' : driveStatus}`
+            ),
             icon: Drive,
             disabled: driveStatus !== 'idle',
-            onClick: () => drive.save(recording)
+            onClick: () => {
+              drive.save(recording)
+            }
           }
         ]
       : []),
     ...(editable
       ? [
-          { label: t('common.rename'), icon: Pen, onClick: () => setRenaming(true) },
-          { label: t('common.delete'), icon: Trash, danger: true, onClick: () => setDeleting(true) }
+          {
+            label: t('common.rename'),
+            icon: Pen,
+            onClick: () => {
+              setRenaming(true)
+            }
+          },
+          {
+            label: t('common.delete'),
+            icon: Trash,
+            danger: true,
+            onClick: () => {
+              setDeleting(true)
+            }
+          }
         ]
       : [])
   ]
@@ -85,10 +105,21 @@ function RecordingRow({
       <ListItemIcon>
         <Icon icon={Videos} />
       </ListItemIcon>
-      <ListItemText primary={recording.name} secondary={details.join(' · ')} className="u-miw-4" />
+      <ListItemText
+        primary={recording.name}
+        secondary={details.join(' · ')}
+        className="u-miw-4"
+      />
       <div className="u-flex u-flex-items-center u-flex-wrap">
         {recording.formats.map(format => (
-          <Button key={format.type} size="small" component="a" href={format.url} target="_blank" rel="noreferrer">
+          <Button
+            key={format.type}
+            size="small"
+            component="a"
+            href={format.url}
+            target="_blank"
+            rel="noreferrer"
+          >
             {format.type}
           </Button>
         ))}
@@ -98,17 +129,26 @@ function RecordingRow({
             className="u-ml-half"
             value={recording.visibility}
             SelectDisplayProps={{ 'aria-label': t('recordings.visibility') }}
-            onChange={event => update.mutate({ visibility: event.target.value as Visibility })}
+            onChange={event => {
+              update.mutate({ visibility: event.target.value })
+            }}
           >
             {[...new Set([...allowed, recording.visibility])].map(value => (
-              <MenuItem key={value} value={value} disabled={!allowed.includes(value)}>
+              <MenuItem
+                key={value}
+                value={value}
+                disabled={!allowed.includes(value)}
+              >
                 {t(`recordings.${value}`)}
               </MenuItem>
             ))}
           </Select>
         ) : null}
         {menuItems.length > 0 && (
-          <RowMenu label={t('common.moreActions', { name: recording.name })} items={menuItems} />
+          <RowMenu
+            label={t('common.moreActions', { name: recording.name })}
+            items={menuItems}
+          />
         )}
       </div>
       <RenameDialog
@@ -118,8 +158,12 @@ function RecordingRow({
         initial={recording.name}
         pending={update.isPending}
         failed={update.isError}
-        onSubmit={name => update.mutate({ name })}
-        onClose={() => setRenaming(false)}
+        onSubmit={name => {
+          update.mutate({ name })
+        }}
+        onClose={() => {
+          setRenaming(false)
+        }}
       />
       <ConfirmDialog
         open={deleting}
@@ -128,8 +172,12 @@ function RecordingRow({
         text={t('recordings.deleteConfirm')}
         confirmLabel={t('common.delete')}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => remove.mutate()}
-        onClose={() => setDeleting(false)}
+        onConfirm={() => {
+          remove.mutate()
+        }}
+        onClose={() => {
+          setDeleting(false)
+        }}
       />
     </ListItem>
   )
@@ -165,7 +213,7 @@ export function RecordingList({
         ))}
       </List>
       {/* The frames of the UPLOAD intents of Drive: no interface */}
-      <div ref={drive.frameContainerRef} hidden data-testid="drive-frames" />
+      {drive.frames}
     </>
   )
 }

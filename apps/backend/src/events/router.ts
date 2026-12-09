@@ -1,6 +1,12 @@
 import type { Logger } from 'pino'
 import { z } from 'zod'
-import { inTenant, postgresRefusal, SYSTEM, type Sql, type Tx } from '../infra/db.ts'
+import {
+  inTenant,
+  postgresRefusal,
+  SYSTEM,
+  type Sql,
+  type Tx
+} from '../infra/db.ts'
 import {
   platformEvent,
   platformKey,
@@ -23,7 +29,11 @@ export class NotYetKnownError extends Error {}
  * tenant; a handler switches to the tenant of its organization before its
  * writes.
  */
-export type Handler = (event: PlatformEvent, tx: Tx, log: Logger) => Promise<Subject>
+export type Handler = (
+  event: PlatformEvent,
+  tx: Tx,
+  log: Logger
+) => Promise<Subject>
 
 /** Whom the event was about, for the log line of the event */
 export interface Subject {
@@ -32,14 +42,13 @@ export interface Subject {
 }
 
 export type Outcome =
-  | 'handled'
-  | 'duplicate'
-  | 'unrouted'
-  | 'dropped'
-  | 'rejected'
-  | 'parked'
+  'handled' | 'duplicate' | 'unrouted' | 'dropped' | 'rejected' | 'parked'
 
-export type Park = (message: IncomingMessage, key: EventKey, reason: string) => Promise<void>
+export type Park = (
+  message: IncomingMessage,
+  key: EventKey,
+  reason: string
+) => Promise<void>
 
 export function parseOrDrop<T extends z.ZodType>(
   schema: T,
@@ -116,7 +125,9 @@ export function createMessageHandler(deps: {
         return 'dropped'
       }
       const reason =
-        error instanceof RejectedEventError ? error.message : postgresRefusal(error)
+        error instanceof RejectedEventError
+          ? error.message
+          : postgresRefusal(error)
       if (reason) {
         log.error({ reason }, 'event rejected')
         return 'rejected'

@@ -1,10 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { Logger } from 'pino'
-import type {
-  Me,
-  OrganizationRole,
-  RoomConfiguration
-} from '@twake-bbb/api-contract'
+import type { OrganizationRole } from '@twake-bbb/api-contract'
 import type { Authenticate, Identity, IdentityProvider } from './auth.ts'
 import type { Config } from './config.ts'
 import type { Bbb } from './infra/bbb.ts'
@@ -91,9 +87,7 @@ export function createUserResolver(
         where org_id = ${identity.organizationId} and user_id = ${identity.userId}`
       // The claim is filled at login and lags: a role an event brought wins.
       return {
-        role: member?.role_from_event
-          ? member.role
-          : identity.organizationRole,
+        role: member?.role_from_event ? member.role : identity.organizationRole,
         disabled: member?.disabled ?? false
       }
     })
@@ -149,5 +143,3 @@ export async function optionalUser(
 
 export const isAdmin = (user: User) =>
   user.identity.organizationId !== null && isAdminRole(user.role)
-
-export type { Me, RoomConfiguration }

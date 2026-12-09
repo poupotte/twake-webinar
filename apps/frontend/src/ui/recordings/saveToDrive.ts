@@ -54,8 +54,13 @@ const pad = (value: number) => String(value).padStart(2, '0')
  */
 export function recordingFileName(name: string, recordedAt: string): string {
   const date = new Date(recordedAt)
-  const stamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}`
-  const base = name.replace(/[/\\:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const stamp = `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}`
+  const base = Array.from(name, char =>
+    char.charCodeAt(0) < 0x20 || '/\\:*?"<>|'.includes(char) ? ' ' : char
+  )
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
   return `${base || 'Recording'} ${stamp}.mp4`
 }
 
@@ -68,13 +73,17 @@ function readString(value: unknown): string | null {
  * `size` bytes. Another size is no saved file: a stack without `SourceURL`
  * stores an empty file.
  */
-export function readSavedFile(document: unknown, size: number): SavedFile | null {
+export function readSavedFile(
+  document: unknown,
+  size: number
+): SavedFile | null {
   if (typeof document !== 'object' || document === null) return null
   const record = document as Record<string, unknown>
   const id = readString(record._id) ?? readString(record.id)
   const name = readString(record.name)
   const dirId = readString(record.dir_id)
-  const stored = typeof record.size === 'string' ? Number(record.size) : record.size
+  const stored =
+    typeof record.size === 'string' ? Number(record.size) : record.size
   if (id === null || name === null || dirId === null) return null
   return stored === size ? { id, name, dirId } : null
 }
@@ -105,7 +114,9 @@ export async function saveUrlToDrive(
     .start(element, { title: frameTitle, focus: false, readyTimeout })
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<null>(resolve => {
-    timer = setTimeout(() => resolve(null), readyTimeout + uploadTimeout)
+    timer = setTimeout(() => {
+      resolve(null)
+    }, readyTimeout + uploadTimeout)
   })
   try {
     const document = await Promise.race([started, late])

@@ -18,7 +18,8 @@ import {
 import { MalformedEventError, parseOrDrop, type Handler } from './router.ts'
 import type { PlatformEventName } from './topology.ts'
 
-const optional = <T extends z.ZodType>(schema: T) => schema.nullish().catch(null)
+const optional = <T extends z.ZodType>(schema: T) =>
+  schema.nullish().catch(null)
 
 const settingsUpdated = z.looseObject({
   version: z.coerce.number().int().nonnegative(),
@@ -54,7 +55,10 @@ const organizationEvent = z.looseObject({ organizationId: z.string().min(1) })
 
 const lower = (email: string | null | undefined) => email?.toLowerCase() ?? null
 
-function deletionMarkers(person: { userId: string | null; email: string | null }) {
+function deletionMarkers(person: {
+  userId: string | null
+  email: string | null
+}) {
   return [
     ...(person.userId ? [userDeletedKey(person.userId)] : []),
     ...(person.email ? [emailDeletedKey(person.email)] : [])
@@ -67,14 +71,20 @@ async function deleteRooms(deps: Deps, tx: Tx, rooms: RoomRow[]) {
 
 export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
   const settingsUpdatedHandler: Handler = async (event, tx, log) => {
-    const { version, payload: person } = parseOrDrop(settingsUpdated, event.body, event.routingKey)
+    const { version, payload: person } = parseOrDrop(
+      settingsUpdated,
+      event.body,
+      event.routingKey
+    )
     if (await deletedSince(tx, event.at, [emailDeletedKey(person.email)])) {
       log.info('settings of a deleted person, ignored')
       return {}
     }
     const name =
       person.display_name?.trim() ||
-      [person.first_name?.trim(), person.last_name?.trim()].filter(Boolean).join(' ') ||
+      [person.first_name?.trim(), person.last_name?.trim()]
+        .filter(Boolean)
+        .join(' ') ||
       null
     // Settings carry their own version: an older one is ignored.
     await tx`insert into user_settings (email, version, language, timezone, theme, avatar, name)
@@ -99,11 +109,17 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
     const isRoleChange = event.routingKey === 'b2b.member.role.changed'
     const role = member.newRole ?? member.role ?? null
     if (isRoleChange && !role) throw new MalformedEventError('no role')
-    const markers = [organizationDeletedKey(organizationId), ...deletionMarkers({ userId, email })]
+    const markers = [
+      organizationDeletedKey(organizationId),
+      ...deletionMarkers({ userId, email })
+    ]
     const object = isRoleChange
       ? memberRoleKey(organizationId, person)
       : memberDisabledKey(organizationId, person)
-    if ((await deletedSince(tx, event.at, markers)) || !(await isFresh(tx, event.at, object))) {
+    if (
+      (await deletedSince(tx, event.at, markers)) ||
+      !(await isFresh(tx, event.at, object))
+    ) {
       log.info(subject, 'older than what the copy holds, ignored')
       return subject
     }
@@ -162,7 +178,11 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
   }
 
   const organizationDeleted: Handler = async (event, tx) => {
-    const { organizationId } = parseOrDrop(organizationEvent, event.body, event.routingKey)
+    const { organizationId } = parseOrDrop(
+      organizationEvent,
+      event.body,
+      event.routingKey
+    )
     await markDeleted(tx, event.at, [organizationDeletedKey(organizationId)])
     await enterTenant(tx, organizationTenant(organizationId))
     const rooms = await tx<RoomRow[]>`select * from rooms
@@ -175,10 +195,16 @@ export function platformRoutes(deps: Deps): ReadonlyMap<string, Handler> {
   }
 
   const organizationBlocking: Handler = async (event, tx, log) => {
-    const { organizationId } = parseOrDrop(organizationEvent, event.body, event.routingKey)
+    const { organizationId } = parseOrDrop(
+      organizationEvent,
+      event.body,
+      event.routingKey
+    )
     const subject = { organizationId }
     if (
-      (await deletedSince(tx, event.at, [organizationDeletedKey(organizationId)])) ||
+      (await deletedSince(tx, event.at, [
+        organizationDeletedKey(organizationId)
+      ])) ||
       !(await isFresh(tx, event.at, organizationBlockedKey(organizationId)))
     ) {
       log.info(subject, 'older than what the copy holds, ignored')

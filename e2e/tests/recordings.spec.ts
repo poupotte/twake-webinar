@@ -1,13 +1,27 @@
 import { expect, test } from '@playwright/test'
 
-import { BBB_SERVER, closeAll, createRoom, expectInMeeting, expectNoA11yViolations, guestPage, joinAudio, moreAction, settingSwitch, signedIn, uniqueName } from './helpers'
+import {
+  BBB_SERVER,
+  closeAll,
+  createRoom,
+  expectInMeeting,
+  expectNoA11yViolations,
+  guestPage,
+  joinAudio,
+  moreAction,
+  settingSwitch,
+  signedIn,
+  uniqueName
+} from './helpers'
 
 test.afterEach(closeAll)
 
 // BBB processes a recording in a few minutes after the meeting ends
 test.setTimeout(15 * 60_000)
 
-test('a recorded meeting comes back as a recording, made public for the link', async ({ browser }) => {
+test('a recorded meeting comes back as a recording, made public for the link', async ({
+  browser
+}) => {
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Recorded')
   const friendlyId = await createRoom(page, name)
@@ -20,7 +34,9 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   await guest.goto(`/rooms/${friendlyId}/join`)
   await guest.getByLabel('Your name').fill('Rec Guest')
   await guest.getByRole('button', { name: 'Join meeting' }).click()
-  await expect(guest.getByText('Accept the recording to join this meeting.')).toBeVisible()
+  await expect(
+    guest.getByText('Accept the recording to join this meeting.')
+  ).toBeVisible()
   await guest.getByRole('checkbox', { name: /may be recorded/ }).check()
 
   await page.getByTestId('start-meeting').click()
@@ -31,14 +47,25 @@ test('a recorded meeting comes back as a recording, made public for the link', a
 
   await page.locator('[data-test="recordingIndicator"]').click()
   await page.locator('[data-test="confirmRecordingButton"]').click()
-  await expect(page.locator('[data-test="recordingIndicator"]')).toContainText(/\d\d:\d\d/, { timeout: 30_000 })
+  await expect(page.locator('[data-test="recordingIndicator"]')).toContainText(
+    /\d\d:\d\d/,
+    { timeout: 30_000 }
+  )
   await page.waitForTimeout(20_000)
 
   await page.locator('[data-test="leaveMeetingDropdown"]').click()
   await page.getByText('End session for all').click()
   // BBB asks once more, in a dialog whose button says what it does
-  const confirm = page.locator('[data-test="confirmEndMeeting"]').or(page.getByRole('dialog').getByRole('button', { name: /^(Yes|End)/ }))
-  if (await confirm.first().isVisible({ timeout: 5_000 }).catch(() => false)) await confirm.first().click()
+  const confirm = page
+    .locator('[data-test="confirmEndMeeting"]')
+    .or(page.getByRole('dialog').getByRole('button', { name: /^(Yes|End)/ }))
+  if (
+    await confirm
+      .first()
+      .isVisible({ timeout: 5_000 })
+      .catch(() => false)
+  )
+    await confirm.first().click()
 
   // meeting_ended reached the app: the recording is on its way
   // (BBB may be done with a short recording a few seconds later, so the
@@ -46,7 +73,11 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   await page.goto(`/rooms/${friendlyId}`)
   await expect(async () => {
     await page.reload()
-    await expect(page.getByText(/1 recording processing/).or(page.getByTestId('recording-row'))).toBeVisible({
+    await expect(
+      page
+        .getByText(/1 recording processing/)
+        .or(page.getByTestId('recording-row'))
+    ).toBeVisible({
       timeout: 5_000
     })
   }).toPass({ timeout: 90_000, intervals: [5_000] })
@@ -54,7 +85,9 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   // recording_ready, signed with the BBB secret, brings it in
   await expect(async () => {
     await page.reload()
-    await expect(page.getByTestId('recording-row')).toHaveCount(1, { timeout: 5_000 })
+    await expect(page.getByTestId('recording-row')).toHaveCount(1, {
+      timeout: 5_000
+    })
   }).toPass({ timeout: 12 * 60_000, intervals: [15_000] })
   const row = page.getByTestId('recording-row')
   await expect(row).toContainText(name)
@@ -64,23 +97,32 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   // it from its URL (UPLOAD intent), in the folder of the meeting recordings
   await expect(async () => {
     await page.reload()
-    await expect(row.getByRole('link', { name: 'video' })).toBeVisible({ timeout: 5_000 })
+    await expect(row.getByRole('link', { name: 'video' })).toBeVisible({
+      timeout: 5_000
+    })
   }).toPass({ timeout: 5 * 60_000, intervals: [10_000] })
   await moreAction(row, 'Save to Drive')
   const saved = page.getByRole('alert').filter({ hasText: 'is saved in Drive' })
   await expect(saved).toContainText(`"${name} `, { timeout: 120_000 })
   const fileName = /"(.+\.mp4)"/.exec(await saved.innerText())?.[1] ?? ''
   const driveLink = saved.getByRole('link', { name: 'See in Drive' })
-  await expect(driveLink).toHaveAttribute('href', /^https:\/\/user1-drive\.example\.com\/#\/file\//)
+  await expect(driveLink).toHaveAttribute(
+    'href',
+    /^https:\/\/user1-drive\.example\.com\/#\/file\//
+  )
   // Once the alert has faded in: axe reads the colors of each step of it
   await expect(saved).toHaveCSS('opacity', '1')
   await expectNoA11yViolations(page)
   await row.getByRole('button', { name: /^More actions for/ }).click()
-  await expect(page.getByRole('menuitem', { name: 'Saved to Drive' })).toBeDisabled()
+  await expect(
+    page.getByRole('menuitem', { name: 'Saved to Drive' })
+  ).toBeDisabled()
   await page.keyboard.press('Escape')
   const drive = await page.context().newPage()
   await drive.goto((await driveLink.getAttribute('href')) ?? '')
-  await expect(drive.getByText(fileName).first()).toBeVisible({ timeout: 60_000 })
+  await expect(drive.getByText(fileName).first()).toBeVisible({
+    timeout: 60_000
+  })
   await drive.screenshot({ path: 'results/drive-recording.png' })
   await drive.close()
 
@@ -97,14 +139,18 @@ test('a recorded meeting comes back as a recording, made public for the link', a
   const href = await playback.getAttribute('href')
   expect(href).toContain(`${BBB_SERVER}/playback/presentation/`)
   await anonymous.goto(href ?? '')
-  await expect(anonymous.locator('video, .video-js, #player, [class*=player]').first()).toBeVisible({ timeout: 60_000 })
+  await expect(
+    anonymous.locator('video, .video-js, #player, [class*=player]').first()
+  ).toBeVisible({ timeout: 60_000 })
   await anonymous.screenshot({ path: 'results/playback.png' })
 
   // Back to unpublished: the link shows nothing
   await row.getByLabel('Visibility').click()
   await page.getByRole('option', { name: 'Unpublished', exact: true }).click()
   await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
-  await expect(anonymous.getByText('This room has no public recording.')).toBeVisible()
+  await expect(
+    anonymous.getByText('This room has no public recording.')
+  ).toBeVisible()
 
   // The recordings page lists it; delete removes it from BBB too
   await page.goto('/recordings')

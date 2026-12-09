@@ -17,7 +17,8 @@ const STUCK_MS = 5 * 60_000
 // backend.
 const DISCONNECTED_MS = 60_000
 
-export type DeadLetterReason = 'invalid_json' | 'max_retries_exhausted' | 'dead_letter_error'
+export type DeadLetterReason =
+  'invalid_json' | 'max_retries_exhausted' | 'dead_letter_error'
 
 /** What the consumer did, for the metrics and the liveness. */
 export function consumerStats() {
@@ -46,7 +47,8 @@ export function consumerStats() {
       unsubscribed = subscriptionsFailed > 0
     },
     isUnsubscribed: () => unsubscribed,
-    isStuck: () => [...handling].some(({ since }) => Date.now() - since > STUCK_MS)
+    isStuck: () =>
+      [...handling].some(({ since }) => Date.now() - since > STUCK_MS)
   }
 }
 
@@ -61,7 +63,9 @@ export function consumerAlive(
   return () => {
     if (client.isConnected()) disconnectedSince = null
     else disconnectedSince ??= Date.now()
-    const lost = disconnectedSince !== null && Date.now() - disconnectedSince > DISCONNECTED_MS
+    const lost =
+      disconnectedSince !== null &&
+      Date.now() - disconnectedSince > DISCONNECTED_MS
     return !lost && !stats.isStuck() && !stats.isUnsubscribed()
   }
 }
@@ -82,8 +86,12 @@ export function deliveryHandler(
       outcome = await handle({
         exchange: properties.exchange,
         routingKey: properties.routingKey,
-        ...(properties.messageId !== undefined && { messageId: properties.messageId }),
-        ...(properties.timestamp !== undefined && { timestamp: properties.timestamp }),
+        ...(properties.messageId !== undefined && {
+          messageId: properties.messageId
+        }),
+        ...(properties.timestamp !== undefined && {
+          timestamp: properties.timestamp
+        }),
         body
       })
     } catch (error) {
@@ -91,11 +99,16 @@ export function deliveryHandler(
       throw error
     }
     stats.ended(started, outcome)
-    if (outcome === 'rejected') throw new DeadLetterError(`rejected ${properties.routingKey}`)
+    if (outcome === 'rejected')
+      throw new DeadLetterError(`rejected ${properties.routingKey}`)
   }
 }
 
-function client(url: string, logger: Logger, options: { prefetch: number; maxRetries?: number; stats?: ConsumerStats }) {
+function client(
+  url: string,
+  logger: Logger,
+  options: { prefetch: number; maxRetries?: number; stats?: ConsumerStats }
+) {
   const { stats } = options
   return new RabbitMQClient({
     url,
@@ -106,8 +119,12 @@ function client(url: string, logger: Logger, options: { prefetch: number; maxRet
     logger: logger.child({ component: 'amqp' }, { level: 'warn' }),
     ...(stats && {
       hooks: {
-        onReconnect: info => stats.reconnected(info),
-        onMessageDlq: info => stats.deadLetter(info.reason)
+        onReconnect: info => {
+          stats.reconnected(info)
+        },
+        onMessageDlq: info => {
+          stats.deadLetter(info.reason)
+        }
       }
     })
   })
@@ -127,8 +144,13 @@ export async function startConsumer(options: {
     stats: options.stats
   })
   await consumer.init()
-  const { exchange, routingKey, queue, deadLetterRoutingKey, options: subscribeOptions } =
-    subscription(options.queue)
+  const {
+    exchange,
+    routingKey,
+    queue,
+    deadLetterRoutingKey,
+    options: subscribeOptions
+  } = subscription(options.queue)
   await consumer.subscribe(
     exchange,
     routingKey,
@@ -146,7 +168,9 @@ export async function startConsumer(options: {
       deadLetterRoutingKey,
       message.body as Record<string, unknown>,
       {
-        ...(message.messageId !== undefined && { messageId: message.messageId }),
+        ...(message.messageId !== undefined && {
+          messageId: message.messageId
+        }),
         mandatory: true,
         headers: {
           'x-twake-bbb-exchange': message.exchange,
@@ -164,15 +188,22 @@ export async function startConsumer(options: {
 }
 
 /** Publishes the app's CloudEvents, routing key = type, with confirms. */
-export async function startPublisher(url: string, exchange: string, logger: Logger) {
+export async function startPublisher(
+  url: string,
+  exchange: string,
+  logger: Logger
+) {
   const publisher = client(url, logger, { prefetch: 1 })
   await publisher.init()
   return {
     // One attempt: the outbox relay tries again on its next pass.
     publish: (event: OutgoingEvent) =>
-      publisher.publish(exchange, event.type, { ...event }, { messageId: event.id, maxAttempts: 1 }),
+      publisher.publish(
+        exchange,
+        event.type,
+        { ...event },
+        { messageId: event.id, maxAttempts: 1 }
+      ),
     close: () => publisher.close()
   }
 }
-
-export type Publisher = Awaited<ReturnType<typeof startPublisher>>

@@ -1,21 +1,34 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { closeAll, createRoom, guestPage, settingSwitch, signedIn, uniqueName } from './helpers'
+import {
+  closeAll,
+  createRoom,
+  guestPage,
+  settingSwitch,
+  signedIn,
+  uniqueName
+} from './helpers'
 
 test.afterEach(closeAll)
 
 async function configure(page: Page, setting: string, value: string) {
   await page.goto('/admin/configuration')
-  const select = page.getByTestId('room-configuration').getByRole('combobox', { name: setting })
+  const select = page
+    .getByTestId('room-configuration')
+    .getByRole('combobox', { name: setting })
   await select.click()
   await page.getByRole('option', { name: value, exact: true }).click()
   await expect(select).toHaveText(value)
 }
 
-test('an organization admin sees its rooms and sets what members may change', async ({ browser }) => {
+test('an organization admin sees its rooms and sets what members may change', async ({
+  browser
+}) => {
   const member = await signedIn(browser, 'user3')
   // A member has no administration
-  await expect(member.page.getByRole('link', { name: 'Administration' })).toHaveCount(0)
+  await expect(
+    member.page.getByRole('link', { name: 'Administration' })
+  ).toHaveCount(0)
   await member.page.goto('/admin/settings')
   await expect(member.page).toHaveURL(/\/$/)
   const name = uniqueName('Member room')
@@ -23,7 +36,9 @@ test('an organization admin sees its rooms and sets what members may change', as
 
   const { page } = await signedIn(browser, 'user1')
   await page.getByRole('link', { name: 'Administration' }).click()
-  await expect(page.getByRole('heading', { name: 'Rooms', level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Rooms', level: 1 })
+  ).toBeVisible()
   const rooms = page.getByTestId('admin-rooms')
   await page.getByLabel('Search rooms').fill(name)
   const row = rooms.getByTestId('admin-room-row').filter({ hasText: name })
@@ -42,19 +57,29 @@ test('an organization admin sees its rooms and sets what members may change', as
     const mute = settingSwitch(member.page, 'Mute users when they join')
     await expect(mute).toBeChecked()
     await expect(mute).toBeDisabled()
-    await expect(member.page.getByText('Set by your organization')).toBeVisible()
-    await expect(member.page.getByText('Allow room to be recorded')).toHaveCount(0)
+    await expect(
+      member.page.getByText('Set by your organization')
+    ).toBeVisible()
+    await expect(
+      member.page.getByText('Allow room to be recorded')
+    ).toHaveCount(0)
 
     // Branding and the maintenance banner reach the members, the join page too
     await page.goto('/admin/settings')
-    await page.getByLabel('Maintenance banner').fill('Maintenance tonight at 22:00')
+    await page
+      .getByLabel('Maintenance banner')
+      .fill('Maintenance tonight at 22:00')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('Saved')).toBeVisible()
     await member.page.reload()
-    await expect(member.page.getByTestId('maintenance-banner')).toHaveText('Maintenance tonight at 22:00')
+    await expect(member.page.getByTestId('maintenance-banner')).toHaveText(
+      'Maintenance tonight at 22:00'
+    )
     const guest = await guestPage(browser)
     await guest.goto(`/rooms/${friendlyId}/join`)
-    await expect(guest.getByTestId('maintenance-banner')).toHaveText('Maintenance tonight at 22:00')
+    await expect(guest.getByTestId('maintenance-banner')).toHaveText(
+      'Maintenance tonight at 22:00'
+    )
   } finally {
     await configure(page, 'Mute users when they join', 'Optional')
     await configure(page, 'Allow room to be recorded', 'Optional')

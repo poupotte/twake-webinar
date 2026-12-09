@@ -17,9 +17,10 @@ if (!relayCallback()) {
   const user = await startSession()
   // Without a user, a private page is already leaving for the SSO: rendering
   // it would start a second sign-in over the first.
-  if (user || isPublicPath(window.location.pathname)) createRoot(container).render(
-    <StrictMode>
-      <App user={user} />
-    </StrictMode>
-  )
+  if (user || isPublicPath(window.location.pathname))
+    createRoot(container).render(
+      <StrictMode>
+        <App user={user} />
+      </StrictMode>
+    )
 }

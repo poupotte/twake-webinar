@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-import { closeAll, guestPage, roomRow, settingSwitch, signedIn } from './helpers'
+import {
+  closeAll,
+  guestPage,
+  roomRow,
+  settingSwitch,
+  signedIn
+} from './helpers'
 
 test.afterEach(closeAll)
 
@@ -8,7 +14,9 @@ test.afterEach(closeAll)
 // one room of user3, shared with user2, with a viewer code and mute on start.
 const FRIENDLY_ID = 'glx-imp-ort-001'
 
-test('a room imported from Greenlight goes to its owner at sign-in, link unchanged', async ({ browser }) => {
+test('a room imported from Greenlight goes to its owner at sign-in, link unchanged', async ({
+  browser
+}) => {
   const { page } = await signedIn(browser, 'user3')
   const row = roomRow(page, 'Greenlight weekly')
   await expect(row).toBeVisible()
@@ -20,7 +28,9 @@ test('a room imported from Greenlight goes to its owner at sign-in, link unchang
   // Shared in Greenlight: shared here once user2 signs in
   const colleague = await signedIn(browser, 'user2')
   await colleague.page.goto('/shared')
-  await expect(roomRow(colleague.page, 'Greenlight weekly')).toContainText('Shared by')
+  await expect(roomRow(colleague.page, 'Greenlight weekly')).toContainText(
+    'Shared by'
+  )
 
   // The old link still opens the room
   const guest = await guestPage(browser)

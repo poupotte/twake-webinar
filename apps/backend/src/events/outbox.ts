@@ -40,7 +40,10 @@ export async function relayOutbox(
       try {
         await publish(row.event)
       } catch (error) {
-        log.warn({ err: error, id: row.event.id, type: row.event.type }, 'event not sent, retried')
+        log.warn(
+          { err: error, id: row.event.id, type: row.event.type },
+          'event not sent, retried'
+        )
         await tx`update outbox set attempts = attempts + 1 where id = ${row.id}`
         break
       }
@@ -50,7 +53,11 @@ export async function relayOutbox(
   })
 }
 
-export function startRelay(sql: Sql, publish: PublishEvent, log: Logger): () => Promise<void> {
+export function startRelay(
+  sql: Sql,
+  publish: PublishEvent,
+  log: Logger
+): () => Promise<void> {
   let timer: NodeJS.Timeout | undefined
   let stopped = false
   let running: Promise<void> = Promise.resolve()

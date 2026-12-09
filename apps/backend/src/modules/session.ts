@@ -42,7 +42,9 @@ export async function onFirstSeen(
       delete from room_invites where email = ${identity.email}
       returning room_id`
     for (const { room_id } of invites) {
-      const [room] = await tx<Pick<RoomRow, 'id' | 'friendly_id' | 'name' | 'owner_id'>[]>`
+      const [room] = await tx<
+        Pick<RoomRow, 'id' | 'friendly_id' | 'name' | 'owner_id'>[]
+      >`
         with added as (
           insert into room_members (room_id, org_id, user_id, email, name)
           select r.id, r.org_id, ${identity.userId}, ${identity.email}, ${identity.name}
@@ -61,7 +63,9 @@ export async function onFirstSeen(
         data: {
           room: { id: room.id, friendlyId: room.friendly_id, name: room.name },
           url: `${appUrl}/rooms/${room.friendly_id}`,
-          recipients: [{ uuid: identity.userId, email: identity.email, reason: 'shared' }]
+          recipients: [
+            { uuid: identity.userId, email: identity.email, reason: 'shared' }
+          ]
         }
       })
     }
@@ -191,8 +195,11 @@ export function registerSession(
       .object({ q: z.string().trim().max(100).default('') })
       .parse(request.query).q
     const pattern = `%${q.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`
-    const known = await inTenant(deps.sql, user.tenant, tx =>
-      tx<{ user_id: string; email: string; name: string | null }[]>`
+    const known = await inTenant(
+      deps.sql,
+      user.tenant,
+      tx =>
+        tx<{ user_id: string; email: string; name: string | null }[]>`
         select user_id, email, name from org_members
         where org_id = ${organizationId} and not disabled
           and user_id <> ${user.identity.userId}
@@ -212,7 +219,10 @@ export function registerSession(
         user.identity.email,
         q
       )) {
-        if (!people.has(contact.email) && contact.email !== user.identity.email) {
+        if (
+          !people.has(contact.email) &&
+          contact.email !== user.identity.email
+        ) {
           people.set(contact.email, { userId: null, ...contact })
         }
       }

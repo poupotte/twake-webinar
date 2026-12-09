@@ -30,7 +30,11 @@ export interface RowMenuProps {
   'data-testid'?: string
 }
 
-export function RowMenu({ label, items, ...rest }: RowMenuProps): ReactElement | null {
+export function RowMenu({
+  label,
+  items,
+  ...rest
+}: RowMenuProps): ReactElement | null {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)
   const theme = useTheme()
@@ -43,7 +47,9 @@ export function RowMenu({ label, items, ...rest }: RowMenuProps): ReactElement |
           aria-label={label}
           aria-haspopup="menu"
           aria-expanded={open}
-          onClick={() => setOpen(value => !value)}
+          onClick={() => {
+            setOpen(value => !value)
+          }}
           data-testid={rest['data-testid']}
         >
           <Icon icon={Dots} />
@@ -75,11 +81,16 @@ export function RowMenu({ label, items, ...rest }: RowMenuProps): ReactElement |
               }}
             >
               <ListItemIcon>
-                <Icon icon={item.icon} {...(item.danger ? { color: theme.palette.error.main } : {})} />
+                <Icon
+                  icon={item.icon}
+                  {...(item.danger ? { color: theme.palette.error.main } : {})}
+                />
               </ListItemIcon>
               <ListItemText
                 primary={item.label}
-                slotProps={item.danger ? { primary: { color: 'error' } } : undefined}
+                slotProps={
+                  item.danger ? { primary: { color: 'error' } } : undefined
+                }
               />
             </ActionsMenuItem>
           ))}

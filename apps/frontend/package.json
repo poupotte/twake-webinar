@@ -7,14 +7,17 @@
     "dev": "rsbuild dev",
     "build": "rsbuild build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "rs lint -c ../../rstack.config.mjs --singleThreaded",
+    "format": "rs fmt -c ../../rstack.config.mjs",
+    "format:check": "rs fmt --check -c ../../rstack.config.mjs",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@linagora/twake-bar": "^1.0.0",
     "@linagora/twake-css": "^1.0.0",
-    "@linagora/twake-feedback": "^1.1.1",
     "@linagora/twake-icons": "^2.14.0",
     "@linagora/twake-mui": "^14.4.0",
     "@linagora/twake-oidc": "^1.0.0",
@@ -23,12 +26,10 @@
     "@tanstack/react-query": "^5.104.1",
     "@twake-bbb/api-contract": "*",
     "cozy-interapp": "0.24.2",
-    "openid-client": "^6.8.8",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.4.0",
-    "twake-i18n": "^0.7.1",
-    "zod": "^4.6.5"
+    "twake-i18n": "^0.7.1"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.2.11",

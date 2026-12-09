@@ -10,19 +10,19 @@ Build from the repository root: `docker build -f apps/<app>/Dockerfile .`
 
 ## Backend environment
 
-| Variable | |
-|---|---|
-| `APP_URL` | Public URL of the app, also the base of the BBB callbacks |
-| `CALLBACK_URL` | Another base for the callbacks, when BBB reaches the app elsewhere |
-| `DATABASE_URL` | Serving role: not owner, not superuser |
-| `DATABASE_MIGRATION_URL`, `MIGRATE_ON_START` | Owner role, to migrate at start |
-| `RABBITMQ_URL`, `RABBITMQ_QUEUE`, `RABBITMQ_ACTIVITY_EXCHANGE` | |
-| `RABBITMQ_MAX_ATTEMPTS`, `RABBITMQ_DELIVERY_LIMIT` | Attempts of a failing event before its dead letter queue (10), deliveries before the broker dead letters it (20) |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE` | Confidential client for introspection; the audience is the public client |
-| `BBB_URL`, `BBB_SECRET` | `https://<bbb>/bigbluebutton` and its shared secret |
-| `CALLBACK_SECRET` | 32 characters or more; signs `meeting_ended` and the presentation links |
-| `CONTACTS_SEARCH_URL`, `CONTACTS_SEARCH_SECRET` | Optional people search |
-| `B2C_ROOM_LIMIT`, `B2C_CAN_RECORD`, `PRESENTATION_MAX_BYTES`, `JOIN_RATE_PER_MINUTE`, `POLL_SECONDS`, `METRICS_PORT` | |
+| Variable                                                                                                             |                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`                                                                                                            | Public URL of the app, also the base of the BBB callbacks                                                        |
+| `CALLBACK_URL`                                                                                                       | Another base for the callbacks, when BBB reaches the app elsewhere                                               |
+| `DATABASE_URL`                                                                                                       | Serving role: not owner, not superuser                                                                           |
+| `DATABASE_MIGRATION_URL`, `MIGRATE_ON_START`                                                                         | Owner role, to migrate at start                                                                                  |
+| `RABBITMQ_URL`, `RABBITMQ_QUEUE`, `RABBITMQ_ACTIVITY_EXCHANGE`                                                       |                                                                                                                  |
+| `RABBITMQ_MAX_ATTEMPTS`, `RABBITMQ_DELIVERY_LIMIT`                                                                   | Attempts of a failing event before its dead letter queue (10), deliveries before the broker dead letters it (20) |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE`                                               | Confidential client for introspection; the audience is the public client                                         |
+| `BBB_URL`, `BBB_SECRET`                                                                                              | `https://<bbb>/bigbluebutton` and its shared secret                                                              |
+| `CALLBACK_SECRET`                                                                                                    | 32 characters or more; signs `meeting_ended` and the presentation links                                          |
+| `CONTACTS_SEARCH_URL`, `CONTACTS_SEARCH_SECRET`                                                                      | Optional people search                                                                                           |
+| `B2C_ROOM_LIMIT`, `B2C_CAN_RECORD`, `PRESENTATION_MAX_BYTES`, `JOIN_RATE_PER_MINUTE`, `POLL_SECONDS`, `METRICS_PORT` |                                                                                                                  |
 
 ## Frontend environment
 

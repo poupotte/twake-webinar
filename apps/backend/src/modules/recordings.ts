@@ -69,7 +69,9 @@ export async function syncRecordings(
   tx: Tx,
   room: RoomRow
 ): Promise<number> {
-  const recordings = await deps.bbb.getRecordings({ meetingId: room.meeting_id })
+  const recordings = await deps.bbb.getRecordings({
+    meetingId: room.meeting_id
+  })
   const ids = recordings.map(recording => recording.recordId)
   for (const recording of recordings) await keepRecording(tx, room, recording)
   await tx`delete from recordings where room_id = ${room.id}
@@ -124,29 +126,48 @@ export function registerRecordings(
   app.get('/api/rooms/:friendlyId/recordings', async (request, reply) => {
     const user = await requireUser(resolve, request, reply)
     if (!user) return reply
-    return withRoom(deps, user, request.params, 'listRecordings', reply, async (tx, room) => {
-      const rows = await tx<RecordingRow[]>`
+    return withRoom(
+      deps,
+      user,
+      request.params,
+      'listRecordings',
+      reply,
+      async (tx, room) => {
+        const rows = await tx<RecordingRow[]>`
         select g.*, r.friendly_id, r.name as room_name
         from recordings g join rooms r on r.id = g.room_id
         where g.room_id = ${room.row.id} order by g.recorded_at desc`
-      return { recordings: rows.map(recordingOf) }
-    })
+        return { recordings: rows.map(recordingOf) }
+      }
+    )
   })
 
   // Asks BBB again, as Greenlight's resync.
-  app.post('/api/rooms/:friendlyId/recordings/resync', async (request, reply) => {
-    const user = await requireUser(resolve, request, reply)
-    if (!user) return reply
-    return withRoom(deps, user, request.params, 'manageRecordings', reply, async (tx, room) => ({
-      count: await syncRecordings(deps, tx, room.row)
-    }))
-  })
+  app.post(
+    '/api/rooms/:friendlyId/recordings/resync',
+    async (request, reply) => {
+      const user = await requireUser(resolve, request, reply)
+      if (!user) return reply
+      return withRoom(
+        deps,
+        user,
+        request.params,
+        'manageRecordings',
+        reply,
+        async (tx, room) => ({
+          count: await syncRecordings(deps, tx, room.row)
+        })
+      )
+    }
+  )
 
   // Every recording of the rooms they own or share.
   app.get('/api/recordings', async (request, reply) => {
     const user = await requireUser(resolve, request, reply)
     if (!user) return reply
-    const q = z.object({ q: z.string().max(100).default('') }).parse(request.query).q
+    const q = z
+      .object({ q: z.string().max(100).default('') })
+      .parse(request.query).q
     return inTenant(deps.sql, user.tenant, async tx => {
       const rows = await tx<RecordingRow[]>`
         select g.*, r.friendly_id, r.name as room_name
@@ -175,7 +196,8 @@ export function registerRecordings(
       if (!can(actorOf(user), roomFacts(room), 'manageRecordings')) return 403
       if (body.data.visibility) {
         const allowed = room.row.org_id
-          ? (await organizationSettings(tx, room.row.org_id)).allowedVisibilities
+          ? (await organizationSettings(tx, room.row.org_id))
+              .allowedVisibilities
           : (['Published', 'Unpublished'] as Visibility[])
         if (!allowed.includes(body.data.visibility)) return 409
         await setVisibility(deps, recordId, body.data.visibility)
@@ -195,7 +217,8 @@ export function registerRecordings(
     })
     if (outcome === 404) return reply.code(404).send({ error: 'not_found' })
     if (outcome === 403) return reply.code(403).send({ error: 'forbidden' })
-    if (outcome === 409) return reply.code(409).send({ error: 'visibility_not_allowed' })
+    if (outcome === 409)
+      return reply.code(409).send({ error: 'visibility_not_allowed' })
     return outcome
   })
 
@@ -209,14 +232,16 @@ export function registerRecordings(
     if (!params.success) return reply.code(404).send({ error: 'not_found' })
     const url = await inTenant(deps.sql, user.tenant, async tx => {
       const room = await recordingRoom(tx, params.data.recordId)
-      if (!room || !can(actorOf(user), roomFacts(room), 'listRecordings')) return 404
+      if (!room || !can(actorOf(user), roomFacts(room), 'listRecordings'))
+        return 404
       const [row] = await tx<Pick<RecordingRow, 'formats'>[]>`
         select formats from recordings where record_id = ${params.data.recordId}`
       return (row && videoFileUrl(row.formats)) ?? 409
     })
     if (url === 404) return reply.code(404).send({ error: 'not_found' })
     const size = url === 409 ? null : await deps.bbb.fileSize(url)
-    if (url === 409 || size === null) return reply.code(409).send({ error: 'no_file' })
+    if (url === 409 || size === null)
+      return reply.code(409).send({ error: 'no_file' })
     return { url, size } satisfies RecordingFile
   })
 
@@ -233,30 +258,46 @@ export function registerRecordings(
       await tx`delete from recordings where record_id = ${params.data.recordId}`
       return 204
     })
-    return reply.code(outcome).send(outcome === 204 ? undefined : { error: outcome === 404 ? 'not_found' : 'forbidden' })
+    return reply
+      .code(outcome)
+      .send(
+        outcome === 204
+          ? undefined
+          : { error: outcome === 404 ? 'not_found' : 'forbidden' }
+      )
   })
 
   // The public recordings on a room's page, for anyone with its link.
-  app.get('/api/rooms/:friendlyId/public-recordings', async (request, reply) => {
-    const params = z.object({ friendlyId: z.string().regex(FRIENDLY_ID) }).safeParse(request.params)
-    if (!params.success) return reply.code(404).send({ error: 'not_found' })
-    const tenant = await publicRoomTenant(deps.sql, params.data.friendlyId)
-    if (!tenant) return reply.code(404).send({ error: 'not_found' })
-    return inTenant(
-      deps.sql,
-      { organizationId: tenant.organizationId, userId: null, email: null, roomId: tenant.id },
-      async tx => {
-        const rows = await tx<RecordingRow[]>`
+  app.get(
+    '/api/rooms/:friendlyId/public-recordings',
+    async (request, reply) => {
+      const params = z
+        .object({ friendlyId: z.string().regex(FRIENDLY_ID) })
+        .safeParse(request.params)
+      if (!params.success) return reply.code(404).send({ error: 'not_found' })
+      const tenant = await publicRoomTenant(deps.sql, params.data.friendlyId)
+      if (!tenant) return reply.code(404).send({ error: 'not_found' })
+      return inTenant(
+        deps.sql,
+        {
+          organizationId: tenant.organizationId,
+          userId: null,
+          email: null,
+          roomId: tenant.id
+        },
+        async tx => {
+          const rows = await tx<RecordingRow[]>`
           select g.*, r.friendly_id, r.name as room_name
           from recordings g join rooms r on r.id = g.room_id
           where g.room_id = ${tenant.id}
           order by g.recorded_at desc`
-        return {
-          recordings: rows
-            .filter(row => isPublicVisibility(row.visibility))
-            .map(recordingOf)
+          return {
+            recordings: rows
+              .filter(row => isPublicVisibility(row.visibility))
+              .map(recordingOf)
+          }
         }
-      }
-    )
-  })
+      )
+    }
+  )
 }

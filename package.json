@@ -11,13 +11,19 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "rs lint --singleThreaded && knip",
+    "format": "rs fmt",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "check": "knip && npm run check --workspaces --if-present"
   },
   "devDependencies": {
+    "@tanstack/eslint-plugin-query": "^5.104.1",
     "@types/node": "^24.19.1",
-    "prettier": "^3.9.9",
+    "@vitest/eslint-plugin": "^1.6.27",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "knip": "^6.43.0",
+    "rstack": "0.10.1",
     "typescript": "~6.0.3",
     "vitest": "^5.0.3"
   }

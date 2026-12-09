@@ -96,6 +96,7 @@ export async function discoverIdentityProvider(options: {
       const userinfo = await client.fetchUserInfo(
         config,
         accessToken,
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- the subjects are compared below, refusing the token instead of throwing
         client.skipSubjectCheck
       )
       const parsed = userinfoSchema.safeParse(userinfo)
