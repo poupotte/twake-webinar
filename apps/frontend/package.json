@@ -19,7 +19,7 @@
     "@linagora/twake-bar": "^1.4.1",
     "@linagora/twake-css": "^1.0.0",
     "@linagora/twake-feedback": "^1.1.4",
-    "@linagora/twake-icons": "^2.14.0",
+    "@linagora/twake-icons": "^3.4.0",
     "@linagora/twake-mui": "^14.4.0",
     "@linagora/twake-oidc": "^1.0.0",
     "@linagora/twake-sdk": "^1.4.0",
