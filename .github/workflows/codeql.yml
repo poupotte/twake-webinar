@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      # Reading its own run, which a private repository does not grant by default
+      actions: read
       contents: read
       security-events: write
     strategy:
