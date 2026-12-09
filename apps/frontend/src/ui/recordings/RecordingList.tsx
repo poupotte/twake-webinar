@@ -101,10 +101,11 @@ function RecordingRow({
         className="u-miw-4"
       />
       <div className="u-flex u-flex-items-center u-flex-wrap">
-        {recording.formats.map(format => (
+        {recording.formats.map((format, index) => (
           <Button
             variant="outlined"
             key={format.type}
+            className={index > 0 ? 'u-ml-half' : undefined}
             size="small"
             component="a"
             href={format.url}
