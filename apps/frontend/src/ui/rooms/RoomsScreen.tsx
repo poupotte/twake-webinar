@@ -14,7 +14,7 @@ import {
   Tooltip,
   Typography
 } from '@linagora/twake-mui'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { Link as RouterLink, Navigate, useParams } from 'react-router'
 
 import { ApiError } from '@/application/api'
@@ -30,7 +30,7 @@ import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
 import { useRoom, useRooms, useStartMeeting } from '@/ui/queries/rooms'
 import { RoomDetail } from '@/ui/rooms/RoomDetail'
 import { useCopyLink } from '@/ui/rooms/roomLink'
-import { useBarSearch } from '@/ui/shell/BarSearch'
+import { ListSearch } from '@/ui/shell/ListSearch'
 import { useNewRoom } from '@/ui/shell/Shell'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 const BASE: Record<RoomScope, string> = { mine: '/rooms', shared: '/shared' }
@@ -116,7 +116,7 @@ function RoomList({
 }): ReactElement {
   const t = useT()
   const newRoom = useNewRoom()
-  const search = useBarSearch(t('rooms.search'))
+  const [search, setSearch] = useState('')
   const title = scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle')
   const rooms = useRooms()
   const inScope = (rooms.data ?? []).filter(room => isInScope(room, scope))
@@ -134,6 +134,11 @@ function RoomList({
     ))
   return (
     <>
+      <ListSearch
+        label={t('rooms.search')}
+        value={search}
+        onChange={setSearch}
+      />
       <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
         <Typography
           variant="h3"

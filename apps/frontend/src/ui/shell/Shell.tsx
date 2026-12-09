@@ -37,7 +37,6 @@ import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
 import { Banner } from '@/ui/shell/Banner'
-import { BarSearchProvider } from '@/ui/shell/BarSearch'
 import { PlatformBar } from '@/ui/shell/PlatformBar'
 import { AppFeedback } from '@/ui/shell/AppFeedback'
 
@@ -135,87 +134,85 @@ export function Shell(): ReactElement {
   }
   return (
     <NewRoomContext.Provider value={openNewRoom}>
-      <BarSearchProvider>
-        <AppFrame
-          top={
-            <>
-              <PlatformBar />
-              <Banner message={me.data?.maintenanceBanner} />
-            </>
-          }
-        >
-          <Layout withTopBar={false}>
-            <Sidebar aria-label={t('nav.label')}>
-              <DesktopOnly className="u-ph-1 u-pt-1">
-                <SidebarButton
-                  fullWidth
-                  startIcon={<Icon icon={Plus} size={12} />}
-                  onClick={openNewRoom}
-                >
-                  {t('rooms.new')}
-                </SidebarButton>
-              </DesktopOnly>
-              <Nav>
-                {entries.map(entry => (
+      <AppFrame
+        top={
+          <>
+            <PlatformBar />
+            <Banner message={me.data?.maintenanceBanner} />
+          </>
+        }
+      >
+        <Layout withTopBar={false}>
+          <Sidebar aria-label={t('nav.label')}>
+            <DesktopOnly className="u-ph-1 u-pt-1">
+              <SidebarButton
+                fullWidth
+                startIcon={<Icon icon={Plus} size={12} />}
+                onClick={openNewRoom}
+              >
+                {t('rooms.new')}
+              </SidebarButton>
+            </DesktopOnly>
+            <Nav>
+              {entries.map(entry => (
+                <NavEntry
+                  key={entry.to}
+                  to={entry.to}
+                  selected={entry.match(pathname)}
+                  icon={entry.icon}
+                  label={t(entry.key)}
+                />
+              ))}
+              {!mobile &&
+                pathname.startsWith('/admin') &&
+                ADMIN_SECTIONS.map(section => (
                   <NavEntry
-                    key={entry.to}
-                    to={entry.to}
-                    selected={entry.match(pathname)}
-                    icon={entry.icon}
-                    label={t(entry.key)}
+                    key={section}
+                    variant="secondary"
+                    to={`/admin/${section}`}
+                    selected={pathname.startsWith(`/admin/${section}`)}
+                    label={t(`admin.tabs.${section}`)}
                   />
                 ))}
-                {!mobile &&
-                  pathname.startsWith('/admin') &&
-                  ADMIN_SECTIONS.map(section => (
-                    <NavEntry
-                      key={section}
-                      variant="secondary"
-                      to={`/admin/${section}`}
-                      selected={pathname.startsWith(`/admin/${section}`)}
-                      label={t(`admin.tabs.${section}`)}
-                    />
-                  ))}
-              </Nav>
-            </Sidebar>
-            <Main>
-              <Content role={undefined}>
-                <ViewRoot ref={content} tabIndex={-1}>
-                  {me.isPending ? (
-                    <CircularProgress
-                      className="u-m-auto"
-                      aria-label={t('app.loading')}
-                    />
-                  ) : me.isError ? (
-                    <Alert severity="error" className="u-m-2">
-                      {t('app.error')}
-                    </Alert>
-                  ) : (
-                    <Outlet />
-                  )}
-                </ViewRoot>
-              </Content>
-            </Main>
-          </Layout>
-        </AppFrame>
-        {!pathname.startsWith('/admin') && (
-          <FabSlot>
-            <ExtendableFab
-              color="primary"
-              label={t('rooms.new')}
-              icon={Plus}
-              onClick={openNewRoom}
-            />
-          </FabSlot>
-        )}
-        <NewRoomDialog
-          open={creating}
-          onClose={() => {
-            setCreating(false)
-          }}
-        />
-        <AppFeedback />
-      </BarSearchProvider>
+            </Nav>
+          </Sidebar>
+          <Main>
+            <Content role={undefined}>
+              <ViewRoot ref={content} tabIndex={-1}>
+                {me.isPending ? (
+                  <CircularProgress
+                    className="u-m-auto"
+                    aria-label={t('app.loading')}
+                  />
+                ) : me.isError ? (
+                  <Alert severity="error" className="u-m-2">
+                    {t('app.error')}
+                  </Alert>
+                ) : (
+                  <Outlet />
+                )}
+              </ViewRoot>
+            </Content>
+          </Main>
+        </Layout>
+      </AppFrame>
+      {!pathname.startsWith('/admin') && (
+        <FabSlot>
+          <ExtendableFab
+            color="primary"
+            label={t('rooms.new')}
+            icon={Plus}
+            onClick={openNewRoom}
+          />
+        </FabSlot>
+      )}
+      <NewRoomDialog
+        open={creating}
+        onClose={() => {
+          setCreating(false)
+        }}
+      />
+      <AppFeedback />
     </NewRoomContext.Provider>
   )
 }

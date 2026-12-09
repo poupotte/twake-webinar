@@ -1,22 +1,23 @@
 import { Videos } from '@linagora/twake-icons'
 import { Alert, Empty, ListSkeleton, Typography } from '@linagora/twake-mui'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
 import { useMyRecordings } from '@/ui/queries/recordings'
 import { RecordingList } from '@/ui/recordings/RecordingList'
-import { useBarSearch } from '@/ui/shell/BarSearch'
+import { ListSearch } from '@/ui/shell/ListSearch'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
 export function RecordingsScreen(): ReactElement {
   const t = useT()
   const me = useMe()
-  const q = useBarSearch(t('recordings.search'))
+  const [q, setQ] = useState('')
   useDocumentTitle(t('recordings.title'))
   const recordings = useMyRecordings(q)
   return (
     <div className="u-p-2 u-ov-auto">
+      <ListSearch label={t('recordings.search')} value={q} onChange={setQ} />
       <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
         <Typography
           variant="h3"

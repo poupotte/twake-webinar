@@ -18,7 +18,7 @@ import { RowMenu } from '@/ds/RowMenu/RowMenu'
 import { AdminView } from '@/ui/admin/AdminView'
 import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
 import { useAdminDeleteRoom, useAdminRooms } from '@/ui/queries/admin'
-import { useBarSearch } from '@/ui/shell/BarSearch'
+import { ListSearch } from '@/ui/shell/ListSearch'
 
 function AdminRoomRow({
   room,
@@ -95,11 +95,16 @@ function AdminRoomRow({
 
 export function RoomsAdmin(): ReactElement {
   const t = useT()
-  const q = useBarSearch(t('rooms.search'))
+  const [q, setQ] = useState('')
   const rooms = useAdminRooms(q)
   const remove = useAdminDeleteRoom()
   return (
-    <AdminView section="rooms">
+    <AdminView
+      section="rooms"
+      search={
+        <ListSearch label={t('rooms.search')} value={q} onChange={setQ} />
+      }
+    >
       {rooms.isPending && <ListSkeleton count={4} />}
       {rooms.data?.length === 0 && (
         <Typography color="text.secondary">{t('rooms.noMatch')}</Typography>

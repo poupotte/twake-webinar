@@ -5,12 +5,14 @@ import type { AdminSection } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
-/** A section of the administration: its title, then its content */
+/** A section of the administration: a search, its title, then its content */
 export function AdminView({
   section,
+  search,
   children
 }: {
   section: AdminSection
+  search?: ReactNode
   children: ReactNode
 }): ReactElement {
   const t = useT()
@@ -18,6 +20,7 @@ export function AdminView({
   useDocumentTitle(`${title} - ${t('admin.title')}`)
   return (
     <div className="u-p-2 u-ov-auto">
+      {search}
       <Typography variant="body2" color="text.secondary">
         {t('admin.title')}
       </Typography>

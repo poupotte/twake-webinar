@@ -1,19 +1,24 @@
 import { ListSkeleton, Typography } from '@linagora/twake-mui'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { VISIBILITIES } from '@/domain/recording'
 import { AdminView } from '@/ui/admin/AdminView'
 import { useT } from '@/ui/i18n/useI18n'
 import { useAdminRecordings } from '@/ui/queries/admin'
 import { RecordingList } from '@/ui/recordings/RecordingList'
-import { useBarSearch } from '@/ui/shell/BarSearch'
+import { ListSearch } from '@/ui/shell/ListSearch'
 
 export function RecordingsAdmin(): ReactElement {
   const t = useT()
-  const q = useBarSearch(t('recordings.search'))
+  const [q, setQ] = useState('')
   const recordings = useAdminRecordings(q)
   return (
-    <AdminView section="recordings">
+    <AdminView
+      section="recordings"
+      search={
+        <ListSearch label={t('recordings.search')} value={q} onChange={setQ} />
+      }
+    >
       {recordings.isPending && <ListSkeleton count={4} />}
       {recordings.data?.length === 0 && (
         <Typography color="text.secondary">{t('recordings.empty')}</Typography>
