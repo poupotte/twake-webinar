@@ -1,5 +1,5 @@
 // Tenant isolation, against a real PostgreSQL with the serving role (not the
-// owner, no BYPASSRLS): RLS_DATABASE_URL=postgres://twake_bbb:...@host/db.
+// owner, no BYPASSRLS): RLS_DATABASE_URL=postgres://twake_webinar:...@host/db.
 // Every case runs in a transaction that is rolled back.
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'

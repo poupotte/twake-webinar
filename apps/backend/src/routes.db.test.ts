@@ -1,5 +1,5 @@
 // The routes against a real PostgreSQL, with the serving role and fakes of BBB
-// and the SSO: RLS_DATABASE_URL=postgres://twake_bbb:...@host/db. The cases
+// and the SSO: RLS_DATABASE_URL=postgres://twake_webinar:...@host/db. The cases
 // run in order, as one story, with organizations and people of their own, and
 // remove their rows.
 import { createHmac, randomUUID } from 'node:crypto'

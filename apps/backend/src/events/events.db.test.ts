@@ -1,5 +1,5 @@
 // The event pipeline against a real PostgreSQL, with the serving role:
-// RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb. Each case uses
+// RLS_DATABASE_URL=postgres://twake_webinar:...@host/twake_webinar. Each case uses
 // keys of its own and removes its rows.
 import { randomUUID } from 'node:crypto'
 import { inArray, like, or, sql } from 'drizzle-orm'

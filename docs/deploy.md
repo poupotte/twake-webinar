@@ -92,7 +92,7 @@ again at start, as a quorum queue and a topic exchange.
 
 ```sh
 GREENLIGHT_DATABASE_URL=postgres://<read-only>@<greenlight-db>/greenlight \
-DATABASE_MIGRATION_URL=postgres://twake_bbb_owner:...@<db>/twake_bbb \
+DATABASE_MIGRATION_URL=postgres://twake_webinar_owner:...@<db>/twake_webinar \
 node src/tools/importGreenlight.ts --storage /path/to/greenlight/storage [--organization <org_id>] [--dry-run]
 ```
 

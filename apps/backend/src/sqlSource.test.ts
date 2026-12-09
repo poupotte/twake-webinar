@@ -1,5 +1,5 @@
 // The files of sql/functions against a migrated PostgreSQL:
-// RLS_DATABASE_URL=postgres://twake_bbb:...@host/db.
+// RLS_DATABASE_URL=postgres://twake_webinar:...@host/db.
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'

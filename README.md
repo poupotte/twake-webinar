@@ -33,7 +33,7 @@ frontend (`:3000`), once `OIDC_CLIENT_SECRET`, `BBB_URL`, `BBB_SECRET` and
   settings are in `rstack.config.mjs`; `npm run format` formats.
 - Unit tests: `npx vitest run` in `apps/backend`.
 - Isolation, event and route tests: the same with
-  `RLS_DATABASE_URL=postgres://twake_bbb:...@host/twake_bbb_test`, the serving
+  `RLS_DATABASE_URL=postgres://twake_webinar:...@host/twake_webinar_test`, the serving
   role on a database of their own, migrated like the app's: the event tests
   write to the outbox and the inbox, which the running backend reads.
 - Schema changes: edit a `schema.ts`, run `npm run db:generate` in

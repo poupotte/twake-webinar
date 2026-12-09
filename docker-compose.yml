@@ -37,7 +37,7 @@ services:
       # The backend refuses a superuser role, which would bypass row level security.
       - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'twake_bbb']
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'twake_webinar']
       interval: 5s
       retries: 10
 
@@ -55,8 +55,8 @@ services:
       - '127.0.0.1:8080:8080'
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
-      DATABASE_URL: postgres://twake_bbb:twake_bbb@postgres:5432/twake_bbb
-      DATABASE_MIGRATION_URL: postgres://twake_bbb_owner:twake_bbb_owner@postgres:5432/twake_bbb
+      DATABASE_URL: postgres://twake_webinar:twake_webinar@postgres:5432/twake_webinar
+      DATABASE_MIGRATION_URL: postgres://twake_webinar_owner:twake_webinar_owner@postgres:5432/twake_webinar
       MIGRATE_ON_START: 'true'
       APP_URL: ${APP_URL:-http://localhost:3000}
       OIDC_ISSUER: ${OIDC_ISSUER:-https://sign-up.twake.app/}
