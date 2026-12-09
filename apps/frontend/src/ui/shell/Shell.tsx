@@ -1,7 +1,6 @@
 import { Gear, Home, Icon, Plus, Sharings, Videos } from '@linagora/twake-icons'
 import {
   Alert,
-  Button,
   CircularProgress,
   Content,
   ExtendableFab,
@@ -32,6 +31,7 @@ import {
   FabSlot,
   ViewRoot
 } from '@/ds/AppFrame/AppFrame'
+import { SidebarButton } from '@/ds/SidebarButton/SidebarButton'
 import { ADMIN_SECTIONS } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
@@ -145,15 +145,13 @@ export function Shell(): ReactElement {
         <Layout withTopBar={false}>
           <Sidebar aria-label={t('nav.label')}>
             <DesktopOnly className="u-ph-1 u-pt-1">
-              <Button
-                variant="contained"
-                size="large"
+              <SidebarButton
                 fullWidth
-                startIcon={<Icon icon={Plus} />}
+                startIcon={<Icon icon={Plus} size={12} />}
                 onClick={openNewRoom}
               >
                 {t('rooms.new')}
-              </Button>
+              </SidebarButton>
             </DesktopOnly>
             <Nav>
               {entries.map(entry => (
