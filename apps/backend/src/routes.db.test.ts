@@ -342,7 +342,8 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
 
     const found = await call<{ people: { email: string }[] }>(
       'GET',
-      '/api/people?q=da',
+      // Not a prefix of the random hex suffix of the other addresses
+      '/api/people?q=dan',
       alice
     )
     expect(found.body.people.map(p => p.email)).toEqual([dan.email])
