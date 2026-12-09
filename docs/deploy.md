@@ -75,10 +75,10 @@ again at start, as a quorum queue and a topic exchange.
 
 ## SSO clients
 
-- `twake-bbb`: public, PKCE, redirect `https://<app>/auth/callback`,
+- `twake-webinar`: public, PKCE, redirect `https://<app>/auth/callback`,
   back-channel logout to the backend, claims `org_id`, `org_role`, `uuid`,
   `workplaceFqdn`.
-- `twake-bbb-backend`: confidential, for introspection.
+- `twake-webinar-backend`: confidential, for introspection.
 
 ## BigBlueButton
 

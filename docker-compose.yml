@@ -60,8 +60,8 @@ services:
       MIGRATE_ON_START: 'true'
       APP_URL: ${APP_URL:-http://localhost:3000}
       OIDC_ISSUER: ${OIDC_ISSUER:-https://sign-up.twake.app/}
-      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-twake-bbb-backend}
-      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-twake-bbb}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-twake-webinar-backend}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-twake-webinar}
       # No fallback for the secrets and the BBB server: the backend refuses to
       # start without them. Not `:?` either, which would also stop
       # `docker compose up` without the app profile and the e2e stack that
@@ -81,7 +81,7 @@ services:
     environment:
       API_UPSTREAM: http://backend:8080
       SSO_BASE_URL: ${SSO_BASE_URL:-https://sign-up.twake.app/}
-      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-twake-bbb}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-twake-webinar}
       SSO_SCOPE: ${SSO_SCOPE:-openid email profile}
       SSO_REDIRECT_URI: ${SSO_REDIRECT_URI:-http://localhost:3000/auth/callback}
       SSO_POST_LOGOUT_REDIRECT: ${SSO_POST_LOGOUT_REDIRECT:-http://localhost:3000/}

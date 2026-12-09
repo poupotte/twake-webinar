@@ -93,7 +93,7 @@ services:
       - '127.0.0.1:3400:8080'
     environment:
       SSO_BASE_URL: https://oidc:8444
-      SSO_CLIENT_ID: twake-bbb
+      SSO_CLIENT_ID: twake-webinar
       SSO_SCOPE: openid email profile
       SSO_REDIRECT_URI: http://localhost:3400/auth/callback
       SSO_POST_LOGOUT_REDIRECT: http://localhost:3400/

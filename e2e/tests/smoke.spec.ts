@@ -24,7 +24,7 @@ test(
   { tag: '@workplace' },
   async ({ browser }) => {
     const { page } = await signedIn(browser, 'user1')
-    // The bar got a token of the workplace (app_token_exchange for twake-bbb)
+    // The bar got a token of the workplace (app_token_exchange for twake-webinar)
     await page
       .getByRole('banner')
       .getByRole('button', { name: 'Applications' })

@@ -30,8 +30,8 @@ browser ── bbb.<domain> ── frontend (nginx: SPA, /api proxy) ── back
   `SECURITY DEFINER` function `public_room_tenant`, BBB callbacks through
   `meeting_room_tenant`. `src/rls.test.ts` proves the isolation.
 - **Authentication:** the bearer token of the SSO is introspected with the
-  confidential client `twake-bbb-backend` (cached 60 s); its audience must be
-  the public client `twake-bbb`. The claims give the user, the organization
+  confidential client `twake-webinar-backend` (cached 60 s); its audience must be
+  the public client `twake-webinar`. The claims give the user, the organization
   and its role. Back-channel logout revokes a session at once.
 - **Rights** live in `src/domain/permissions.ts` (`can`, `decideJoin`), pure
   functions with a table of rights under test.

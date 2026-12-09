@@ -1,7 +1,7 @@
 # API
 
 JSON over HTTPS. Authenticated routes take `Authorization: Bearer <access
-token of the twake-bbb client>`. Errors are `{ "error": "<code>" }`. The
+token of the twake-webinar client>`. Errors are `{ "error": "<code>" }`. The
 shapes are the zod schemas of `packages/api-contract`.
 
 ## Session

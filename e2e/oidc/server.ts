@@ -12,9 +12,9 @@ import type { ServerResponse } from 'node:http'
 import { createServer } from 'node:https'
 
 const ISSUER = process.env.ISSUER ?? 'https://oidc:8444'
-const BACKEND = { id: 'twake-bbb-backend', secret: 'e2e-backend-secret' }
+const BACKEND = { id: 'twake-webinar-backend', secret: 'e2e-backend-secret' }
 // The public client of the frontend: its tokens carry it as audience
-const AUDIENCE = 'twake-bbb'
+const AUDIENCE = 'twake-webinar'
 const TOKEN_TTL_S = 3600
 const FRAME_ANCESTORS = process.env.FRAME_ANCESTORS ?? "'self'"
 const BACKCHANNEL_LOGOUT_URI = 'http://backend:8080/api/auth/backchannel-logout'
