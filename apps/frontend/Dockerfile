@@ -7,12 +7,22 @@ RUN npm ci --workspace @twake-bbb/frontend --include-workspace-root --no-audit -
 COPY packages/api-contract packages/api-contract
 COPY apps/frontend apps/frontend
 RUN npm run build --workspace @twake-bbb/frontend
+# The debug ids let Sentry pair an event's frames with the maps of the very bundle
+# that threw, whatever the release.
+RUN npx --yes @sentry/cli@2.58.6 sourcemaps inject apps/frontend/dist
+
+# The release workflow exports this stage to upload the source maps to Sentry.
+FROM scratch AS sourcemaps
+COPY --from=build /app/apps/frontend/dist /
+
+FROM build AS site
+RUN find apps/frontend/dist -name '*.map' -delete
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 RUN rm /etc/nginx/conf.d/default.conf
 COPY apps/frontend/docker/nginx.conf /etc/nginx/nginx.conf
 COPY --chmod=755 apps/frontend/docker/40-twake-bbb-runtime.sh /docker-entrypoint.d/
-COPY --from=build /app/apps/frontend/dist /usr/share/nginx/html
+COPY --from=site /app/apps/frontend/dist /usr/share/nginx/html
 USER 101
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \

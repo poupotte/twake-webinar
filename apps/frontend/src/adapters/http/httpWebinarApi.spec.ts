@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { httpWebinarApi, type Send } from '@/adapters/http/httpWebinarApi'
 import { ApiError } from '@/application/api'
+import type { Reporting } from '@/application/reporting'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -36,7 +37,12 @@ function backend(answer: (request: Request) => Response) {
     requests.push(request)
     return Promise.resolve(answer(request))
   })
-  return { api: httpWebinarApi('https://bbb.test', send), requests }
+  const reportApiMismatch = vi.fn<Reporting['reportApiMismatch']>()
+  return {
+    api: httpWebinarApi('https://bbb.test', send, reportApiMismatch),
+    requests,
+    reportApiMismatch
+  }
 }
 
 describe('httpWebinarApi', () => {
@@ -92,20 +98,17 @@ describe('httpWebinarApi', () => {
   })
 
   it('uses an answer that drifts from the contract as it came, and says so once', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const drifted = { ...room, online: 'yes' }
-    const { api } = backend(() => json({ rooms: [drifted, drifted] }))
+    const { api, reportApiMismatch } = backend(() =>
+      json({ rooms: [drifted, drifted] })
+    )
     await expect(api.rooms()).resolves.toEqual([drifted, drifted])
     await api.rooms()
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith(
-      '[api] The answer of rooms drifts from the contract',
-      ['rooms.*.online']
-    )
+    expect(reportApiMismatch).toHaveBeenCalledTimes(1)
+    expect(reportApiMismatch).toHaveBeenCalledWith('rooms', ['rooms.*.online'])
   })
 
   it('refuses an answer that is no JSON object', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { api } = backend(() => json('nope'))
     await expect(api.me()).rejects.toMatchObject({ status: 502 })
   })

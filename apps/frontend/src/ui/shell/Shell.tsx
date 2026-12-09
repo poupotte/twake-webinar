@@ -38,6 +38,7 @@ import { useMe } from '@/ui/queries/account'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
 import { Banner } from '@/ui/shell/Banner'
 import { PlatformBar } from '@/ui/shell/PlatformBar'
+import { AppFeedback } from '@/ui/shell/AppFeedback'
 
 const NewRoomContext = createContext<() => void>(() => undefined)
 /** Opens the dialog that creates a room. */
@@ -213,6 +214,7 @@ export function Shell(): ReactElement {
           setCreating(false)
         }}
       />
+      <AppFeedback />
     </NewRoomContext.Provider>
   )
 }

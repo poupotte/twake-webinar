@@ -42,6 +42,9 @@ jobs:
       project: frontend
       push: true
       version: ${{ needs.verify.outputs.version }}
+      sentry-project: twake-webinar
+    secrets:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
   release:
     needs: [verify, publish]

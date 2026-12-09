@@ -30,6 +30,12 @@ Build from the repository root: `docker build -f apps/<app>/Dockerfile .`
 `SSO_REDIRECT_URI`, `SSO_POST_LOGOUT_REDIRECT`, and `CSP_CONNECT_SRC` (the
 workplace stacks the bar talks to).
 
+`SENTRY_DSN` turns on error reporting to Sentry, with `SENTRY_ENVIRONMENT`;
+the origin of the DSN joins `connect-src`. `SENTRY_FEEDBACK_ENABLED=true`
+adds the feedback button. Without a DSN nothing leaves the browser. A
+`frontend-vX.Y.Z` release uploads the source maps to the `twake-webinar`
+Sentry project when the repository has a `SENTRY_AUTH_TOKEN` secret.
+
 ## Upgrading to the quorum queue
 
 Before 003_events, the queue `twake-bbb` was a classic queue and

@@ -3,6 +3,7 @@ import type { z } from 'zod'
 
 import * as schemas from '@/adapters/http/schemas'
 import { ApiError, type WebinarApi } from '@/application/api'
+import type { Reporting } from '@/application/reporting'
 import { VISIBILITIES } from '@/domain/recording'
 import { CONFIGURATION_VALUES, ROOM_SETTING_NAMES } from '@/domain/room'
 
@@ -61,7 +62,11 @@ const search = (query: string) => `?q=${encodeURIComponent(query)}`
  * format: it parses each answer with its schema and gives the app its own
  * types.
  */
-export function httpWebinarApi(baseUrl: string, send: Send): WebinarApi {
+export function httpWebinarApi(
+  baseUrl: string,
+  send: Send,
+  reportApiMismatch: Reporting['reportApiMismatch']
+): WebinarApi {
   const url = (path: string) => new URL(`/api${path}`, baseUrl)
 
   async function respond(
@@ -133,10 +138,7 @@ export function httpWebinarApi(baseUrl: string, send: Send): WebinarApi {
     const mismatch = `${name} ${paths.join(' ')}`
     if (!reported.has(mismatch)) {
       reported.add(mismatch)
-      console.warn(
-        `[api] The answer of ${name} drifts from the contract`,
-        paths
-      )
+      reportApiMismatch(name, paths)
     }
     // The one place a body is typed without passing its schema.
     const usableAsIs = (value: unknown): value is z.output<S> =>

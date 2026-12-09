@@ -6,6 +6,7 @@ import { AppProviders } from '@/app/AppProviders'
 import { makeQueryClient } from '@/app/queryClient'
 import { AppRoutes } from '@/app/routes'
 import type { WebinarApi } from '@/application/api'
+import type { Reporting } from '@/application/reporting'
 import type { SessionService, User } from '@/application/session'
 import { fakeSession, fakeUser } from '@/testing/fakeSession'
 import { fakeWebinarApi } from '@/testing/fakeWebinarApi'
@@ -17,6 +18,7 @@ interface Options {
   session?: SessionService
   api?: WebinarApi
   connectDrive?: ConnectDrive | null
+  reporting?: Reporting
   /** The address the router starts on */
   path?: string
 }
@@ -29,6 +31,7 @@ export function renderWithProviders(
     session = fakeSession(),
     api = fakeWebinarApi(),
     connectDrive = null,
+    reporting,
     path = '/'
   }: Options = {}
 ): RenderResult {
@@ -38,6 +41,7 @@ export function renderWithProviders(
       user={user}
       api={api}
       connectDrive={connectDrive}
+      {...(reporting && { reporting })}
       queryClient={makeQueryClient()}
     >
       <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>

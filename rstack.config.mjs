@@ -17,6 +17,15 @@ const EVERYWHERE = [
   }
 ]
 
+// Sentry stays behind the Reporting port.
+const SENTRY = [
+  { group: ['@sentry/*'], message: 'Only adapters/sentry/ imports @sentry/*.' },
+  {
+    group: ['@linagora/twake-feedback/sentry'],
+    message: 'Only adapters/sentry/ imports @linagora/twake-feedback/sentry.'
+  }
+]
+
 const RAW_UI = [
   {
     group: ['@mui/*', '@mui/*/**', '@emotion/*', '@emotion/*/**'],
@@ -59,8 +68,10 @@ const BOUNDARIES = {
   app: []
 }
 
-const restrictImports = (layer, { wire = false } = {}) => {
-  const patterns = wire ? [...EVERYWHERE] : [...EVERYWHERE, WIRE]
+const restrictImports = (layer, { wire = false, sentry = false } = {}) => {
+  const patterns = [...EVERYWHERE]
+  if (!wire) patterns.push(WIRE)
+  if (!sentry) patterns.push(...SENTRY)
   if (layer !== 'ds') patterns.push(...RAW_UI)
   if (BOUNDARIES[layer].length > 0) {
     patterns.push({
@@ -214,7 +225,10 @@ const frontendConfig = ({ jsxA11yPlugin }) => [
       ],
       'no-restricted-imports': [
         'error',
-        { paths: [NO_STYLED], patterns: [...EVERYWHERE, ...RAW_UI, WIRE] }
+        {
+          paths: [NO_STYLED],
+          patterns: [...EVERYWHERE, ...SENTRY, ...RAW_UI, WIRE]
+        }
       ]
     }
   },
@@ -245,6 +259,12 @@ const frontendConfig = ({ jsxA11yPlugin }) => [
     files: ['src/adapters/http/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': restrictImports('adapters', { wire: true })
+    }
+  },
+  {
+    files: ['src/adapters/sentry/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': restrictImports('adapters', { sentry: true })
     }
   },
   {
