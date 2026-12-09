@@ -7,7 +7,7 @@ import {
   type RoomSettingName,
   type RoomSettings,
   type Visibility
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 
 const LOWER_ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789'
 

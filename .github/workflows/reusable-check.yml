@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       project:
-        description: Workspace after @twake-bbb/, e.g. "backend"
+        description: Workspace after @twake-webinar/, e.g. "backend"
         required: true
         type: string
 
@@ -43,4 +43,4 @@ jobs:
             -c "create database twake_bbb_test owner twake_bbb_owner"
           DATABASE_MIGRATION_URL="$OWNER_URL" DATABASE_URL="$SERVING_URL" node apps/backend/src/tools/migrate.ts
           echo "RLS_DATABASE_URL=$SERVING_URL" >> "$GITHUB_ENV"
-      - run: npm run check --workspace "@twake-bbb/${{ inputs.project }}"
+      - run: npm run check --workspace "@twake-webinar/${{ inputs.project }}"

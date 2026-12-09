@@ -9,7 +9,7 @@ import {
   updateSettingBody,
   type Room,
   type RoomDetails
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import {
   actorOf,
   requireUser,

@@ -19,7 +19,7 @@ import {
   configurationValues,
   type ConfigurationValue,
   type RoomSettingName
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import { asSystem, connect } from '../infra/db.ts'
 import { orgRoomConfiguration, orgSettings } from '../modules/admin/schema.ts'
 import { importedRooms } from '../modules/rooms/schema.ts'

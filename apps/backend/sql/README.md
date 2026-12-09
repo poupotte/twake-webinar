@@ -11,5 +11,5 @@ What drizzle-kit cannot say about tables is written in the migrations by hand to
 To change a function:
 
 1. Edit its file here.
-2. Run `npm run db:sql -w @twake-bbb/backend <name>`. It generates a custom migration holding every file here that the branch changed since `origin/main`.
+2. Run `npm run db:sql -w @twake-webinar/backend <name>`. It generates a custom migration holding every file here that the branch changed since `origin/main`.
 3. Run the database tests. A mismatch prints the expected content of the file; copy it in.

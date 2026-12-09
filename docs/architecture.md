@@ -115,7 +115,7 @@ flowchart LR
   `AdminApi`), `SessionService` (the SSO), `Drive` (Twake Drive on the
   Workplace), and `ApiError`. No framework.
 - `adapters/http/` implements `WebinarApi`. It is the only place that knows
-  the wire format: it imports `@twake-bbb/api-contract` and zod, checks its
+  the wire format: it imports `@twake-webinar/api-contract` and zod, checks its
   requests against the contract's schemas and parses every answer with a
   schema that satisfies the contract's type (`schemas.ts`), so tsc fails when
   either drifts. An answer that drifts at run time is used as it came and

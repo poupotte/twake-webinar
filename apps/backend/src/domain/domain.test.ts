@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { visibilities } from '@twake-bbb/api-contract'
+import { visibilities } from '@twake-webinar/api-contract'
 import {
   actions,
   can,

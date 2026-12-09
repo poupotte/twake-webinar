@@ -8,7 +8,7 @@ import {
   type JoinOutcome,
   type PublicRoom,
   type RoomSettings
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import {
   actorOf,
   optionalUser,

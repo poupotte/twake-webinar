@@ -4,7 +4,7 @@ import type {
   ConfigurationValue,
   OrganizationSettings,
   RoomSettingName
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import { organizationRows, timestamptz } from '../../infra/db.ts'
 
 export const orgSettings = pgTable.withRLS(

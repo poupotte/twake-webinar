@@ -50,7 +50,7 @@ const FRAMEWORKS = [
 
 // The wire format stays in adapters/http/, which maps it to our own types.
 const WIRE = {
-  group: ['zod', '@twake-bbb/api-contract'],
+  group: ['zod', '@twake-webinar/api-contract'],
   message: 'Only adapters/http/ imports the wire format.'
 }
 

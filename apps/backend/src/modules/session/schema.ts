@@ -9,7 +9,7 @@ import {
   text,
   uuid
 } from 'drizzle-orm/pg-core'
-import type { OrganizationRole } from '@twake-bbb/api-contract'
+import type { OrganizationRole } from '@twake-webinar/api-contract'
 import { organizationRows, timestamptz } from '../../infra/db.ts'
 
 // Role and state of each member, from the SSO claims at sign-in and from

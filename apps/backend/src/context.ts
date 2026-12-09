@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { Logger } from 'pino'
-import type { OrganizationRole } from '@twake-bbb/api-contract'
+import type { OrganizationRole } from '@twake-webinar/api-contract'
 import type { Authenticate, Identity, IdentityProvider } from './auth.ts'
 import type { Config } from './config.ts'
 import type { Bbb } from './infra/bbb.ts'

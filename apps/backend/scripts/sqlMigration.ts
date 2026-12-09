@@ -26,7 +26,8 @@ function changedSqlFiles(): string[] {
 }
 
 const name = process.argv[2]
-if (!name) throw new Error('Usage: npm run db:sql -w @twake-bbb/backend <name>')
+if (!name)
+  throw new Error('Usage: npm run db:sql -w @twake-webinar/backend <name>')
 const files = changedSqlFiles()
 if (files.length === 0) {
   throw new Error(

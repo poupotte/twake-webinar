@@ -1,7 +1,7 @@
 import { and, eq, ne, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import type { Me, Person } from '@twake-bbb/api-contract'
+import type { Me, Person } from '@twake-webinar/api-contract'
 import type { Identity } from '../../auth.ts'
 import {
   isAdmin,

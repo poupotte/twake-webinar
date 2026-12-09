@@ -4,7 +4,7 @@ import { z } from 'zod'
 import {
   organizationSettingsSchema,
   roomConfigurationBody
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import {
   isAdmin,
   requireUser,

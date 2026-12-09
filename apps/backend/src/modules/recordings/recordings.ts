@@ -5,7 +5,7 @@ import {
   recordingUpdateBody,
   type RecordingFile,
   type Visibility
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import {
   actorOf,
   requireUser,

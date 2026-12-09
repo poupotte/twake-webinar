@@ -37,11 +37,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-fund
-      - run: npm run check --workspace @twake-bbb/e2e
+      - run: npm run check --workspace @twake-webinar/e2e
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       - run: ./e2e/stack.sh up
-      - run: npm test --workspace @twake-bbb/e2e
+      - run: npm test --workspace @twake-webinar/e2e
       - if: failure()
         run: mkdir -p e2e/report && docker compose -p twake-webinar-e2e -f docker-compose.yml -f e2e/docker-compose.e2e.yml --profile app logs --no-color > e2e/report/stack.log
       - if: failure()

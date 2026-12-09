@@ -69,7 +69,7 @@ not run there.
 ```bash
 ./e2e/stack.sh up
 npx playwright install chromium   # once, from e2e/
-npm test -w @twake-bbb/e2e
+npm test -w @twake-webinar/e2e
 ./e2e/stack.sh down
 ```
 

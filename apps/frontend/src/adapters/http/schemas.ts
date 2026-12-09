@@ -1,4 +1,4 @@
-import * as wire from '@twake-bbb/api-contract'
+import * as wire from '@twake-webinar/api-contract'
 import { z } from 'zod'
 
 // What the backend answers. The contract gives the types of the answers, not

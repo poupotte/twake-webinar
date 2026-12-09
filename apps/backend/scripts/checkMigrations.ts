@@ -35,7 +35,7 @@ if (import.meta.main) {
         .map(name => readFileSync(join(out, name, 'migration.sql'), 'utf8'))
         .join('\n')
       console.error(
-        `${sql}\nThe schema.ts files differ from the migrations in drizzle/: run npm run db:generate -w @twake-bbb/backend -- --name=<name> and commit the migration.`
+        `${sql}\nThe schema.ts files differ from the migrations in drizzle/: run npm run db:generate -w @twake-webinar/backend -- --name=<name> and commit the migration.`
       )
       process.exitCode = 1
     }

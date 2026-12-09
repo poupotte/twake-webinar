@@ -1,5 +1,5 @@
 {
-  "name": "@twake-bbb/backend",
+  "name": "@twake-webinar/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,7 @@
     "@fastify/rate-limit": "^11.2.1",
     "@linagora/rabbitmq-client": "^0.7.2",
     "@sentry/node": "^11.24.0",
-    "@twake-bbb/api-contract": "*",
+    "@twake-webinar/api-contract": "*",
     "drizzle-orm": "1.0.0-rc.4",
     "fast-xml-parser": "^5.2.5",
     "fastify": "^5.12.5",

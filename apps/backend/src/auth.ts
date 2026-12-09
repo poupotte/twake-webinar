@@ -5,7 +5,7 @@ import { z } from 'zod'
 import {
   organizationRoles,
   type OrganizationRole
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 
 export interface Identity {
   subject: string

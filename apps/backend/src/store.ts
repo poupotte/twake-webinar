@@ -8,7 +8,7 @@ import {
   type RoomConfiguration,
   type RoomSettingName,
   type RoomSettings
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import { and, asc, eq, getColumns, sql } from 'drizzle-orm'
 import type { Tx } from './infra/db.ts'
 import { DEFAULT_CONFIGURATION } from './domain/rooms.ts'

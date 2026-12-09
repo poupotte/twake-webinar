@@ -3,10 +3,10 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/frontend/package.json apps/frontend/
 COPY packages/api-contract/package.json packages/api-contract/
-RUN npm ci --workspace @twake-bbb/frontend --include-workspace-root --no-audit --no-fund
+RUN npm ci --workspace @twake-webinar/frontend --include-workspace-root --no-audit --no-fund
 COPY packages/api-contract packages/api-contract
 COPY apps/frontend apps/frontend
-RUN npm run build --workspace @twake-bbb/frontend
+RUN npm run build --workspace @twake-webinar/frontend
 # The debug ids let Sentry pair an event's frames with the maps of the very bundle
 # that threw, whatever the release.
 RUN npx --yes @sentry/cli@2.58.6 sourcemaps inject apps/frontend/dist

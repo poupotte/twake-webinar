@@ -8,7 +8,7 @@ import {
   text,
   uuid
 } from 'drizzle-orm/pg-core'
-import type { Visibility } from '@twake-bbb/api-contract'
+import type { Visibility } from '@twake-webinar/api-contract'
 import { timestamptz } from '../../infra/db.ts'
 import { followsItsRoom, rooms } from '../rooms/schema.ts'
 

@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/backend/package.json apps/backend/
 COPY packages/api-contract/package.json packages/api-contract/
-RUN npm ci --workspace @twake-bbb/backend --include-workspace-root --omit=dev --no-audit --no-fund
+RUN npm ci --workspace @twake-webinar/backend --include-workspace-root --omit=dev --no-audit --no-fund
 
 FROM node:24-slim
 ENV NODE_ENV=production

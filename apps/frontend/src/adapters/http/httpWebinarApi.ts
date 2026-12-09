@@ -1,4 +1,4 @@
-import type * as wire from '@twake-bbb/api-contract'
+import type * as wire from '@twake-webinar/api-contract'
 import type { z } from 'zod'
 
 import * as schemas from '@/adapters/http/schemas'

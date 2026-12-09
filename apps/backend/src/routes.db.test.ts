@@ -14,7 +14,7 @@ import type {
   Recording,
   Room,
   RoomDetails
-} from '@twake-bbb/api-contract'
+} from '@twake-webinar/api-contract'
 import { buildApp } from './app.ts'
 import type { Identity } from './auth.ts'
 import { loadConfig } from './config.ts'

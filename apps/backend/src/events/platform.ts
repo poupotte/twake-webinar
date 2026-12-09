@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
-import { organizationRoles } from '@twake-bbb/api-contract'
+import { organizationRoles } from '@twake-webinar/api-contract'
 import type { Deps } from '../context.ts'
 import { enterTenant, organizationTenant, type Tx } from '../infra/db.ts'
 import { orgRoomConfiguration, orgSettings } from '../modules/admin/schema.ts'

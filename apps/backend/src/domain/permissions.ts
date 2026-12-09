@@ -1,4 +1,7 @@
-import type { OrganizationRole, RoomSettings } from '@twake-bbb/api-contract'
+import type {
+  OrganizationRole,
+  RoomSettings
+} from '@twake-webinar/api-contract'
 
 export type Actor =
   | { kind: 'guest' }

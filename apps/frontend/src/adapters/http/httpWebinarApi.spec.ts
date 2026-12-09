@@ -1,4 +1,4 @@
-import type * as wire from '@twake-bbb/api-contract'
+import type * as wire from '@twake-webinar/api-contract'
 import { describe, expect, it, vi } from 'vitest'
 
 import { httpWebinarApi, type Send } from '@/adapters/http/httpWebinarApi'
