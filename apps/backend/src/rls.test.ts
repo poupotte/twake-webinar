@@ -79,6 +79,17 @@ describe.skipIf(!url)('row level security', () => {
     await expect(assertRowLevelSecurity(sql)).resolves.toBeUndefined()
   })
 
+  // drizzle-kit enables row level security but cannot force it: every table
+  // needs its FORCE in a migration.
+  it('forces row level security on every table but the revoked sessions', async () => {
+    const tables = await sql<{ name: string }[]>`
+      select c.relname as name from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'
+        and not (c.relrowsecurity and c.relforcerowsecurity)`
+    expect(tables.map(table => table.name)).toEqual(['revoked_sessions'])
+  })
+
   it('keeps the rooms of an organization from another', async () => {
     await rolledBack(async tx => {
       const room = await roomOf(tx, alice, 'A')

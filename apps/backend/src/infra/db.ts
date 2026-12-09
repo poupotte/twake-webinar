@@ -1,5 +1,34 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { sql as drizzleSql } from 'drizzle-orm'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
+import { pgPolicy, timestamp } from 'drizzle-orm/pg-core'
+import { migrate as applyMigrations } from 'drizzle-orm/pg-core/async/session'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import { migrate as drizzleMigrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
+
+export const timestamptz = (name: string) =>
+  timestamp(name, { withTimezone: true })
+
+// The tenant of a request is in transaction settings, set by `enterTenant`,
+// and read by the functions of sql/functions: app_org(), app_user(),
+// app_email(), app_room(), app_system(). Row level security is forced on every
+// table (in the migrations, drizzle-kit cannot say it), so the owner of the
+// tables is held by it too.
+
+/** The rows of one organization, and system work. */
+export const organizationRows = () =>
+  pgPolicy('tenant', {
+    using: drizzleSql`app_system() or (org_id = app_org())`,
+    withCheck: drizzleSql`app_system() or (org_id = app_org())`
+  })
+
+/** Rows only system work reads and writes: the event bookkeeping. */
+export const systemRows = () =>
+  pgPolicy('system', {
+    using: drizzleSql`app_system()`,
+    withCheck: drizzleSql`app_system()`
+  })
 
 export type Sql = postgres.Sql
 export type Tx = postgres.TransactionSql
@@ -102,65 +131,109 @@ export async function assertRowLevelSecurity(sql: Sql): Promise<void> {
 }
 
 const MIGRATION_LOCK = 0x62626d69
-const migrationsFolder = new URL('../../migrations/', import.meta.url)
+const migrationsFolder = fileURLToPath(
+  new URL('../../drizzle/', import.meta.url)
+)
+
+// The migrations of migrations/*.sql, before drizzle-kit: a database that has
+// them all holds the schema of the first Drizzle migration.
+const LEGACY_MIGRATIONS = [
+  '001_init.sql',
+  '002_drop_branding.sql',
+  '003_events.sql'
+]
 
 /**
- * Applies the SQL files of migrations/ in order, under an advisory lock, as
- * the owner of the schema, then grants the serving role what it needs.
+ * On a database the migrations of migrations/*.sql made, records the first
+ * migration as applied without running it, since that schema is its baseline,
+ * and drops their table. Returns the migration recorded, if any.
+ */
+async function adoptLegacySchema(
+  client: postgres.Sql,
+  db: ReturnType<typeof drizzle>
+): Promise<string | null> {
+  const [legacy] = await client<{ name: string | null }[]>`
+    select to_regclass('public.schema_migrations')::text as name`
+  if (!legacy?.name) return null
+  const applied = (
+    await client<
+      { name: string }[]
+    >`select name from schema_migrations order by name`
+  ).map(row => row.name)
+  if (applied.join() !== LEGACY_MIGRATIONS.join()) {
+    throw new Error(
+      `schema_migrations has ${applied.join(', ') || 'nothing'}: migrate with the release before Drizzle first, to ${LEGACY_MIGRATIONS.join(', ')}`
+    )
+  }
+  const [baseline] = readMigrationFiles({ migrationsFolder })
+  if (!baseline) throw new Error('no migration in drizzle/')
+  // Drizzle's own bookkeeping, with no statement to run.
+  await db.transaction(async tx => {
+    await applyMigrations([{ ...baseline, sql: [] }], tx, { migrationsFolder })
+    await tx.execute(drizzleSql`drop table schema_migrations`)
+  })
+  return baseline.name
+}
+
+// Granted again on every migration, so the tables and functions a migration
+// adds are covered.
+async function grantServing(client: postgres.Sql, servingRole: string) {
+  const role = client(servingRole)
+  await client`grant usage on schema public, drizzle to ${role}`
+  await client`grant select, insert, update, delete on all tables in schema public to ${role}`
+  await client`grant usage, select on all sequences in schema public to ${role}`
+  await client`grant execute on all functions in schema public to ${role}`
+  await client`grant select on drizzle.__drizzle_migrations to ${role}`
+}
+
+/**
+ * Applies the migrations of drizzle/ that the database lacks, under an
+ * advisory lock so that replicas starting together migrate one after the
+ * other, as the owner of the schema, then grants the serving role what it
+ * needs. Returns the migrations applied, and the one recorded as the
+ * baseline of a database migrated before Drizzle.
  */
 export async function migrate(
   migrationUrl: string,
   servingRole: string
-): Promise<string[]> {
-  const sql = postgres(migrationUrl, { max: 1, onnotice: () => undefined })
-  const applied: string[] = []
+): Promise<{ adopted: string | null; applied: string[] }> {
+  // One connection, since an advisory lock belongs to its session.
+  const client = postgres(migrationUrl, {
+    max: 1,
+    max_lifetime: null,
+    onnotice: () => undefined
+  })
+  const db = drizzle({ client })
   try {
-    await sql`select pg_advisory_lock(${MIGRATION_LOCK})`
-    await sql`create table if not exists schema_migrations (
-      name text primary key, applied_at timestamptz not null default now())`
-    const done = new Set(
-      (await sql<{ name: string }[]>`select name from schema_migrations`).map(
-        row => row.name
-      )
-    )
-    const files = (await readdir(migrationsFolder))
-      .filter(name => name.endsWith('.sql'))
-      .sort()
-    for (const name of files) {
-      if (done.has(name)) continue
-      const body = await readFile(new URL(name, migrationsFolder), 'utf8')
-      await sql.begin(async tx => {
-        await tx.unsafe(body)
-        await tx`insert into schema_migrations (name) values (${name})`
-      })
-      applied.push(name)
-    }
-    const role = sql(servingRole)
-    await sql`grant usage on schema public to ${role}`
-    await sql`grant select, insert, update, delete on all tables in schema public to ${role}`
-    await sql`revoke insert, update, delete on schema_migrations from ${role}`
-    await sql`grant usage, select on all sequences in schema public to ${role}`
-    await sql`grant execute on all functions in schema public to ${role}`
-    await sql`select pg_advisory_unlock(${MIGRATION_LOCK})`
+    await client`select pg_advisory_lock(${MIGRATION_LOCK})`
+    const adopted = await adoptLegacySchema(client, db)
+    const applied = await pendingMigrations(client)
+    await drizzleMigrate(db, { migrationsFolder })
+    await grantServing(client, servingRole)
+    await client`select pg_advisory_unlock(${MIGRATION_LOCK})`
+    return { adopted, applied }
   } finally {
-    await sql.end()
+    await client.end()
   }
-  return applied
 }
 
-export async function pendingMigrations(sql: Sql): Promise<string[]> {
-  const files = (await readdir(migrationsFolder))
-    .filter(name => name.endsWith('.sql'))
-    .sort()
-  const [table] = await sql<{ name: string | null }[]>`
-    select to_regclass('schema_migrations')::text as name`
-  if (!table?.name) return files
-  const done = new Set(
-    (await sql<{ name: string }[]>`select name from schema_migrations`).map(
-      row => row.name
-    )
+let shippedMigrations: string[] | undefined
+
+/** The migrations of drizzle/ the database has not applied, by folder name. */
+export async function pendingMigrations(sql: postgres.Sql): Promise<string[]> {
+  shippedMigrations ??= readMigrationFiles({ migrationsFolder }).map(
+    migration => migration.name
   )
-  return files.filter(name => !done.has(name))
+  const [table] = await sql<{ name: string | null }[]>`
+    select to_regclass('drizzle.__drizzle_migrations')::text as name`
+  if (!table?.name) return shippedMigrations
+  const applied = new Set(
+    (
+      await sql<{ name: string | null }[]>`
+        select name from drizzle.__drizzle_migrations`
+    ).map(row => row.name)
+  )
+  return shippedMigrations.filter(name => !applied.has(name))
 }
 
 const TRANSIENT = /^(08|53|57P0|40001$|40P01$|55P03$|57014$)/

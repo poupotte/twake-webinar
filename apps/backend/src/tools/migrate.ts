@@ -10,5 +10,6 @@ if (!migrationUrl || !servingUrl) {
   process.exit(2)
 }
 const servingRole = decodeURIComponent(new URL(servingUrl).username)
-const applied = await migrate(migrationUrl, servingRole)
+const { adopted, applied } = await migrate(migrationUrl, servingRole)
+if (adopted) console.log(`baseline recorded: ${adopted}`)
 console.log(applied.length ? `applied: ${applied.join(', ')}` : 'up to date')

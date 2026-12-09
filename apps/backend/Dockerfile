@@ -12,7 +12,7 @@ COPY --from=deps /app/node_modules node_modules
 COPY package.json tsconfig.base.json ./
 COPY packages/api-contract packages/api-contract
 COPY apps/backend/package.json apps/backend/
-COPY apps/backend/migrations apps/backend/migrations
+COPY apps/backend/drizzle apps/backend/drizzle
 COPY apps/backend/src apps/backend/src
 WORKDIR /app/apps/backend
 USER 1000:1000

@@ -31,7 +31,16 @@ if (config.MIGRATE_ON_START) {
     throw new Error('MIGRATE_ON_START needs DATABASE_MIGRATION_URL')
   }
   const servingRole = sql.options.user
-  const applied = await migrate(config.DATABASE_MIGRATION_URL, servingRole)
+  const { adopted, applied } = await migrate(
+    config.DATABASE_MIGRATION_URL,
+    servingRole
+  )
+  if (adopted) {
+    logger.info(
+      { baseline: adopted },
+      'schema migrated before Drizzle adopted as the baseline'
+    )
+  }
   if (applied.length > 0) logger.info({ applied }, 'migrations applied')
 }
 await assertRowLevelSecurity(sql)

@@ -7,7 +7,7 @@
       "entry": ["rstack.config.mjs"]
     },
     "apps/backend": {
-      "entry": ["src/tools/*.ts"]
+      "entry": ["src/tools/*.ts", "scripts/*.ts"]
     },
     "e2e": {
       "entry": ["tests/**/*.spec.ts"]
