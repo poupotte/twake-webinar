@@ -21,6 +21,12 @@ exactly as Greenlight does, so rooms and recordings move between the two.
 ## Develop
 
 Node 24 runs the TypeScript sources directly (type stripping).
+`docker compose up -d` starts PostgreSQL (roles of `postgres-init.sql`: the
+owner migrates, the serving role is no superuser) and RabbitMQ (with the
+exchanges of the platform the backend checks), on `127.0.0.1`. With
+`--profile app` it also builds and starts the backend (`:8080`) and the
+frontend (`:3000`), once `OIDC_CLIENT_SECRET`, `BBB_URL`, `BBB_SECRET` and
+`CALLBACK_SECRET` are set, with the SSO settings of `docker-compose.yml`.
 
 - `npm run check`: knip, then for each workspace Rslint, the format check,
   the typecheck, the tests and the build, as the CI does. Lint and format

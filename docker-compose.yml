@@ -1,0 +1,113 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    ports:
+      - '127.0.0.1:5672:5672'
+      - '127.0.0.1:15672:15672'
+    configs:
+      - source: rabbitmq-conf
+        target: /etc/rabbitmq/conf.d/20-definitions.conf
+      - source: rabbitmq-definitions
+        target: /etc/rabbitmq/definitions.json
+    healthcheck:
+      # As the server's user: run as root, a check that comes between the
+      # entrypoint's chown and the server's start writes an Erlang cookie the
+      # server cannot read, and it stops on eacces.
+      test:
+        [
+          'CMD',
+          'gosu',
+          'rabbitmq',
+          'rabbitmq-diagnostics',
+          '-q',
+          'check_port_connectivity'
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  postgres:
+    image: postgres:18
+    ports:
+      - '127.0.0.1:5432:5432'
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres:/var/lib/postgresql
+      # The backend refuses a superuser role, which would bypass row level security.
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'twake_bbb']
+      interval: 5s
+      retries: 10
+
+  backend:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8080:8080'
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      DATABASE_URL: postgres://twake_bbb:twake_bbb@postgres:5432/twake_bbb
+      DATABASE_MIGRATION_URL: postgres://twake_bbb_owner:twake_bbb_owner@postgres:5432/twake_bbb
+      MIGRATE_ON_START: 'true'
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      OIDC_ISSUER: ${OIDC_ISSUER:-https://sign-up.twake.app/}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-twake-bbb-backend}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-twake-bbb}
+      # No fallback for the secrets and the BBB server: the backend refuses to
+      # start without them. Not `:?` either, which would also stop
+      # `docker compose up` without the app profile and the e2e stack that
+      # sets them in its own file.
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      BBB_URL: ${BBB_URL:-}
+      BBB_SECRET: ${BBB_SECRET:-}
+      CALLBACK_SECRET: ${CALLBACK_SECRET:-}
+
+  frontend:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      API_UPSTREAM: http://backend:8080
+      SSO_BASE_URL: ${SSO_BASE_URL:-https://sign-up.twake.app/}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-twake-bbb}
+      SSO_SCOPE: ${SSO_SCOPE:-openid email profile}
+      SSO_REDIRECT_URI: ${SSO_REDIRECT_URI:-http://localhost:3000/auth/callback}
+      SSO_POST_LOGOUT_REDIRECT: ${SSO_POST_LOGOUT_REDIRECT:-http://localhost:3000/}
+    ports:
+      - '127.0.0.1:3000:8080'
+
+configs:
+  rabbitmq-conf:
+    content: |
+      load_definitions = /etc/rabbitmq/definitions.json
+  # The exchanges of the platform the backend binds its queue to: the
+  # platform declares them, the backend only checks them (src/events/topology.ts).
+  # Definitions loaded at boot replace the default user: guest/guest is here.
+  rabbitmq-definitions:
+    content: |
+      {
+        "users": [{ "name": "guest", "password_hash": "CrPVLyolHYnLLXClZJS5Md7OHPkEmqOUVLGjgd3mbYf3TjWo", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": ["administrator"] }],
+        "vhosts": [{ "name": "/" }],
+        "permissions": [{ "user": "guest", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" }],
+        "exchanges": [
+          { "name": "settings", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+          { "name": "b2b", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+          { "name": "auth", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+          { "name": "billing", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+        ]
+      }
+
+volumes:
+  postgres:
