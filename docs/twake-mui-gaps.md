@@ -36,7 +36,8 @@ twake-ui component would. The lint enforces both (see
   3.19:1 on the selected list row `#f0f0f0`), the
   secondary text `#868687` is 3.63:1 on white, the `ListSubheader` draws
   `#838384` on `#f6f6f6`, the secondary text of a selected list item
-  `#818182` on `#f0f0f0`, the success `Chip` and `Alert` white on `#00c853`
+  `#818182` on `#f0f0f0`, the subtitle of the empty `MemberList`
+  `#848486` on `#fafafa` (3.58:1), the success `Chip` and `Alert` white on `#00c853`
   (about 2:1),
   and the primary Fab `#006bd8` on `#d2e9ff`, all under 4.5:1. Every primary button, selected
   navigation entry, field label and secondary list text is concerned. The

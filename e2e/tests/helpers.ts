@@ -107,6 +107,7 @@ const UPSTREAM_CONTRAST = [
   ['#868687', '#ffffff'],
   ['#838384', '#f6f6f6'],
   ['#818182', '#f0f0f0'],
+  ['#848486', '#fafafa'],
   ['#ffffff', '#00c853']
 ]
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
