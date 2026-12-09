@@ -113,6 +113,8 @@ test(
       'href',
       new RegExp(`^https://user1-drive\\.${literally(DOMAIN)}/#/file/`)
     )
+    // The alert hides after a while: keep the link
+    const driveUrl = (await driveLink.getAttribute('href')) ?? ''
     // Once the alert has faded in: axe reads the colors of each step of it
     await expect(saved).toHaveCSS('opacity', '1')
     await expectNoA11yViolations(page)
@@ -122,7 +124,7 @@ test(
     ).toBeDisabled()
     await page.keyboard.press('Escape')
     const drive = await page.context().newPage()
-    await drive.goto((await driveLink.getAttribute('href')) ?? '')
+    await drive.goto(driveUrl)
     await expect(drive.getByText(fileName).first()).toBeVisible({
       timeout: 60_000
     })
