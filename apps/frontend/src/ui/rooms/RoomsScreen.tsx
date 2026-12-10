@@ -69,7 +69,6 @@ function RoomRow({
             icon={
               room.online ? Online : room.access === 'shared' ? Sharings : Home
             }
-            size={24}
           />
         </ListItemIcon>
         {/* A room in progress sits under the "In progress" heading */}
