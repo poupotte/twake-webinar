@@ -94,10 +94,7 @@ test('access codes and sign-in requirement guard the join page', async ({
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const name = uniqueName('Guarded')
   const friendlyId = await createRoom(page, name)
-  const viewerCode = page
-    .getByTestId('room-settings')
-    .getByRole('listitem')
-    .filter({ hasText: 'Access code for viewers' })
+  const viewerCode = page.getByTestId('setting-glViewerAccessCode')
   await viewerCode.getByRole('button', { name: 'New code' }).click()
   const code =
     (await page.getByTestId('code-glViewerAccessCode').textContent())?.trim() ??

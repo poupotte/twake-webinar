@@ -70,7 +70,22 @@
     "forced": "Set by your organization",
     "regenerate": "New code",
     "copyCode": "Copy the code",
-    "codeCopied": "Code copied"
+    "codeCopied": "Code copied",
+    "groups": {
+      "access": "Access",
+      "meeting": "During the meeting",
+      "recording": "Recording"
+    },
+    "descriptions": {
+      "glRequireAuthentication": "Guests sign in with their Twake account before they join.",
+      "guestPolicy": "A moderator lets each participant in from the waiting room.",
+      "glViewerAccessCode": "Participants type this code to join.",
+      "glModeratorAccessCode": "Whoever types this code joins as a moderator.",
+      "muteOnStart": "Microphones are off when participants arrive.",
+      "glAnyoneCanStart": "The meeting starts with the first participant, without you.",
+      "glAnyoneJoinAsModerator": "Every participant can share, record and manage the others.",
+      "record": "Moderators can record the meeting. Participants are told and must accept."
+    }
   },
   "share": {
     "open": "Share",
