@@ -32,12 +32,15 @@ export interface RowMenuProps {
    * menu does: an empty section shows nothing
    */
   sections: RowMenuItem[][]
+  /** Small in a row, which keeps the height of Twake Drive's rows (49px) */
+  size?: 'small' | 'medium'
   'data-testid'?: string
 }
 
 export function RowMenu({
   label,
   sections,
+  size = 'small',
   ...rest
 }: RowMenuProps): ReactElement | null {
   const shown = sections.filter(section => section.length > 0)
@@ -52,6 +55,7 @@ export function RowMenu({
         <IconButton
           ref={setAnchor}
           aria-label={label}
+          size={size}
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => {
