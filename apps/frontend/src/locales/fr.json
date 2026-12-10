@@ -98,7 +98,8 @@
     "invite": "Ajouter des personnes",
     "search": "Rechercher dans votre organisation",
     "invited": "Aura accès à sa première connexion",
-    "removeWho": "Retirer %{name}"
+    "removeWho": "Retirer %{name}",
+    "description": "Les personnes ajoutées peuvent lancer la salle, changer sa présentation et voir ses enregistrements. Pour inviter quelqu’un à une réunion, envoyez plutôt son lien."
   },
   "presentation": {
     "title": "Présentation",

@@ -1,12 +1,12 @@
 import {
   Alert,
-  Button,
   Dialog,
-  DialogActions,
+  DialogCloseButton,
   DialogContent,
   DialogTitle,
   MemberAutocomplete,
   MemberList,
+  Typography,
   type Member
 } from '@linagora/twake-mui'
 import { useId, useState, type ReactElement } from 'react'
@@ -48,17 +48,8 @@ function membersFromText(text: string): Member[] {
  * Who the room is shared with, and the field to share it with more people,
  * built from the sharing blocks of twake-mui as the other Twake apps.
  */
-export function ShareDialog({
-  room,
-  open,
-  onClose
-}: {
-  room: RoomDetails
-  open: boolean
-  onClose: () => void
-}): ReactElement {
+function ShareMembers({ room }: { room: RoomDetails }): ReactElement {
   const t = useT()
-  const titleId = useId()
   const me = useMe()
   const searchPeople = useSearchPeople()
   const [picked, setPicked] = useState<Member[]>([])
@@ -103,53 +94,72 @@ export function ShareDialog({
   ]
 
   return (
+    <>
+      <MemberAutocomplete
+        title={t('share.invite')}
+        placeholder={t('share.search')}
+        value={picked}
+        fetchSuggestions={fetchSuggestions}
+        getMembersFromText={membersFromText}
+        minQueryLength={2}
+        disabled={share.isPending}
+        onChange={setPicked}
+        onSubmit={() => {
+          share.mutate(picked.flatMap(member => member.email ?? []))
+        }}
+      />
+      {share.isError && (
+        <Alert severity="error" role="alert" className="u-mt-1">
+          {t('app.error')}
+        </Alert>
+      )}
+      <div data-testid="members" className="u-mt-1">
+        <MemberList
+          members={members}
+          roles={[]}
+          showEmptyState
+          onRoleChange={() => undefined}
+          onRemove={member => {
+            const access = member.data as Access
+            if (access.kind === 'member') unshare.mutate(access.userId)
+            else uninvite.mutate(access.email)
+          }}
+        />
+      </div>
+    </>
+  )
+}
+
+/** The sharing of a room, in a dialog opened from its menu */
+export function ShareDialog({
+  room,
+  open,
+  onClose
+}: {
+  room: RoomDetails
+  open: boolean
+  onClose: () => void
+}): ReactElement {
+  const t = useT()
+  const titleId = useId()
+  return (
     <Dialog
       open={open}
       onClose={onClose}
       size="medium"
       aria-labelledby={titleId}
     >
+      <DialogCloseButton onClick={onClose} />
       <DialogTitle id={titleId}>
         {t('share.title', { name: room.name })}
       </DialogTitle>
-      <DialogContent>
-        <MemberAutocomplete
-          title={t('share.invite')}
-          placeholder={t('share.search')}
-          value={picked}
-          fetchSuggestions={fetchSuggestions}
-          getMembersFromText={membersFromText}
-          minQueryLength={2}
-          disabled={share.isPending}
-          onChange={setPicked}
-          onSubmit={() => {
-            share.mutate(picked.flatMap(member => member.email ?? []))
-          }}
-        />
-        {share.isError && (
-          <Alert severity="error" role="alert" className="u-mt-1">
-            {t('app.error')}
-          </Alert>
-        )}
-        <div data-testid="members" className="u-mt-1">
-          <MemberList
-            members={members}
-            roles={[]}
-            showEmptyState
-            onRoleChange={() => undefined}
-            onRemove={member => {
-              const access = member.data as Access
-              if (access.kind === 'member') unshare.mutate(access.userId)
-              else uninvite.mutate(access.email)
-            }}
-          />
-        </div>
+      {/* No actions below: the content keeps a margin at the bottom */}
+      <DialogContent className="u-pb-1-half">
+        <Typography variant="body2" color="textSecondary" className="u-mb-1">
+          {t('share.description')}
+        </Typography>
+        <ShareMembers room={room} />
       </DialogContent>
-      <DialogActions>
-        <Button variant="outlined" onClick={onClose}>
-          {t('common.close')}
-        </Button>
-      </DialogActions>
     </Dialog>
   )
 }

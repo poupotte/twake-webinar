@@ -98,7 +98,8 @@
     "invite": "Thêm người",
     "search": "Tìm người trong tổ chức của bạn",
     "invited": "Có quyền truy cập khi đăng nhập lần đầu",
-    "removeWho": "Gỡ %{name}"
+    "removeWho": "Gỡ %{name}",
+    "description": "Người được thêm có thể bắt đầu phòng, đổi bản trình chiếu và xem bản ghi. Để mời ai đó vào cuộc họp, hãy gửi liên kết."
   },
   "presentation": {
     "title": "Bài trình bày",

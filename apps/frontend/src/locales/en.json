@@ -98,7 +98,8 @@
     "invite": "Add people",
     "search": "Search people in your organization",
     "invited": "Gets access at their first sign-in",
-    "removeWho": "Remove %{name}"
+    "removeWho": "Remove %{name}",
+    "description": "People you add can start the room, change its presentation and see its recordings. To invite someone to a meeting, send its link instead."
   },
   "presentation": {
     "title": "Presentation",

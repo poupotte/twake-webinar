@@ -98,7 +98,8 @@
     "invite": "Añadir personas",
     "search": "Buscar personas de tu organización",
     "invited": "Obtendrá acceso en su primer inicio de sesión",
-    "removeWho": "Quitar a %{name}"
+    "removeWho": "Quitar a %{name}",
+    "description": "Las personas que añadas pueden iniciar la sala, cambiar su presentación y ver sus grabaciones. Para invitar a alguien a una reunión, envía su enlace."
   },
   "presentation": {
     "title": "Presentación",

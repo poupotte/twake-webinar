@@ -98,7 +98,8 @@
     "invite": "Personen hinzufügen",
     "search": "Personen in Ihrer Organisation suchen",
     "invited": "Erhält Zugriff bei der ersten Anmeldung",
-    "removeWho": "%{name} entfernen"
+    "removeWho": "%{name} entfernen",
+    "description": "Hinzugefügte Personen können den Raum starten, seine Präsentation ändern und seine Aufzeichnungen sehen. Um jemanden zu einer Besprechung einzuladen, senden Sie stattdessen den Link."
   },
   "presentation": {
     "title": "Präsentation",

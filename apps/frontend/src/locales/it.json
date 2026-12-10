@@ -98,7 +98,8 @@
     "invite": "Aggiungi persone",
     "search": "Cerca persone nella tua organizzazione",
     "invited": "Avrà accesso al primo accesso",
-    "removeWho": "Rimuovi %{name}"
+    "removeWho": "Rimuovi %{name}",
+    "description": "Le persone aggiunte possono avviare la stanza, cambiarne la presentazione e vederne le registrazioni. Per invitare qualcuno a una riunione, invia invece il link."
   },
   "presentation": {
     "title": "Presentazione",
