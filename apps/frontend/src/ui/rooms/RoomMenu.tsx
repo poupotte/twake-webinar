@@ -1,4 +1,12 @@
-import { Gear, Pen, Share, Trash, Videos } from '@linagora/twake-icons'
+import {
+  Gear,
+  Link,
+  Pen,
+  Share,
+  Trash,
+  Telephone,
+  Videos
+} from '@linagora/twake-icons'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -9,7 +17,9 @@ import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
 import { useDeleteRoom, useRenameRoom, useRoom } from '@/ui/queries/rooms'
 import { RenameDialog } from '@/ui/rooms/RenameDialog'
+import { useCopyLink } from '@/ui/rooms/roomLink'
 import { ShareDialog } from '@/ui/rooms/ShareDialog'
+import { useStartRoom } from '@/ui/rooms/useStartRoom'
 
 type Opened = 'share' | 'rename' | 'delete' | null
 
@@ -27,7 +37,9 @@ function RoomShareDialog({
 }
 
 /**
- * The "more actions" of a room row: its owner edits it, lists its
+ * The "more actions" of a room row: anyone starts or joins its meeting and
+ * copies its link (the row shows both on hover only), its owner opens its
+ * settings, lists its
  * recordings, shares, renames and deletes it; a member edits it and lists
  * its recordings.
  */
@@ -48,45 +60,74 @@ export function RoomMenu({
   }
   const rename = useRenameRoom(room.friendlyId, close)
   const remove = useDeleteRoom(close)
+  const { start, pending } = useStartRoom()
+  const copyLink = useCopyLink()
   const owner = room.access !== 'shared'
   const canShare =
     owner &&
     Boolean(me.data?.organizationId) &&
     me.data?.limits.shareRooms === true
-  const items: RowMenuItem[] = [
-    {
-      label: t('room.edit'),
-      icon: Gear,
-      onClick: () => void navigate(editTo)
-    },
-    {
-      label: t('recordings.title'),
-      icon: Videos,
-      onClick: () =>
-        void navigate(
-          `/recordings?${new URLSearchParams({ room: room.friendlyId }).toString()}`
-        )
-    },
-    ...(canShare
-      ? [
-          {
-            label: t('share.open'),
-            icon: Share,
-            onClick: () => {
-              setOpened('share')
+  // As in Twake Drive: the meeting first, then the room, its sharing, and
+  // its deletion apart at the end
+  const sections: RowMenuItem[][] = [
+    [
+      {
+        label: room.online ? t('rooms.join') : t('rooms.start'),
+        icon: Telephone,
+        disabled: pending,
+        onClick: () => {
+          start(room.friendlyId)
+        }
+      },
+      {
+        label: t('rooms.copy'),
+        icon: Link,
+        onClick: () => {
+          copyLink(room.friendlyId)
+        }
+      }
+    ],
+    [
+      {
+        label: t('room.settings'),
+        icon: Gear,
+        onClick: () => void navigate(editTo)
+      },
+      {
+        label: t('recordings.title'),
+        icon: Videos,
+        onClick: () =>
+          void navigate(
+            `/recordings?${new URLSearchParams({ room: room.friendlyId }).toString()}`
+          )
+      }
+    ],
+    [
+      ...(canShare
+        ? [
+            {
+              label: t('share.open'),
+              icon: Share,
+              onClick: () => {
+                setOpened('share')
+              }
             }
-          }
-        ]
-      : []),
-    ...(owner
-      ? [
-          {
-            label: t('common.rename'),
-            icon: Pen,
-            onClick: () => {
-              setOpened('rename')
+          ]
+        : []),
+      ...(owner
+        ? [
+            {
+              label: t('common.rename'),
+              icon: Pen,
+              onClick: () => {
+                setOpened('rename')
+              }
             }
-          },
+          ]
+        : [])
+    ],
+    owner
+      ? [
           {
             label: t('room.delete'),
             icon: Trash,
@@ -96,13 +137,13 @@ export function RoomMenu({
             }
           }
         ]
-      : [])
+      : []
   ]
   return (
     <>
       <RowMenu
         label={t('common.moreActions', { name: room.name })}
-        items={items}
+        sections={sections}
         data-testid="room-menu"
       />
       {opened === 'share' && (

@@ -74,9 +74,18 @@ export async function createRoom(page: Page, name: string): Promise<string> {
 export const roomRow = (page: Page, name: string): Locator =>
   page.getByTestId('room-row').filter({ hasText: name })
 
-/** The button of a room row that starts its meeting, or joins it. */
+/**
+ * The button of a room row that starts its meeting, or joins it. It shows
+ * on hover only: hover the row first (startMeeting does).
+ */
 export const startButton = (page: Page, name: string): Locator =>
   roomRow(page, name).getByTestId('start-meeting')
+
+/** Starts the meeting of a room from its row, or joins it. */
+export async function startMeeting(page: Page, name: string): Promise<void> {
+  await roomRow(page, name).hover()
+  await startButton(page, name).click()
+}
 
 /** Leaves the page of a room, back to the list. */
 export async function closeRoom(page: Page): Promise<void> {
@@ -106,7 +115,7 @@ export async function moreAction(
 
 /** Opens the page of a room from the menu of its row. */
 export async function editRoom(page: Page, name: string): Promise<void> {
-  await moreAction(roomRow(page, name), 'Edit')
+  await moreAction(roomRow(page, name), 'Settings')
   await expect(page.getByTestId('room-title')).toHaveText(name)
 }
 
@@ -238,4 +247,16 @@ export async function joinAudio(page: Page): Promise<void> {
     if (await join.isVisible()) await join.click()
     await expect(microphone).toBeVisible({ timeout: 15_000 })
   }).toPass({ timeout: 60_000 })
+}
+
+/** Changes who may watch a recording, from the menu of its row. */
+export async function setVisibility(
+  row: Locator,
+  visibility: string
+): Promise<void> {
+  await moreAction(row, 'Change visibility')
+  const dialog = row.page().getByRole('dialog', { name: 'Visibility' })
+  await dialog.getByLabel(visibility, { exact: true }).check()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
 }
