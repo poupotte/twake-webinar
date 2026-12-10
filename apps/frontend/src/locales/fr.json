@@ -137,7 +137,8 @@
       "noFile": "Cet enregistrement n'a pas encore de fichier vidéo à enregistrer.",
       "failed": "L'enregistrement n'a pas pu être enregistré dans Drive. Réessayez plus tard.",
       "frameTitle": "Twake Drive"
-    }
+    },
+    "adminEmptyText": "Les enregistrements de toutes les salles de votre organisation apparaissent ici une fois traités par BBB."
   },
   "join": {
     "pageTitle": "Rejoindre %{name}",

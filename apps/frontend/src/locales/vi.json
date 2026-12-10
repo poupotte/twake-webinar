@@ -137,7 +137,8 @@
       "noFile": "Bản ghi này chưa có tệp video để lưu.",
       "failed": "Không thể lưu bản ghi vào Drive. Vui lòng thử lại sau.",
       "frameTitle": "Twake Drive"
-    }
+    },
+    "adminEmptyText": "Bản ghi của mọi phòng trong tổ chức của bạn sẽ hiển thị ở đây sau khi BBB xử lý xong."
   },
   "join": {
     "pageTitle": "Tham gia %{name}",

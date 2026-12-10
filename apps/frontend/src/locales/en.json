@@ -137,7 +137,8 @@
       "noFile": "This recording has no video file to save yet.",
       "failed": "The recording could not be saved to Drive. Try again later.",
       "frameTitle": "Twake Drive"
-    }
+    },
+    "adminEmptyText": "Recordings of every room of your organization show here once BBB has processed them."
   },
   "join": {
     "pageTitle": "Join %{name}",

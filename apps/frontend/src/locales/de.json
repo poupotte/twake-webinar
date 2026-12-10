@@ -137,7 +137,8 @@
       "noFile": "Diese Aufzeichnung hat noch keine Videodatei zum Speichern.",
       "failed": "Die Aufzeichnung konnte nicht in Drive gespeichert werden. Versuchen Sie es später erneut.",
       "frameTitle": "Twake Drive"
-    }
+    },
+    "adminEmptyText": "Die Aufzeichnungen aller Räume Ihrer Organisation erscheinen hier, sobald BBB sie verarbeitet hat."
   },
   "join": {
     "pageTitle": "%{name} beitreten",

@@ -137,7 +137,8 @@
       "noFile": "Questa registrazione non ha ancora un file video da salvare.",
       "failed": "Impossibile salvare la registrazione in Drive. Riprova più tardi.",
       "frameTitle": "Twake Drive"
-    }
+    },
+    "adminEmptyText": "Le registrazioni di tutte le stanze della tua organizzazione appaiono qui una volta elaborate da BBB."
   },
   "join": {
     "pageTitle": "Partecipa a %{name}",

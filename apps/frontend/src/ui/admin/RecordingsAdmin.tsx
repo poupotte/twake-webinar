@@ -22,9 +22,14 @@ export function RecordingsAdmin(): ReactElement {
     >
       {recordings.isPending && <ListSkeleton count={4} />}
       {recordings.data?.length === 0 && (
-        <Empty iconLook="tile" icon={Videos} title={t('recordings.empty')} />
+        <Empty
+          iconLook="tile"
+          icon={Videos}
+          title={q ? t('recordings.noMatch') : t('recordings.emptyTitle')}
+          text={q ? undefined : t('recordings.adminEmptyText')}
+        />
       )}
-      {recordings.data && (
+      {recordings.data && recordings.data.length > 0 && (
         <RecordingList
           recordings={recordings.data}
           editable
