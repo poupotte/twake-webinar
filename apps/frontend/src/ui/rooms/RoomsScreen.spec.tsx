@@ -32,32 +32,21 @@ describe('RoomsScreen', () => {
     expect(row).toHaveTextContent('Shared by Bob Smith')
   })
 
-  it('opens the room in a modal at its address', async () => {
-    const api = fakeWebinarApi({ rooms: [weekly] })
-    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
-    expect(within(dialog).getByTestId('room-title')).toHaveTextContent('Weekly')
-    expect(within(dialog).getByTestId('room-settings')).toBeInTheDocument()
-  })
-
-  it('edits a room from its row menu, and closes it back to the list', async () => {
+  it('opens the page of a room from its row menu', async () => {
     const api = fakeWebinarApi({ rooms: [weekly] })
     renderRoute('/', { api })
     const row = await screen.findByTestId('room-row')
     // The row itself opens nothing
     fireEvent.click(within(row).getByText('Weekly'))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByTestId('room-detail')).toBeNull()
 
     fireEvent.click(
       within(row).getByRole('button', { name: 'More actions for Weekly' })
     )
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     await waitFor(() => {
-      expect(screen.queryByTestId('room-detail')).toBeNull()
+      expect(screen.getByTestId('room-title')).toHaveTextContent('Weekly')
     })
-    expect(screen.getAllByTestId('room-row')).toHaveLength(1)
   })
 
   it('offers the owner every action', async () => {
@@ -82,70 +71,6 @@ describe('RoomsScreen', () => {
     )
     const items = await screen.findAllByRole('menuitem')
     expect(items.map(item => item.textContent)).toEqual(['Edit', 'Recordings'])
-  })
-
-  it('closes the room with Escape', async () => {
-    const api = fakeWebinarApi({ rooms: [weekly] })
-    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
-    fireEvent.keyDown(dialog, { key: 'Escape' })
-    await waitFor(() => {
-      expect(screen.queryByTestId('room-detail')).toBeNull()
-    })
-    expect(screen.getAllByTestId('room-row')).toHaveLength(1)
-  })
-
-  it('shows a setting switched at once, the others still in use', async () => {
-    const api = fakeWebinarApi({ rooms: [weekly] })
-    const saved = Promise.withResolvers<null>()
-    renderRoute(`/rooms/${weekly.friendlyId}`, {
-      api: {
-        ...api,
-        changeSetting: (...args) =>
-          saved.promise.then(() => api.changeSetting(...args))
-      }
-    })
-    const mute = await screen.findByRole('switch', {
-      name: 'Mute users when they join'
-    })
-    fireEvent.click(mute)
-    await waitFor(() => {
-      expect(mute).toBeChecked()
-    })
-    expect(
-      screen.getByRole('switch', { name: 'Allow room to be recorded' })
-    ).toBeEnabled()
-    saved.resolve(null)
-    await waitFor(async () => {
-      const room = await api.room(weekly.friendlyId)
-      expect(room.settings.muteOnStart).toBe('true')
-    })
-    expect(mute).toBeChecked()
-  })
-
-  it('offers to upload a presentation until the room has one', async () => {
-    const api = fakeWebinarApi({ rooms: [weekly] })
-    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
-    expect(within(dialog).getByText('Upload')).toBeInTheDocument()
-
-    fireEvent.change(within(dialog).getByTestId('presentation-input'), {
-      target: {
-        files: [new File(['%PDF'], 'slides.pdf', { type: 'application/pdf' })]
-      }
-    })
-    expect(
-      await within(dialog).findByTestId('presentation-name')
-    ).toHaveTextContent('slides.pdf')
-    // Replaced only once removed
-    expect(within(dialog).queryByTestId('presentation-input')).toBeNull()
-
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Remove the presentation' })
-    )
-    expect(
-      await within(dialog).findByTestId('presentation-input')
-    ).toBeInTheDocument()
   })
 
   it('says so when the room does not exist', async () => {

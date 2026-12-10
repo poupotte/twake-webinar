@@ -5,6 +5,7 @@ import { AdminScreen } from '@/ui/admin/AdminScreen'
 import { JoinScreen } from '@/ui/join/JoinScreen'
 import { PublicRecordingsScreen } from '@/ui/recordings/PublicRecordingsScreen'
 import { RecordingsScreen } from '@/ui/recordings/RecordingsScreen'
+import { RoomScreen } from '@/ui/rooms/RoomScreen'
 import { RoomsScreen } from '@/ui/rooms/RoomsScreen'
 import { NotFoundScreen } from '@/ui/shell/NotFoundScreen'
 import { Shell } from '@/ui/shell/Shell'
@@ -22,11 +23,11 @@ export function AppRoutes(): ReactElement {
         <Route path="/shared" element={<RoomsScreen scope="shared" />} />
         <Route
           path="/rooms/:friendlyId"
-          element={<RoomsScreen scope="mine" />}
+          element={<RoomScreen scope="mine" />}
         />
         <Route
           path="/shared/:friendlyId"
-          element={<RoomsScreen scope="shared" />}
+          element={<RoomScreen scope="shared" />}
         />
         <Route path="/recordings" element={<RecordingsScreen />} />
         <Route path="/admin/*" element={<AdminScreen />} />

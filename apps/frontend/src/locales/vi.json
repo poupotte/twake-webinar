@@ -55,7 +55,8 @@
     "deleteConfirm": "Xóa \"%{name}\" và các bản ghi của phòng? Không thể hoàn tác.",
     "renameTitle": "Đổi tên phòng",
     "processing": "%{smart_count} bản ghi đang được xử lý",
-    "blocked": "Tổ chức của bạn hiện không thể bắt đầu cuộc họp."
+    "blocked": "Tổ chức của bạn hiện không thể bắt đầu cuộc họp.",
+    "back": "Quay lại %{list}"
   },
   "settings": {
     "title": "Cài đặt",
