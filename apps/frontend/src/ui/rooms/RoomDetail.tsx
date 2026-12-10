@@ -140,7 +140,16 @@ function RoomDetail({
       label={room.name}
       header={
         <>
-          <Grow />
+          <Grow>
+            <Typography
+              variant="h4"
+              component="h2"
+              className="u-breakword"
+              data-testid="room-title"
+            >
+              {room.name}
+            </Typography>
+          </Grow>
           <Tooltip title={t('rooms.copy')}>
             <IconButton
               size="small"
@@ -162,15 +171,7 @@ function RoomDetail({
       }
       lead={
         <div>
-          <Typography
-            variant="h4"
-            component="h2"
-            className="u-breakword"
-            data-testid="room-title"
-          >
-            {room.name}
-          </Typography>
-          <div className="u-flex u-flex-items-center u-flex-wrap u-mt-half">
+          <div className="u-flex u-flex-items-center u-flex-wrap">
             {room.online ? (
               <Chip
                 color="success"

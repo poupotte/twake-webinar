@@ -118,9 +118,9 @@ export interface SidePanelProps {
   /** Accessible name of the panel */
   label: string
   onClose: () => void
-  /** The actions of the pinned header */
+  /** The pinned header: the title, then the actions */
   header: ReactNode
-  /** The title, and what must be read before it */
+  /** What must be read first, under the header */
   lead: ReactNode
   /** Set apart between the lead and the content, as the properties of a task */
   aside?: ReactNode
@@ -187,6 +187,7 @@ export function SidePanel({
           gap: 0.5,
           minHeight: { xs: 56, md: 72 },
           px: { xs: 2, sm: 3 },
+          py: 1,
           borderBottom: 1,
           borderColor: 'divider',
           position: 'sticky',
@@ -212,5 +213,8 @@ export function SidePanel({
   )
 }
 
-/** Takes the room left in the header, pushing what follows to its end. */
-export const Grow = styled('div')({ flex: 1 })
+/**
+ * Takes the room left in the header, pushing what follows to its end; a title
+ * in it wraps rather than pushing the actions out.
+ */
+export const Grow = styled('div')({ flex: 1, minWidth: 0 })
