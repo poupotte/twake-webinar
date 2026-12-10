@@ -70,7 +70,22 @@
     "forced": "Défini par votre organisation",
     "regenerate": "Nouveau code",
     "copyCode": "Copier le code",
-    "codeCopied": "Code copié"
+    "codeCopied": "Code copié",
+    "groups": {
+      "access": "Accès",
+      "meeting": "Pendant la réunion",
+      "recording": "Enregistrement"
+    },
+    "descriptions": {
+      "glRequireAuthentication": "Les invités se connectent avec leur compte Twake avant de rejoindre.",
+      "guestPolicy": "Un modérateur fait entrer chaque participant depuis la salle d’attente.",
+      "glViewerAccessCode": "Les participants saisissent ce code pour rejoindre.",
+      "glModeratorAccessCode": "Quiconque saisit ce code rejoint en tant que modérateur.",
+      "muteOnStart": "Les micros sont coupés à l’arrivée des participants.",
+      "glAnyoneCanStart": "La réunion démarre avec le premier participant, sans vous.",
+      "glAnyoneJoinAsModerator": "Chaque participant peut partager, enregistrer et gérer les autres.",
+      "record": "Les modérateurs peuvent enregistrer la réunion. Les participants en sont informés et doivent accepter."
+    }
   },
   "share": {
     "open": "Partager",

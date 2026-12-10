@@ -70,7 +70,22 @@
     "forced": "Von Ihrer Organisation festgelegt",
     "regenerate": "Neuer Code",
     "copyCode": "Code kopieren",
-    "codeCopied": "Code kopiert"
+    "codeCopied": "Code kopiert",
+    "groups": {
+      "access": "Zugang",
+      "meeting": "Während der Besprechung",
+      "recording": "Aufzeichnung"
+    },
+    "descriptions": {
+      "glRequireAuthentication": "Gäste melden sich mit ihrem Twake-Konto an, bevor sie beitreten.",
+      "guestPolicy": "Ein Moderator lässt jeden Teilnehmer aus dem Warteraum herein.",
+      "glViewerAccessCode": "Teilnehmer geben diesen Code ein, um beizutreten.",
+      "glModeratorAccessCode": "Wer diesen Code eingibt, tritt als Moderator bei.",
+      "muteOnStart": "Die Mikrofone sind beim Eintreten der Teilnehmer aus.",
+      "glAnyoneCanStart": "Die Besprechung beginnt mit dem ersten Teilnehmer, auch ohne Sie.",
+      "glAnyoneJoinAsModerator": "Alle Teilnehmer können teilen, aufzeichnen und die anderen verwalten.",
+      "record": "Moderatoren können die Besprechung aufzeichnen. Die Teilnehmer werden informiert und müssen zustimmen."
+    }
   },
   "share": {
     "open": "Teilen",
