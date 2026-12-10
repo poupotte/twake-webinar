@@ -55,7 +55,8 @@
     "deleteConfirm": "Delete \"%{name}\" and its recordings? This cannot be undone.",
     "renameTitle": "Rename room",
     "processing": "%{smart_count} recording processing |||| %{smart_count} recordings processing",
-    "blocked": "Your organization cannot start meetings at the moment."
+    "blocked": "Your organization cannot start meetings at the moment.",
+    "back": "Back to %{list}"
   },
   "settings": {
     "title": "Settings",

@@ -13,7 +13,7 @@ import { APP_URL, literally } from './target'
 
 test.afterEach(closeAll)
 
-test('user1 sees the rooms page, where a room opens in a modal from its menu', async ({
+test('user1 sees the rooms page, where a room opens on its page from its menu', async ({
   browser
 }) => {
   const { page } = await signedIn(browser, 'user1')
