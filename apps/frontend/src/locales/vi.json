@@ -70,7 +70,22 @@
     "forced": "Do tổ chức của bạn thiết lập",
     "regenerate": "Mã mới",
     "copyCode": "Sao chép mã",
-    "codeCopied": "Đã sao chép mã"
+    "codeCopied": "Đã sao chép mã",
+    "groups": {
+      "access": "Truy cập",
+      "meeting": "Trong cuộc họp",
+      "recording": "Ghi hình"
+    },
+    "descriptions": {
+      "glRequireAuthentication": "Khách đăng nhập bằng tài khoản Twake trước khi tham gia.",
+      "guestPolicy": "Người điều phối cho từng người tham gia vào từ phòng chờ.",
+      "glViewerAccessCode": "Người tham gia nhập mã này để tham gia.",
+      "glModeratorAccessCode": "Ai nhập mã này sẽ tham gia với vai trò người điều phối.",
+      "muteOnStart": "Micrô bị tắt khi người tham gia vào phòng.",
+      "glAnyoneCanStart": "Cuộc họp bắt đầu với người tham gia đầu tiên, không cần bạn.",
+      "glAnyoneJoinAsModerator": "Mọi người tham gia đều có thể chia sẻ, ghi hình và quản lý người khác.",
+      "record": "Người điều phối có thể ghi hình cuộc họp. Người tham gia được thông báo và phải đồng ý."
+    }
   },
   "share": {
     "open": "Chia sẻ",
