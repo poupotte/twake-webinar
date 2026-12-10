@@ -19,7 +19,7 @@ describe('RoomsScreen', () => {
       await screen.findByRole('heading', { name: 'My rooms', level: 1 })
     ).toBeInTheDocument()
     const rows = await screen.findAllByTestId('room-row')
-    expect(rows.map(row => within(row).getByRole('link').textContent)).toEqual([
+    expect(rows.map(row => row.textContent)).toEqual([
       expect.stringContaining('Weekly')
     ])
   })
@@ -32,48 +32,63 @@ describe('RoomsScreen', () => {
     expect(row).toHaveTextContent('Shared by Bob Smith')
   })
 
-  it('opens the room in a panel over the list', async () => {
+  it('opens the room in a modal at its address', async () => {
     const api = fakeWebinarApi({ rooms: [weekly] })
     renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const detail = await screen.findByRole('dialog', { name: 'Weekly' })
-    expect(within(detail).getByTestId('room-title')).toHaveTextContent('Weekly')
-    expect(within(detail).getByTestId('join-link')).toHaveTextContent(
-      `/rooms/${weekly.friendlyId}/join`
-    )
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
+    expect(within(dialog).getByTestId('room-title')).toHaveTextContent('Weekly')
+    expect(within(dialog).getByTestId('room-settings')).toBeInTheDocument()
   })
 
-  it('opens the room beside the list, as a task of Twake Project', async () => {
-    const daily = aRoom({ name: 'Daily' })
-    const api = fakeWebinarApi({ rooms: [weekly, daily] })
-    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const panel = await screen.findByRole('dialog', { name: 'Weekly' })
-    await waitFor(() => {
-      expect(panel).toHaveFocus()
-    })
+  it('edits a room from its row menu, and closes it back to the list', async () => {
+    const api = fakeWebinarApi({ rooms: [weekly] })
+    renderRoute('/', { api })
+    const row = await screen.findByTestId('room-row')
+    // The row itself opens nothing
+    fireEvent.click(within(row).getByText('Weekly'))
+    expect(screen.queryByRole('dialog')).toBeNull()
 
-    // Another room of the list opens in its place
-    const dailyRow = screen
-      .getAllByTestId('room-row')
-      .find(row => row.textContent.includes('Daily'))
     fireEvent.click(
-      within(dailyRow ?? document.body).getAllByRole('link')[0] ?? document.body
+      within(row).getByRole('button', { name: 'More actions for Weekly' })
     )
-    expect(
-      await screen.findByRole('dialog', { name: 'Daily' })
-    ).toBeInTheDocument()
-
-    // A click beside it, on the list, closes it
-    fireEvent.click(screen.getByRole('heading', { name: 'My rooms', level: 1 }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     await waitFor(() => {
       expect(screen.queryByTestId('room-detail')).toBeNull()
     })
+    expect(screen.getAllByTestId('room-row')).toHaveLength(1)
+  })
+
+  it('offers the owner every action', async () => {
+    const api = fakeWebinarApi({ rooms: [weekly] })
+    renderRoute('/', { api })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'More actions for Weekly' })
+    )
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map(item => item.textContent)).toEqual(
+      expect.arrayContaining(['Edit', 'Rename', 'Delete room'])
+    )
+  })
+
+  it('offers a member of a shared room to edit it only', async () => {
+    const api = fakeWebinarApi({ rooms: [shared] })
+    renderRoute('/shared', { api })
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'More actions for Design review'
+      })
+    )
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map(item => item.textContent)).toEqual(['Edit'])
   })
 
   it('closes the room with Escape', async () => {
     const api = fakeWebinarApi({ rooms: [weekly] })
     renderRoute(`/rooms/${weekly.friendlyId}`, { api })
-    const panel = await screen.findByRole('dialog', { name: 'Weekly' })
-    fireEvent.keyDown(panel, { key: 'Escape' })
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
+    fireEvent.keyDown(dialog, { key: 'Escape' })
     await waitFor(() => {
       expect(screen.queryByTestId('room-detail')).toBeNull()
     })
@@ -127,7 +142,9 @@ describe('RoomsScreen', () => {
       target: { value: 'Retro' }
     })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
-    expect(await screen.findByTestId('room-title')).toHaveTextContent('Retro')
+    await waitFor(() => {
+      expect(screen.getByTestId('room-title')).toHaveTextContent('Retro')
+    })
     expect(api.data.rooms.map(room => room.name)).toEqual(['Retro'])
   })
 })

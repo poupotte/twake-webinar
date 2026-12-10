@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   BBB_SERVER,
   closeAll,
+  closeRoom,
   createRoom,
   expectInMeeting,
   expectNoA11yViolations,
@@ -11,6 +12,7 @@ import {
   moreAction,
   settingSwitch,
   signedIn,
+  startButton,
   uniqueName
 } from './helpers'
 import { bbbRoom, makeRecordingsReady } from './standIns'
@@ -41,7 +43,8 @@ test(
     ).toBeVisible()
     await guest.getByRole('checkbox', { name: /may be recorded/ }).check()
 
-    await page.getByTestId('start-meeting').click()
+    await closeRoom(page)
+    await startButton(page, name).click()
     await expectInMeeting(page)
     await joinAudio(page)
     await guest.getByRole('button', { name: 'Join meeting' }).click()
@@ -191,7 +194,8 @@ test(
     ).toBeVisible()
     await guest.getByRole('checkbox', { name: /may be recorded/ }).check()
 
-    await page.getByTestId('start-meeting').click()
+    await closeRoom(page)
+    await startButton(page, name).click()
     await expectInMeeting(page)
     await guest.getByRole('button', { name: 'Join meeting' }).click()
     await expectInMeeting(guest)

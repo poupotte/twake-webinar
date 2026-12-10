@@ -1,21 +1,28 @@
 import { expect, test } from '@playwright/test'
 
-import { closeAll, createRoom, roomRow, signedIn, uniqueName } from './helpers'
+import {
+  closeAll,
+  closeRoom,
+  createRoom,
+  editRoom,
+  roomRow,
+  signedIn,
+  uniqueName
+} from './helpers'
 import { APP_URL, literally } from './target'
 
 test.afterEach(closeAll)
 
-test('user1 sees the rooms page, where a room opens in a panel beside the list', async ({
+test('user1 sees the rooms page, where a room opens in a modal from its menu', async ({
   browser
 }) => {
   const { page } = await signedIn(browser, 'user1')
   const name = uniqueName('Smoke')
   await createRoom(page, name)
-  await page.goto('/')
+  await closeRoom(page)
+  await expect(roomRow(page, name)).toBeVisible()
   await page.screenshot({ path: 'results/rooms.png', fullPage: true })
-  await roomRow(page, name).getByRole('link').click()
-  await expect(page.getByTestId('room-detail')).toBeVisible()
-  await expect(page.getByTestId('room-title')).toHaveText(name)
+  await editRoom(page, name)
   await page.screenshot({ path: 'results/room.png' })
 })
 

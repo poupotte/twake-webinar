@@ -49,15 +49,12 @@
   },
   "room": {
     "detail": "Sala",
-    "start": "Iniciar reunión",
-    "join": "Unirse a la reunión",
-    "starting": "Iniciando…",
+    "edit": "Editar",
     "participants": "%{smart_count} participante |||| %{smart_count} participantes",
     "delete": "Eliminar sala",
     "deleteConfirm": "¿Eliminar \"%{name}\" y sus grabaciones? Esta acción no se puede deshacer.",
     "renameTitle": "Renombrar sala",
     "processing": "%{smart_count} grabación en proceso |||| %{smart_count} grabaciones en proceso",
-    "owner": "Propietario: %{name}",
     "blocked": "Tu organización no puede iniciar reuniones por el momento."
   },
   "settings": {
@@ -76,16 +73,12 @@
     "codeCopied": "Código copiado"
   },
   "share": {
-    "section": "Compartida con",
     "open": "Compartir",
     "title": "Compartir \"%{name}\"",
     "invite": "Añadir personas",
     "search": "Buscar personas de tu organización",
     "invited": "Obtendrá acceso en su primer inicio de sesión",
-    "removeWho": "Quitar a %{name}",
-    "none": "Solo tú tienes acceso a esta sala.",
-    "b2c": "Las salas solo se pueden compartir dentro de una organización.",
-    "disabled": "Compartir está desactivado en tu organización."
+    "removeWho": "Quitar a %{name}"
   },
   "presentation": {
     "title": "Presentación",

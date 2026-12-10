@@ -49,15 +49,12 @@
   },
   "room": {
     "detail": "Room",
-    "start": "Start meeting",
-    "join": "Join meeting",
-    "starting": "Starting…",
+    "edit": "Edit",
     "participants": "%{smart_count} participant |||| %{smart_count} participants",
     "delete": "Delete room",
     "deleteConfirm": "Delete \"%{name}\" and its recordings? This cannot be undone.",
     "renameTitle": "Rename room",
     "processing": "%{smart_count} recording processing |||| %{smart_count} recordings processing",
-    "owner": "Owner: %{name}",
     "blocked": "Your organization cannot start meetings at the moment."
   },
   "settings": {
@@ -76,16 +73,12 @@
     "codeCopied": "Code copied"
   },
   "share": {
-    "section": "Shared with",
     "open": "Share",
     "title": "Share \"%{name}\"",
     "invite": "Add people",
     "search": "Search people in your organization",
     "invited": "Gets access at their first sign-in",
-    "removeWho": "Remove %{name}",
-    "none": "Only you have access to this room.",
-    "b2c": "Rooms can only be shared within an organization.",
-    "disabled": "Sharing is turned off in your organization."
+    "removeWho": "Remove %{name}"
   },
   "presentation": {
     "title": "Presentation",

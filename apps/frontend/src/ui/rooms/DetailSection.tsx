@@ -1,7 +1,7 @@
 import { Typography } from '@linagora/twake-mui'
 import type { ReactElement, ReactNode } from 'react'
 
-/** A part of the room panel: its heading, an action, then its content */
+/** A part of the room edit modal: its heading, an action, then its content */
 export function DetailSection({
   title,
   action,
@@ -12,7 +12,7 @@ export function DetailSection({
   children: ReactNode
 }): ReactElement {
   return (
-    <section>
+    <section className="u-mb-1-half">
       <div className="u-flex u-flex-items-center u-flex-justify-between u-mb-half">
         <Typography variant="h5" component="h3">
           {title}

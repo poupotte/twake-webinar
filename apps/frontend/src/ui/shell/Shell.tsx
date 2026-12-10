@@ -123,17 +123,17 @@ export function Shell(): ReactElement {
   const firstPath = useRef(pathname)
 
   // A new view takes the focus, so that a screen reader starts reading it.
-  // An item of the view opening or closing keeps it where it went: in the
-  // panel, or back on the row that opened it.
+  // A dialog the view opens keeps it, and so does the row it gives it back to.
   useEffect(() => {
     if (pathname === firstPath.current) return
     firstPath.current = ''
     const focused = document.activeElement
-    const inContent =
+    const kept =
       focused !== null &&
       focused !== content.current &&
-      content.current?.parentElement?.contains(focused) === true
-    if (!inContent) content.current?.focus()
+      (content.current?.parentElement?.contains(focused) === true ||
+        focused.closest('[role="dialog"]') !== null)
+    if (!kept) content.current?.focus()
   }, [pathname])
 
   const entries = ENTRIES.filter(entry => !entry.admin || me.data?.isAdmin)

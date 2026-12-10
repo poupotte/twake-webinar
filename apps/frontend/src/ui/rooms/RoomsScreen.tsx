@@ -13,15 +13,17 @@ import {
   Empty,
   IconButton,
   List,
+  ListItem,
   ListItemIcon,
   ListItemText,
   ListSkeleton,
   ListSubheader,
   Tooltip,
-  Typography
+  Typography,
+  useAlert
 } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
-import { Link as RouterLink, Navigate, useParams } from 'react-router'
+import { Navigate, useParams } from 'react-router'
 
 import {
   isInScope,
@@ -29,32 +31,32 @@ import {
   type Room,
   type RoomScope
 } from '@/domain/room'
-import { ActionListItem } from '@/ds/ActionListItem/ActionListItem'
+import { ApiError } from '@/application/api'
 import { ListPane } from '@/ds/AppFrame/AppFrame'
-import { ListItemLink } from '@/ds/ListItemLink/ListItemLink'
 import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
 import { useRoom, useRooms, useStartMeeting } from '@/ui/queries/rooms'
-import { RoomPanel } from '@/ui/rooms/RoomDetail'
+import { RoomEditDialog } from '@/ui/rooms/RoomEditDialog'
 import { useCopyLink } from '@/ui/rooms/roomLink'
+import { RoomMenu } from '@/ui/rooms/RoomMenu'
 import { ListSearch } from '@/ui/shell/ListSearch'
 import { useNewRoom } from '@/ui/shell/Shell'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 const BASE: Record<RoomScope, string> = { mine: '/rooms', shared: '/shared' }
 const HOME: Record<RoomScope, string> = { mine: '/', shared: '/shared' }
 
+/** A room of the list: what it is, and its actions. The row itself is inert. */
 function RoomRow({
   room,
-  scope,
-  selected
+  scope
 }: {
   room: Room
   scope: RoomScope
-  selected: boolean
 }): ReactElement {
   const t = useT()
   const lang = useLang()
   const start = useStartMeeting()
   const copyLink = useCopyLink()
+  const { showAlert } = useAlert()
   const details = [
     room.online && room.participants !== null
       ? t('room.participants', { smart_count: room.participants })
@@ -66,27 +68,21 @@ function RoomRow({
       : null
   ].filter(Boolean)
   return (
-    <ActionListItem disablePadding divider data-testid="room-row">
-      <ListItemLink
-        component={RouterLink}
-        to={`${BASE[scope]}/${room.friendlyId}`}
-        selected={selected}
-      >
-        <ListItemIcon>
-          <Icon
-            icon={
-              room.online ? Online : room.access === 'shared' ? Sharings : Home
-            }
-          />
-        </ListItemIcon>
-        {/* A room in progress sits under the "In progress" heading */}
-        <ListItemText
-          primary={room.name}
-          secondary={details.join(' · ')}
-          slotProps={{ primary: { noWrap: true } }}
+    <ListItem divider data-testid="room-row">
+      <ListItemIcon>
+        <Icon
+          icon={
+            room.online ? Online : room.access === 'shared' ? Sharings : Home
+          }
         />
-      </ListItemLink>
-      <div className="u-flex u-flex-items-center u-flex-shrink-0 u-ph-half">
+      </ListItemIcon>
+      {/* A room in progress sits under the "In progress" heading */}
+      <ListItemText
+        primary={room.name}
+        secondary={details.join(' · ')}
+        slotProps={{ primary: { noWrap: true } }}
+      />
+      <div className="u-flex u-flex-items-center u-flex-shrink-0 u-pl-half">
         <Tooltip title={t('rooms.copy')}>
           <IconButton
             size="small"
@@ -102,26 +98,32 @@ function RoomRow({
           variant={room.online ? 'contained' : 'outlined'}
           size="small"
           className="u-ml-half"
+          data-testid="start-meeting"
           disabled={start.isPending}
           onClick={() => {
-            start.mutate(room.friendlyId)
+            start.mutate(room.friendlyId, {
+              onError: error => {
+                const blocked =
+                  error instanceof ApiError &&
+                  error.code === 'organization_blocked'
+                showAlert({
+                  message: blocked ? t('room.blocked') : t('app.error'),
+                  severity: 'error'
+                })
+              }
+            })
           }}
           aria-label={`${room.online ? t('rooms.join') : t('rooms.start')} ${room.name}`}
         >
           {room.online ? t('rooms.join') : t('rooms.start')}
         </Button>
+        <RoomMenu room={room} editTo={`${BASE[scope]}/${room.friendlyId}`} />
       </div>
-    </ActionListItem>
+    </ListItem>
   )
 }
 
-function RoomList({
-  scope,
-  selected
-}: {
-  scope: RoomScope
-  selected: string | undefined
-}): ReactElement {
+function RoomList({ scope }: { scope: RoomScope }): ReactElement {
   const t = useT()
   const newRoom = useNewRoom()
   const [search, setSearch] = useState('')
@@ -132,14 +134,7 @@ function RoomList({
   const online = shown.filter(room => room.online)
   const others = shown.filter(room => !room.online)
   const renderRows = (list: Room[]) =>
-    list.map(room => (
-      <RoomRow
-        key={room.id}
-        room={room}
-        scope={scope}
-        selected={room.friendlyId === selected}
-      />
-    ))
+    list.map(room => <RoomRow key={room.id} room={room} scope={scope} />)
   return (
     <>
       <ListSearch
@@ -228,9 +223,9 @@ export function RoomsScreen({ scope }: { scope: RoomScope }): ReactElement {
   }
   return (
     <ListPane>
-      <RoomList scope={scope} selected={friendlyId} />
+      <RoomList scope={scope} />
       {friendlyId && (
-        <RoomPanel
+        <RoomEditDialog
           key={friendlyId}
           friendlyId={friendlyId}
           closeTo={HOME[scope]}

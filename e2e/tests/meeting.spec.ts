@@ -2,11 +2,14 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import {
   closeAll,
+  closeRoom,
   createRoom,
   expectInMeeting,
   guestPage,
   joinAudio,
+  roomRow,
   signedIn,
+  startButton,
   uniqueName
 } from './helpers'
 import { bbbRoom } from './standIns'
@@ -29,13 +32,14 @@ async function startWithWaitingGuest(browser: Browser) {
   await guest.getByRole('button', { name: 'Join meeting' }).click()
   await expect(guest.getByTestId('waiting')).toBeVisible()
 
-  await page.getByTestId('start-meeting').click()
+  await closeRoom(page)
+  await startButton(page, name).click()
   await expectInMeeting(page)
   await page.screenshot({ path: 'results/meeting-owner.png' })
 
   // The guest joins on their own once the meeting runs
   await expectInMeeting(guest)
-  return { context, page, guest, friendlyId }
+  return { context, page, guest, friendlyId, name }
 }
 
 test(
@@ -66,7 +70,7 @@ test(
   'the owner starts a meeting, a guest joins it from the link, the end reaches the app',
   { tag: '@stack' },
   async ({ browser }) => {
-    const { context, page, guest, friendlyId } =
+    const { context, page, guest, friendlyId, name } =
       await startWithWaitingGuest(browser)
     // BBB has them both, the owner as moderator, under the names the app gave
     await expect(page.getByTestId('bbb-user')).toHaveText('User One, moderator')
@@ -76,11 +80,9 @@ test(
 
     // The app shows the meeting as running, with its participants from BBB
     const room = await context.newPage()
-    await room.goto(`/rooms/${friendlyId}`)
-    await expect(room.getByTestId('room-detail')).toContainText(
-      'In progress · 2 participants'
-    )
-    await expect(room.getByTestId('start-meeting')).toHaveText('Join meeting')
+    await room.goto('/')
+    await expect(roomRow(room, name)).toContainText('2 participants')
+    await expect(startButton(room, name)).toHaveText('Join')
 
     // Ending it calls meeting_ended: BBB sends everyone back to the app
     await page.getByRole('button', { name: 'End meeting' }).click()
@@ -88,9 +90,7 @@ test(
       await expect(who).toHaveURL(new RegExp(`/rooms/${friendlyId}/join$`))
     expect((await bbbRoom(friendlyId)).meetings).toEqual([])
     await room.reload()
-    await expect(room.getByTestId('start-meeting')).toHaveText('Start meeting')
-    await expect(room.getByTestId('room-detail')).not.toContainText(
-      'In progress'
-    )
+    await expect(startButton(room, name)).toHaveText('Start')
+    await expect(roomRow(room, name)).not.toContainText('participants')
   }
 )

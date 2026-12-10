@@ -46,7 +46,7 @@ test('an organization admin sees its rooms and sets what members may change', as
   // The admin manages any room of the organization
   await row.getByRole('link').click()
   await expect(page).toHaveURL(new RegExp(`/rooms/${friendlyId}$`))
-  await expect(page.getByTestId('start-meeting')).toBeVisible()
+  await expect(page.getByTestId('room-title')).toHaveText(name)
 
   try {
     // Forced: members see it on, and cannot change it

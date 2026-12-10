@@ -49,15 +49,12 @@
   },
   "room": {
     "detail": "Raum",
-    "start": "Meeting starten",
-    "join": "Meeting beitreten",
-    "starting": "Wird gestartet…",
+    "edit": "Bearbeiten",
     "participants": "%{smart_count} Teilnehmer |||| %{smart_count} Teilnehmer",
     "delete": "Raum löschen",
     "deleteConfirm": "„%{name}“ und seine Aufzeichnungen löschen? Dies kann nicht rückgängig gemacht werden.",
     "renameTitle": "Raum umbenennen",
     "processing": "%{smart_count} Aufzeichnung wird verarbeitet |||| %{smart_count} Aufzeichnungen werden verarbeitet",
-    "owner": "Eigentümer: %{name}",
     "blocked": "Ihre Organisation kann derzeit keine Meetings starten."
   },
   "settings": {
@@ -76,16 +73,12 @@
     "codeCopied": "Code kopiert"
   },
   "share": {
-    "section": "Geteilt mit",
     "open": "Teilen",
     "title": "„%{name}“ teilen",
     "invite": "Personen hinzufügen",
     "search": "Personen in Ihrer Organisation suchen",
     "invited": "Erhält Zugriff bei der ersten Anmeldung",
-    "removeWho": "%{name} entfernen",
-    "none": "Nur Sie haben Zugriff auf diesen Raum.",
-    "b2c": "Räume können nur innerhalb einer Organisation geteilt werden.",
-    "disabled": "Das Teilen ist in Ihrer Organisation deaktiviert."
+    "removeWho": "%{name} entfernen"
   },
   "presentation": {
     "title": "Präsentation",

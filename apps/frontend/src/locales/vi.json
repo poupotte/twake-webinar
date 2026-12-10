@@ -49,15 +49,12 @@
   },
   "room": {
     "detail": "Phòng",
-    "start": "Bắt đầu cuộc họp",
-    "join": "Tham gia cuộc họp",
-    "starting": "Đang bắt đầu…",
+    "edit": "Chỉnh sửa",
     "participants": "%{smart_count} người tham gia",
     "delete": "Xóa phòng",
     "deleteConfirm": "Xóa \"%{name}\" và các bản ghi của phòng? Không thể hoàn tác.",
     "renameTitle": "Đổi tên phòng",
     "processing": "%{smart_count} bản ghi đang được xử lý",
-    "owner": "Chủ phòng: %{name}",
     "blocked": "Tổ chức của bạn hiện không thể bắt đầu cuộc họp."
   },
   "settings": {
@@ -76,16 +73,12 @@
     "codeCopied": "Đã sao chép mã"
   },
   "share": {
-    "section": "Được chia sẻ với",
     "open": "Chia sẻ",
     "title": "Chia sẻ \"%{name}\"",
     "invite": "Thêm người",
     "search": "Tìm người trong tổ chức của bạn",
     "invited": "Có quyền truy cập khi đăng nhập lần đầu",
-    "removeWho": "Gỡ %{name}",
-    "none": "Chỉ có bạn có quyền truy cập phòng này.",
-    "b2c": "Chỉ có thể chia sẻ phòng trong phạm vi một tổ chức.",
-    "disabled": "Tính năng chia sẻ đã bị tắt trong tổ chức của bạn."
+    "removeWho": "Gỡ %{name}"
   },
   "presentation": {
     "title": "Bài trình bày",

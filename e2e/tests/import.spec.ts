@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   closeAll,
   guestPage,
+  moreAction,
   roomRow,
   settingSwitch,
   signedIn
@@ -20,7 +21,7 @@ test('a room imported from Greenlight goes to its owner at sign-in, link unchang
   const { page } = await signedIn(browser, 'user3')
   const row = roomRow(page, 'Greenlight weekly')
   await expect(row).toBeVisible()
-  await row.getByRole('link').click()
+  await moreAction(row, 'Edit')
   await expect(page).toHaveURL(new RegExp(`/rooms/${FRIENDLY_ID}$`))
   await expect(page.getByTestId('code-glViewerAccessCode')).toHaveText('abc123')
   await expect(settingSwitch(page, 'Mute users when they join')).toBeChecked()
