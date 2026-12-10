@@ -14,7 +14,7 @@ export function DetailSection({
   return (
     <section>
       <div className="u-flex u-flex-items-center u-flex-justify-between u-mb-half">
-        <Typography variant="subtitle1" component="h3">
+        <Typography variant="h5" component="h3">
           {title}
         </Typography>
         {action}
