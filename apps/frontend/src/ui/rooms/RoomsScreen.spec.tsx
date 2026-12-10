@@ -80,6 +80,34 @@ describe('RoomsScreen', () => {
     expect(screen.getAllByTestId('room-row')).toHaveLength(1)
   })
 
+  it('shows a setting switched at once, the others still in use', async () => {
+    const api = fakeWebinarApi({ rooms: [weekly] })
+    const saved = Promise.withResolvers<null>()
+    renderRoute(`/rooms/${weekly.friendlyId}`, {
+      api: {
+        ...api,
+        changeSetting: (...args) =>
+          saved.promise.then(() => api.changeSetting(...args))
+      }
+    })
+    const mute = await screen.findByRole('switch', {
+      name: 'Mute users when they join'
+    })
+    fireEvent.click(mute)
+    await waitFor(() => {
+      expect(mute).toBeChecked()
+    })
+    expect(
+      screen.getByRole('switch', { name: 'Allow room to be recorded' })
+    ).toBeEnabled()
+    saved.resolve(null)
+    await waitFor(async () => {
+      const room = await api.room(weekly.friendlyId)
+      expect(room.settings.muteOnStart).toBe('true')
+    })
+    expect(mute).toBeChecked()
+  })
+
   it('says so when the room does not exist', async () => {
     renderRoute('/rooms/abc-def-ghi-zzz')
     expect(

@@ -128,13 +128,34 @@ function useRoomChange<T>(
   })
 }
 
+/**
+ * Changes a setting of the room, shown at once: the room is read again once
+ * the last change in a row is saved, so that a switch never goes back and
+ * forth while the others are still saving.
+ */
 export function useChangeSetting(
   friendlyId: string
 ): UseMutationResult<void, Error, { name: RoomSettingName; value: string }> {
   const api = useWebinarApi()
-  return useRoomChange(friendlyId, ({ name, value }) =>
-    api.changeSetting(friendlyId, name, value)
-  )
+  const client = useQueryClient()
+  const queryKey = keys.room(friendlyId)
+  const mutationKey = [...queryKey, 'setting']
+  return useMutation({
+    mutationKey,
+    mutationFn: ({ name, value }) => api.changeSetting(friendlyId, name, value),
+    onMutate: async ({ name, value }) => {
+      await client.cancelQueries({ queryKey })
+      client.setQueryData<RoomDetails>(
+        queryKey,
+        room =>
+          room && { ...room, settings: { ...room.settings, [name]: value } }
+      )
+    },
+    onSettled: () =>
+      client.isMutating({ mutationKey }) === 1
+        ? client.invalidateQueries({ queryKey })
+        : undefined
+  })
 }
 
 export function useGenerateAccessCode(

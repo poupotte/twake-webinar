@@ -104,7 +104,7 @@ export function RoomSettingsList({
               <Switch
                 edge="end"
                 checked={isSettingOn(name, value)}
-                disabled={forced || update.isPending}
+                disabled={forced}
                 slotProps={{ input: { 'aria-labelledby': labelId } }}
                 onChange={(_event, on) => {
                   update.mutate({ name, value: switchedSetting(name, on) })
