@@ -43,7 +43,7 @@ describe('RoomsScreen', () => {
     fireEvent.click(
       within(row).getByRole('button', { name: 'More actions for Weekly' })
     )
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
     await waitFor(() => {
       expect(screen.getByTestId('room-title')).toHaveTextContent('Weekly')
     })
@@ -57,11 +57,16 @@ describe('RoomsScreen', () => {
     )
     const items = await screen.findAllByRole('menuitem')
     expect(items.map(item => item.textContent)).toEqual(
-      expect.arrayContaining(['Edit', 'Recordings', 'Rename', 'Delete room'])
+      expect.arrayContaining([
+        'Settings',
+        'Recordings',
+        'Rename',
+        'Delete room'
+      ])
     )
   })
 
-  it('offers a member of a shared room to edit it and list its recordings', async () => {
+  it('offers a member of a shared room to start it, copy its link, edit it and list its recordings', async () => {
     const api = fakeWebinarApi({ rooms: [shared] })
     renderRoute('/shared', { api })
     fireEvent.click(
@@ -70,7 +75,12 @@ describe('RoomsScreen', () => {
       })
     )
     const items = await screen.findAllByRole('menuitem')
-    expect(items.map(item => item.textContent)).toEqual(['Edit', 'Recordings'])
+    expect(items.map(item => item.textContent)).toEqual([
+      'Start',
+      'Copy link',
+      'Settings',
+      'Recordings'
+    ])
   })
 
   it('says so when the room does not exist', async () => {

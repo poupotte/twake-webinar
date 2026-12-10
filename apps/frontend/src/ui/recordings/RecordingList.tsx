@@ -1,30 +1,65 @@
-import { Drive, Icon, Pen, Trash, Videos } from '@linagora/twake-icons'
 import {
-  Button,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  MenuItem,
-  Select
-} from '@linagora/twake-mui'
+  Drive,
+  Eye,
+  FileTypeSlide,
+  FileTypeVideo,
+  Icon,
+  LinkOut,
+  Pen,
+  Trash,
+  Videos
+} from '@linagora/twake-icons'
+import { IconButton, Tooltip, Typography } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 
 import {
   hasMp4,
-  visibilityChoices,
   type Recording,
+  type RecordingFormat,
   type Visibility
 } from '@/domain/recording'
 import { ConfirmDialog } from '@/ds/ConfirmDialog/ConfirmDialog'
-import { RowMenu } from '@/ds/RowMenu/RowMenu'
-import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
+import {
+  NAME_MAX_WIDTH,
+  DataTable,
+  DataTableCell,
+  DataTableRow,
+  MenuCell,
+  type DataTableColumn
+} from '@/ds/DataTable/DataTable'
+import { RowMenu, type RowMenuItem } from '@/ds/RowMenu/RowMenu'
+import { useT } from '@/ui/i18n/useI18n'
 import { useChangeRecording, useDeleteRecording } from '@/ui/queries/recordings'
 import {
   useSaveToDrive,
   type SaveToDrive
 } from '@/ui/recordings/useSaveToDrive'
+import { VisibilityDialog } from '@/ui/recordings/VisibilityDialog'
 import { RenameDialog } from '@/ui/rooms/RenameDialog'
+import { ShortDate } from '@/ui/shell/ShortDate'
+
+type Column = 'name' | 'room' | 'date' | 'length' | 'visibility' | 'menu'
+
+/** What a playback is called, and its icon */
+function usePlayback(): (format: RecordingFormat) => {
+  label: string
+  icon: typeof Videos
+} {
+  const t = useT()
+  return format =>
+    format.type === 'video'
+      ? { label: t('recordings.watchVideo'), icon: FileTypeVideo }
+      : format.type === 'presentation'
+        ? { label: t('recordings.viewPresentation'), icon: FileTypeSlide }
+        : {
+            label: t('recordings.openFormat', { format: format.type }),
+            icon: LinkOut
+          }
+}
+
+const open = (url: string) => {
+  window.open(url, '_blank', 'noreferrer')
+}
 
 function RecordingRow({
   recording,
@@ -40,23 +75,27 @@ function RecordingRow({
   drive: SaveToDrive
 }): ReactElement {
   const t = useT()
-  const lang = useLang()
-  const [renaming, setRenaming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const update = useChangeRecording(recording.recordId, () => {
-    setRenaming(false)
-  })
+  const playback = usePlayback()
+  const [opened, setOpened] = useState<
+    'rename' | 'visibility' | 'delete' | null
+  >(null)
+  const close = () => {
+    setOpened(null)
+  }
+  const update = useChangeRecording(recording.recordId, close)
   const remove = useDeleteRecording(recording.recordId)
-  const details = [
-    showRoom ? recording.room.name : null,
-    formatDate(recording.recordedAt, lang),
-    t('recordings.minutes', { count: recording.lengthMinutes }),
-    t('recordings.users', { smart_count: recording.participants })
-  ].filter(Boolean)
   const canSave = drive.isAvailable && hasMp4(recording)
   const driveStatus = drive.statusOf(recording.recordId)
-  const menuItems = [
-    ...(canSave
+  // The playbacks (also shown on hover: a touch screen finds them here),
+  // then Drive, then the recording, its deletion apart at the end
+  const sections: RowMenuItem[][] = [
+    recording.formats.map(format => ({
+      ...playback(format),
+      onClick: () => {
+        open(format.url)
+      }
+    })),
+    canSave
       ? [
           {
             label: t(
@@ -69,113 +108,142 @@ function RecordingRow({
             }
           }
         ]
-      : []),
-    ...(editable
+      : [],
+    editable
       ? [
+          {
+            label: t('recordings.changeVisibility'),
+            icon: Eye,
+            onClick: () => {
+              setOpened('visibility')
+            }
+          },
           {
             label: t('common.rename'),
             icon: Pen,
             onClick: () => {
-              setRenaming(true)
+              setOpened('rename')
             }
-          },
+          }
+        ]
+      : [],
+    editable
+      ? [
           {
             label: t('common.delete'),
             icon: Trash,
             danger: true,
             onClick: () => {
-              setDeleting(true)
+              setOpened('delete')
             }
           }
         ]
-      : [])
+      : []
   ]
   return (
-    <ListItem divider data-testid="recording-row" className="u-flex-wrap">
-      <ListItemIcon>
-        <Icon icon={Videos} />
-      </ListItemIcon>
-      <ListItemText
-        primary={recording.name}
-        secondary={details.join(' · ')}
-        className="u-miw-4"
-      />
-      <div className="u-flex u-flex-items-center u-flex-wrap">
-        {recording.formats.map((format, index) => (
-          <Button
-            variant="outlined"
-            key={format.type}
-            className={index > 0 ? 'u-ml-half' : undefined}
-            size="small"
-            component="a"
-            href={format.url}
-            target="_blank"
-            rel="noreferrer"
+    <DataTableRow hover data-testid="recording-row">
+      <DataTableCell>
+        <div className="u-flex u-flex-items-center">
+          <Icon className="u-mr-1 u-flex-shrink-0" icon={Videos} />
+          <div className="u-ellipsis">
+            <Typography variant="body1" noWrap>
+              {recording.name}
+            </Typography>
+            <Typography variant="caption" color="textSecondary" noWrap>
+              {t('recordings.users', { smart_count: recording.participants })}
+            </Typography>
+          </div>
+        </div>
+      </DataTableCell>
+      {showRoom && (
+        <DataTableCell>
+          <Typography variant="body2" color="textSecondary" noWrap>
+            {recording.room.name}
+          </Typography>
+        </DataTableCell>
+      )}
+      <DataTableCell>
+        <ShortDate value={recording.recordedAt} />
+      </DataTableCell>
+      <DataTableCell>
+        <Typography variant="body2" color="textSecondary" noWrap>
+          {t('recordings.minutes', { count: recording.lengthMinutes })}
+        </Typography>
+      </DataTableCell>
+      {editable && (
+        <DataTableCell>
+          <Typography
+            variant="body2"
+            color="textSecondary"
+            noWrap
+            data-testid="recording-visibility"
           >
-            {format.type === 'video'
-              ? t('recordings.watchVideo')
-              : format.type === 'presentation'
-                ? t('recordings.viewPresentation')
-                : t('recordings.openFormat', { format: format.type })}
-          </Button>
-        ))}
-        {editable ? (
-          <Select
-            size="small"
-            className="u-ml-half"
-            value={recording.visibility}
-            SelectDisplayProps={{ 'aria-label': t('recordings.visibility') }}
-            onChange={event => {
-              update.mutate({ visibility: event.target.value })
-            }}
-          >
-            {visibilityChoices(allowed, recording.visibility).map(value => (
-              <MenuItem
-                key={value}
-                value={value}
-                disabled={!allowed.includes(value)}
+            {t(`recordings.${recording.visibility}`)}
+          </Typography>
+        </DataTableCell>
+      )}
+      <MenuCell
+        actions={recording.formats.map(format => {
+          const { label, icon } = playback(format)
+          return (
+            <Tooltip key={format.type} title={label}>
+              <IconButton
+                size="small"
+                component="a"
+                href={format.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={label}
               >
-                {t(`recordings.${value}`)}
-              </MenuItem>
-            ))}
-          </Select>
-        ) : null}
-        {menuItems.length > 0 && (
+                <Icon icon={icon} />
+              </IconButton>
+            </Tooltip>
+          )
+        })}
+      >
+        {sections.some(section => section.length > 0) && (
           <RowMenu
             label={t('common.moreActions', { name: recording.name })}
-            items={menuItems}
+            sections={sections}
           />
         )}
-      </div>
-      <RenameDialog
-        open={renaming}
-        title={t('recordings.rename')}
-        label={t('recordings.name')}
-        initial={recording.name}
-        pending={update.isPending}
-        failed={update.isError}
-        onSubmit={name => {
-          update.mutate({ name })
-        }}
-        onClose={() => {
-          setRenaming(false)
-        }}
-      />
-      <ConfirmDialog
-        open={deleting}
-        danger
-        title={t('recordings.deleteTitle')}
-        text={t('recordings.deleteConfirm')}
-        confirmLabel={t('common.delete')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={() => {
-          remove.mutate()
-        }}
-        onClose={() => {
-          setDeleting(false)
-        }}
-      />
-    </ListItem>
+        <VisibilityDialog
+          open={opened === 'visibility'}
+          current={recording.visibility}
+          allowed={allowed}
+          pending={update.isPending}
+          failed={update.isError}
+          onSubmit={visibility => {
+            update.mutate({ visibility })
+          }}
+          onClose={close}
+        />
+        <RenameDialog
+          open={opened === 'rename'}
+          title={t('recordings.rename')}
+          label={t('recordings.name')}
+          initial={recording.name}
+          pending={update.isPending}
+          failed={update.isError}
+          onSubmit={name => {
+            update.mutate({ name })
+          }}
+          onClose={close}
+        />
+        <ConfirmDialog
+          open={opened === 'delete'}
+          danger
+          title={t('recordings.deleteTitle')}
+          text={t('recordings.deleteConfirm')}
+          confirmLabel={t('common.delete')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => {
+            remove.mutate()
+          }}
+          onClose={close}
+        />
+      </MenuCell>
+    </DataTableRow>
   )
 }
 
@@ -193,10 +261,47 @@ export function RecordingList({
   /** Offers "Save to Drive", to the users who may list the recordings */
   saveToDrive?: boolean
 }): ReactElement {
+  const t = useT()
   const drive = useSaveToDrive(saveToDrive)
+  const columns: DataTableColumn<Column>[] = [
+    {
+      id: 'name',
+      label: t('recordings.columns.name'),
+      maxWidth: NAME_MAX_WIDTH
+    },
+    ...(showRoom
+      ? [
+          {
+            id: 'room' as const,
+            label: t('recordings.room'),
+            width: '12rem',
+            wideOnly: true
+          }
+        ]
+      : []),
+    { id: 'date', label: t('recordings.columns.date'), width: '9rem' },
+    {
+      id: 'length',
+      label: t('recordings.columns.length'),
+      width: '6rem',
+      wideOnly: true
+    },
+    ...(editable
+      ? [
+          {
+            id: 'visibility' as const,
+            wideOnly: true,
+            label: t('recordings.visibility'),
+            width: '10rem'
+          }
+        ]
+      : []),
+    // The menu, and the playbacks on hover
+    { id: 'menu', width: '10rem', narrowWidth: '3.5rem' }
+  ]
   return (
-    <>
-      <List disablePadding data-testid="recordings-list">
+    <div data-testid="recordings-list">
+      <DataTable columns={columns}>
         {recordings.map(recording => (
           <RecordingRow
             key={recording.recordId}
@@ -207,9 +312,9 @@ export function RecordingList({
             drive={drive}
           />
         ))}
-      </List>
+      </DataTable>
       {/* The frames of the UPLOAD intents of Drive: no interface */}
       {drive.frames}
-    </>
+    </div>
   )
 }
