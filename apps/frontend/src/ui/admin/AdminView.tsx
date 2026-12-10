@@ -6,7 +6,10 @@ import type { AdminSection } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
-/** A section of the administration: a search, its title, then its content */
+/**
+ * A section of the administration: a search, its title, then its content.
+ * The sidebar already says it is the administration; the tab title too.
+ */
 export function AdminView({
   section,
   search,
@@ -22,18 +25,9 @@ export function AdminView({
   return (
     <ListPane>
       {search}
-      <Typography variant="body2" color="text.secondary">
-        {t('admin.title')}
+      <Typography variant="h3" component="h1" className="u-mb-1">
+        {title}
       </Typography>
-      <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
-        <Typography
-          variant="h3"
-          component="h1"
-          className="u-flex-grow-1 u-mr-1"
-        >
-          {title}
-        </Typography>
-      </div>
       {children}
     </ListPane>
   )
