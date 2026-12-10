@@ -64,9 +64,12 @@ export const ViewRoot = styled('div')({
 
 /**
  * A list view that scrolls inside the content, so that an item opened over
- * it (SidePanel) stays in place.
+ * it (SidePanel) stays in place. A column, so that an empty state takes the
+ * room left under the title and centres in it.
  */
 export const ListPane = styled('div')(({ theme }) => ({
+  display: 'flex',
+  flexDirection: 'column',
   flex: '1 1 auto',
   minHeight: 0,
   overflowY: 'auto',

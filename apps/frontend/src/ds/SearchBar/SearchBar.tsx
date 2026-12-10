@@ -17,6 +17,8 @@ function MagnifierSearchBar(
 
 export const SearchBar = styled(MagnifierSearchBar)(({ theme }) => ({
   '&&': {
+    // twake-mui's grows to fill a toolbar; in a list's column it would grow tall
+    flexGrow: 0,
     backgroundColor: theme.vars.palette.background.default,
     '&.SearchBar-focused': {
       backgroundColor: theme.vars.palette.background.paper,

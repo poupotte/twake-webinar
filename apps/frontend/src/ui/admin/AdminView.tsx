@@ -1,6 +1,7 @@
 import { Typography } from '@linagora/twake-mui'
 import type { ReactElement, ReactNode } from 'react'
 
+import { ListPane } from '@/ds/AppFrame/AppFrame'
 import type { AdminSection } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
@@ -19,7 +20,7 @@ export function AdminView({
   const title = t(`admin.tabs.${section}`)
   useDocumentTitle(`${title} - ${t('admin.title')}`)
   return (
-    <div className="u-p-2 u-ov-auto">
+    <ListPane>
       {search}
       <Typography variant="body2" color="text.secondary">
         {t('admin.title')}
@@ -34,6 +35,6 @@ export function AdminView({
         </Typography>
       </div>
       {children}
-    </div>
+    </ListPane>
   )
 }

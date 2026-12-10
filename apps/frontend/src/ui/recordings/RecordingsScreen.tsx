@@ -2,6 +2,7 @@ import { Videos } from '@linagora/twake-icons'
 import { Alert, Empty, ListSkeleton, Typography } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 
+import { ListPane } from '@/ds/AppFrame/AppFrame'
 import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
 import { useMyRecordings } from '@/ui/queries/recordings'
@@ -16,7 +17,7 @@ export function RecordingsScreen(): ReactElement {
   useDocumentTitle(t('recordings.title'))
   const recordings = useMyRecordings(q)
   return (
-    <div className="u-p-2 u-ov-auto">
+    <ListPane>
       <ListSearch label={t('recordings.search')} value={q} onChange={setQ} />
       <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
         <Typography
@@ -50,6 +51,6 @@ export function RecordingsScreen(): ReactElement {
           allowed={me.data?.limits.allowedVisibilities ?? []}
         />
       )}
-    </div>
+    </ListPane>
   )
 }
