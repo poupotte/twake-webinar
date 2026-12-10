@@ -84,9 +84,10 @@ function AllRecordings({ q }: { q: string }): ReactElement {
 
 /**
  * The recordings of one room: searched here, as the server searches every
- * recording, and read again while BBB processes some.
+ * recording, and read again while BBB processes some. Also the recordings
+ * tab of the room's page, without a search.
  */
-function RoomRecordings({
+export function RoomRecordings({
   friendlyId,
   q,
   processing

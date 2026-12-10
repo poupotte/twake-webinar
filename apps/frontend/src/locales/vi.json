@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Phòng",
-    "settings": "Cài đặt",
     "participants": "%{smart_count} người tham gia",
     "delete": "Xóa phòng",
     "deleteConfirm": "Xóa \"%{name}\" và các bản ghi của phòng? Không thể hoàn tác.",
     "renameTitle": "Đổi tên phòng",
     "processing": "%{smart_count} bản ghi đang được xử lý",
     "blocked": "Tổ chức của bạn hiện không thể bắt đầu cuộc họp.",
-    "back": "Quay lại %{list}"
+    "back": "Quay lại %{list}",
+    "tabs": {
+      "general": "Chung",
+      "settings": "Cài đặt",
+      "recordings": "Bản ghi"
+    },
+    "tabsLabel": "Các mục của %{name}"
   },
   "settings": {
     "title": "Cài đặt",

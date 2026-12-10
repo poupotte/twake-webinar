@@ -7,7 +7,6 @@ import {
   Password,
   Shield,
   Sound,
-  Telephone,
   Videos
 } from '@linagora/twake-icons'
 import {
@@ -29,6 +28,7 @@ import {
   type RoomDetails,
   type RoomSettingName
 } from '@/domain/room'
+import { PlayIcon } from '@/ds/PlayIcon/PlayIcon'
 import {
   SettingsOption,
   SettingsOptionGroup,
@@ -63,7 +63,7 @@ const ICONS: Record<RoomSettingName, typeof Lock> = {
   glViewerAccessCode: Key,
   glModeratorAccessCode: Password,
   muteOnStart: Sound,
-  glAnyoneCanStart: Telephone,
+  glAnyoneCanStart: PlayIcon,
   glAnyoneJoinAsModerator: Shield,
   record: Videos
 }

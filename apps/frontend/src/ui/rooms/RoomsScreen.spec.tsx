@@ -32,21 +32,40 @@ describe('RoomsScreen', () => {
     expect(row).toHaveTextContent('Shared by Bob Smith')
   })
 
-  it('opens the page of a room from its row menu', async () => {
+  it('opens the page of a room on a double click on its row, as Drive', async () => {
     const api = fakeWebinarApi({ rooms: [weekly] })
     renderRoute('/', { api })
     const row = await screen.findByTestId('room-row')
-    // The row itself opens nothing
+    // A click selects nothing and opens nothing
     fireEvent.click(within(row).getByText('Weekly'))
     expect(screen.queryByTestId('room-detail')).toBeNull()
+    // Nor does a double click on its buttons
+    fireEvent.doubleClick(
+      within(row).getByRole('button', { name: 'More actions for Weekly' })
+    )
+    expect(screen.queryByTestId('room-detail')).toBeNull()
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape'
+    })
 
+    fireEvent.doubleClick(within(row).getByText('Weekly'))
+    expect(await screen.findByTestId('room-panel-general')).toBeInTheDocument()
+    expect(screen.getByTestId('room-title')).toHaveTextContent('Weekly')
+  })
+
+  it('opens the settings of a room from its row menu', async () => {
+    const api = fakeWebinarApi({ rooms: [weekly] })
+    renderRoute('/', { api })
+    const row = await screen.findByTestId('room-row')
     fireEvent.click(
       within(row).getByRole('button', { name: 'More actions for Weekly' })
     )
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
-    await waitFor(() => {
-      expect(screen.getByTestId('room-title')).toHaveTextContent('Weekly')
-    })
+    expect(await screen.findByTestId('room-settings')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
   })
 
   it('offers the owner every action', async () => {
@@ -66,7 +85,7 @@ describe('RoomsScreen', () => {
     )
   })
 
-  it('offers a member of a shared room to start it, copy its link, edit it and list its recordings', async () => {
+  it('offers a member of a shared room to start it, copy its link and open the tabs of its page', async () => {
     const api = fakeWebinarApi({ rooms: [shared] })
     renderRoute('/shared', { api })
     fireEvent.click(
@@ -78,7 +97,7 @@ describe('RoomsScreen', () => {
     expect(items.map(item => item.textContent)).toEqual([
       'Start',
       'Copy link',
-      'Settings',
+      'General',
       'Recordings'
     ])
   })

@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Raum",
-    "settings": "Einstellungen",
     "participants": "%{smart_count} Teilnehmer |||| %{smart_count} Teilnehmer",
     "delete": "Raum löschen",
     "deleteConfirm": "„%{name}“ und seine Aufzeichnungen löschen? Dies kann nicht rückgängig gemacht werden.",
     "renameTitle": "Raum umbenennen",
     "processing": "%{smart_count} Aufzeichnung wird verarbeitet |||| %{smart_count} Aufzeichnungen werden verarbeitet",
     "blocked": "Ihre Organisation kann derzeit keine Meetings starten.",
-    "back": "Zurück zu %{list}"
+    "back": "Zurück zu %{list}",
+    "tabs": {
+      "general": "Allgemein",
+      "settings": "Einstellungen",
+      "recordings": "Aufzeichnungen"
+    },
+    "tabsLabel": "Bereiche von %{name}"
   },
   "settings": {
     "title": "Einstellungen",

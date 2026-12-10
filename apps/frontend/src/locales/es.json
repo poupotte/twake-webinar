@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Sala",
-    "settings": "Configuración",
     "participants": "%{smart_count} participante |||| %{smart_count} participantes",
     "delete": "Eliminar sala",
     "deleteConfirm": "¿Eliminar \"%{name}\" y sus grabaciones? Esta acción no se puede deshacer.",
     "renameTitle": "Renombrar sala",
     "processing": "%{smart_count} grabación en proceso |||| %{smart_count} grabaciones en proceso",
     "blocked": "Tu organización no puede iniciar reuniones por el momento.",
-    "back": "Volver a %{list}"
+    "back": "Volver a %{list}",
+    "tabs": {
+      "general": "General",
+      "settings": "Ajustes",
+      "recordings": "Grabaciones"
+    },
+    "tabsLabel": "Secciones de %{name}"
   },
   "settings": {
     "title": "Ajustes",

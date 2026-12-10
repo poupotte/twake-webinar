@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Комната",
-    "settings": "Настройки",
     "participants": "%{smart_count} участник |||| %{smart_count} участника |||| %{smart_count} участников",
     "delete": "Удалить комнату",
     "deleteConfirm": "Удалить «%{name}» и её записи? Это действие нельзя отменить.",
     "renameTitle": "Переименовать комнату",
     "processing": "Обрабатывается %{smart_count} запись |||| Обрабатываются %{smart_count} записи |||| Обрабатывается %{smart_count} записей",
     "blocked": "Ваша организация сейчас не может начинать встречи.",
-    "back": "Назад: %{list}"
+    "back": "Назад: %{list}",
+    "tabs": {
+      "general": "Общее",
+      "settings": "Настройки",
+      "recordings": "Записи"
+    },
+    "tabsLabel": "Разделы %{name}"
   },
   "settings": {
     "title": "Настройки",

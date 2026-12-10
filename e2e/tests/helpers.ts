@@ -113,17 +113,28 @@ export async function moreAction(
   await page.getByRole('menuitem', { name: action }).click()
 }
 
-/** Opens the page of a room from the menu of its row. */
+/** Opens the settings of a room from the menu of its row, on their tab. */
 export async function editRoom(page: Page, name: string): Promise<void> {
   await moreAction(roomRow(page, name), 'Settings')
   await expect(page.getByTestId('room-title')).toHaveText(name)
+  await expect(page.getByTestId('room-settings')).toBeVisible()
 }
 
-/** Opens the recordings page on the room, from the menu of its row */
+/** Shows a tab of the room page on screen: General, Settings, Recordings. */
+export async function openRoomTab(page: Page, tab: string): Promise<void> {
+  await page.getByRole('tab', { name: tab }).click()
+  await expect(page.getByRole('tab', { name: tab })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+}
+
+/** Opens the recordings tab of the room, from the menu of its row */
 export async function roomRecordings(page: Page, name: string): Promise<void> {
   await page.goto('/')
   await moreAction(roomRow(page, name), 'Recordings')
-  await expect(page.getByTestId('room-filter')).toHaveText(name)
+  await expect(page.getByTestId('room-title')).toHaveText(name)
+  await expect(page.getByTestId('room-panel-recordings')).toBeVisible()
 }
 
 // Known violations of the Twake libraries, listed in docs/twake-mui-gaps.md:

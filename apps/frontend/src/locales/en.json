@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Room",
-    "settings": "Settings",
     "participants": "%{smart_count} participant |||| %{smart_count} participants",
     "delete": "Delete room",
     "deleteConfirm": "Delete \"%{name}\" and its recordings? This cannot be undone.",
     "renameTitle": "Rename room",
     "processing": "%{smart_count} recording processing |||| %{smart_count} recordings processing",
     "blocked": "Your organization cannot start meetings at the moment.",
-    "back": "Back to %{list}"
+    "back": "Back to %{list}",
+    "tabs": {
+      "general": "General",
+      "settings": "Settings",
+      "recordings": "Recordings"
+    },
+    "tabsLabel": "Sections of %{name}"
   },
   "settings": {
     "title": "Settings",

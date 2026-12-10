@@ -11,6 +11,7 @@ import {
   guestPage,
   joinAudio,
   moreAction,
+  openRoomTab,
   roomRow,
   settingSwitch,
   signedIn,
@@ -64,10 +65,10 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   await expect(colleague.page.getByRole('menuitem')).toHaveText([
     'Start',
     'Copy link',
-    'Settings',
+    'General',
     'Recordings'
   ])
-  await colleague.page.getByRole('menuitem', { name: 'Settings' }).click()
+  await colleague.page.getByRole('menuitem', { name: 'General' }).click()
   await expect(colleague.page).toHaveURL(new RegExp(`/shared/${friendlyId}$`))
   // Nor change its settings
   await expect(colleague.page.getByTestId('room-title')).toHaveText(name)
@@ -96,6 +97,7 @@ test('access codes and sign-in requirement guard the join page', async ({
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const name = uniqueName('Guarded')
   const friendlyId = await createRoom(page, name)
+  await openRoomTab(page, 'Settings')
   const viewerCode = page.getByTestId('setting-glViewerAccessCode')
   await viewerCode.getByRole('button', { name: 'New code' }).click()
   const code =
@@ -151,10 +153,12 @@ async function prepareLecture(
   const name = uniqueName('Lecture')
   const friendlyId = await createRoom(page, name)
 
+  await openRoomTab(page, 'Settings')
   await toggle(page, 'Mute users when they join', true)
   await page.reload()
   await expect(settingSwitch(page, 'Mute users when they join')).toBeChecked()
 
+  await openRoomTab(page, 'General')
   await page.getByTestId('presentation-input').setInputFiles({
     name: 'slides.pdf',
     mimeType: 'application/pdf',
@@ -220,13 +224,18 @@ test('a room opens on its page from the menu of its row only', async ({
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
   await closeRoom(page)
 
-  // The row itself opens nothing
+  // A click on the row opens nothing, a double click opens its page, as
+  // Twake Drive opens a folder
   await roomRow(page, name).getByText(name).click()
   await expect(page.getByTestId('room-detail')).toHaveCount(0)
-
-  // Settings opens it on its presentation, the back button returns to the list
-  await editRoom(page, name)
+  await roomRow(page, name).getByText(name).dblclick()
   await expect(page).toHaveURL(/\/rooms\/[^/]+$/)
+  await expect(page.getByTestId('room-panel-general')).toBeVisible()
+  await closeRoom(page)
+
+  // Settings opens it on its settings, the back button returns to the list
+  await editRoom(page, name)
+  await expect(page).toHaveURL(/\/rooms\/[^/]+\/settings$/)
   await closeRoom(page)
   await expect(page).toHaveURL(/\/$/)
   await expect(roomRow(page, name)).toBeVisible()

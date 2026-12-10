@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Sala",
-    "settings": "Impostazioni",
     "participants": "%{smart_count} partecipante |||| %{smart_count} partecipanti",
     "delete": "Elimina sala",
     "deleteConfirm": "Eliminare \"%{name}\" e le sue registrazioni? L'azione non può essere annullata.",
     "renameTitle": "Rinomina sala",
     "processing": "%{smart_count} registrazione in elaborazione |||| %{smart_count} registrazioni in elaborazione",
     "blocked": "Al momento la tua organizzazione non può avviare riunioni.",
-    "back": "Torna a %{list}"
+    "back": "Torna a %{list}",
+    "tabs": {
+      "general": "Generale",
+      "settings": "Impostazioni",
+      "recordings": "Registrazioni"
+    },
+    "tabsLabel": "Sezioni di %{name}"
   },
   "settings": {
     "title": "Impostazioni",

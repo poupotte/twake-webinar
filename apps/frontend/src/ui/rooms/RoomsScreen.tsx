@@ -4,8 +4,7 @@ import {
   Magnifier,
   Peoples,
   Plus,
-  Sharings,
-  Telephone
+  Sharings
 } from '@linagora/twake-icons'
 import {
   Alert,
@@ -18,6 +17,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
 
 import {
   isInScope,
@@ -27,6 +27,7 @@ import {
   type RoomScope,
   type RoomSortKey
 } from '@/domain/room'
+import { PlayIcon } from '@/ds/PlayIcon/PlayIcon'
 import { ListPane } from '@/ds/AppFrame/AppFrame'
 import {
   NAME_MAX_WIDTH,
@@ -57,6 +58,7 @@ function RoomRow({
   scope: RoomScope
 }): ReactElement {
   const t = useT()
+  const navigate = useNavigate()
   const { start, pending } = useStartRoom()
   const copyLink = useCopyLink()
   const participants =
@@ -65,7 +67,11 @@ function RoomRow({
       : null
   const startLabel = room.online ? t('rooms.join') : t('rooms.start')
   return (
-    <DataTableRow hover data-testid="room-row">
+    <DataTableRow
+      hover
+      data-testid="room-row"
+      onOpen={() => void navigate(roomPath(scope, room.friendlyId))}
+    >
       <DataTableCell>
         <div className="u-flex u-flex-items-center">
           <Icon className="u-mr-1 u-flex-shrink-0" icon={Peoples} />
@@ -122,7 +128,7 @@ function RoomRow({
                   start(room.friendlyId)
                 }}
               >
-                <Icon icon={Telephone} />
+                <Icon icon={PlayIcon} />
               </IconButton>
             </Tooltip>
             <Tooltip title={t('rooms.copy')}>
@@ -139,7 +145,7 @@ function RoomRow({
           </>
         }
       >
-        <RoomMenu room={room} editTo={roomPath(scope, room.friendlyId)} />
+        <RoomMenu room={room} scope={scope} />
       </MenuCell>
     </DataTableRow>
   )

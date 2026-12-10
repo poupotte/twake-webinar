@@ -53,14 +53,19 @@
   },
   "room": {
     "detail": "Salle",
-    "settings": "Paramètres",
     "participants": "%{smart_count} participant |||| %{smart_count} participants",
     "delete": "Supprimer la salle",
     "deleteConfirm": "Supprimer « %{name} » et ses enregistrements ? C'est définitif.",
     "renameTitle": "Renommer la salle",
     "processing": "%{smart_count} enregistrement en cours de traitement |||| %{smart_count} enregistrements en cours de traitement",
     "blocked": "Votre organisation ne peut pas démarrer de réunion pour le moment.",
-    "back": "Retour à %{list}"
+    "back": "Retour à %{list}",
+    "tabs": {
+      "general": "Général",
+      "settings": "Paramètres",
+      "recordings": "Enregistrements"
+    },
+    "tabsLabel": "Rubriques de %{name}"
   },
   "settings": {
     "title": "Réglages",
