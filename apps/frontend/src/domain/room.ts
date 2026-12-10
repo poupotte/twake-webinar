@@ -132,3 +132,32 @@ export function initials(person: {
     .map(part => part[0]?.toUpperCase() ?? '')
     .join('')
 }
+
+/** What the list of rooms sorts by */
+export type RoomSortKey = 'name' | 'lastSession'
+
+/** The date a room sorts by: its last session, else its creation */
+export const roomDate = (room: Room): string =>
+  room.lastSession ?? room.createdAt
+
+/**
+ * The rooms in progress first, then the others; each sorted by name, in the
+ * order of the language, or by date: that of their last session, else of
+ * their creation for a room never started.
+ */
+export function sortedRooms<T extends Room>(
+  rooms: readonly T[],
+  sort: { by: RoomSortKey; direction: 'asc' | 'desc' },
+  lang: string
+): T[] {
+  const sign = sort.direction === 'asc' ? 1 : -1
+  const byName = new Intl.Collator(lang, { sensitivity: 'base' })
+  return [...rooms].sort(
+    (a, b) =>
+      Number(b.online) - Number(a.online) ||
+      (sort.by === 'name'
+        ? sign * byName.compare(a.name, b.name)
+        : sign * (Date.parse(roomDate(a)) - Date.parse(roomDate(b))) ||
+          byName.compare(a.name, b.name))
+  )
+}

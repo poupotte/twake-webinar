@@ -12,8 +12,9 @@ import {
   moreAction,
   roomRecordings,
   settingSwitch,
+  setVisibility,
   signedIn,
-  startButton,
+  startMeeting,
   uniqueName
 } from './helpers'
 import { bbbRoom, makeRecordingsReady } from './standIns'
@@ -45,7 +46,7 @@ test(
     await guest.getByRole('checkbox', { name: /may be recorded/ }).check()
 
     await closeRoom(page)
-    await startButton(page, name).click()
+    await startMeeting(page, name)
     await expectInMeeting(page)
     await joinAudio(page)
     await guest.getByRole('button', { name: 'Join meeting' }).click()
@@ -102,6 +103,7 @@ test(
     // it from its URL (UPLOAD intent), in the folder of the meeting recordings
     await expect(async () => {
       await page.reload()
+      await row.hover()
       await expect(
         row.getByRole('link', { name: 'Watch the video' })
       ).toBeVisible({
@@ -138,14 +140,15 @@ test(
     await drive.close()
 
     // The organization's default visibility applies, then the owner opens it to anyone
-    await row.getByLabel('Visibility').click()
-    await page.getByRole('option', { name: 'Public', exact: true }).click()
-    await expect(row.getByLabel('Visibility')).toHaveText('Public')
+    await setVisibility(row, 'Public')
+    await expect(row.getByTestId('recording-visibility')).toHaveText('Public')
 
     const anonymous = await guestPage(browser)
     await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
     const publicRow = anonymous.getByTestId('recording-row')
     await expect(publicRow).toHaveCount(1)
+    // The playbacks of a row show on hover
+    await publicRow.hover()
     const playback = publicRow.getByRole('link', {
       name: 'View the presentation'
     })
@@ -158,8 +161,7 @@ test(
     await anonymous.screenshot({ path: 'results/playback.png' })
 
     // Back to unpublished: the link shows nothing
-    await row.getByLabel('Visibility').click()
-    await page.getByRole('option', { name: 'Unpublished', exact: true }).click()
+    await setVisibility(row, 'Unpublished')
     await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
     await expect(
       anonymous.getByText('This room has no public recording.')
@@ -200,7 +202,7 @@ test(
     await guest.getByRole('checkbox', { name: /may be recorded/ }).check()
 
     await closeRoom(page)
-    await startButton(page, name).click()
+    await startMeeting(page, name)
     await expectInMeeting(page)
     await guest.getByRole('button', { name: 'Join meeting' }).click()
     await expectInMeeting(guest)
@@ -224,9 +226,8 @@ test(
     await expectNoA11yViolations(page)
 
     // The owner opens it to anyone: BBB publishes it and lists it
-    await row.getByLabel('Visibility').click()
-    await page.getByRole('option', { name: 'Public', exact: true }).click()
-    await expect(row.getByLabel('Visibility')).toHaveText('Public')
+    await setVisibility(row, 'Public')
+    await expect(row.getByTestId('recording-visibility')).toHaveText('Public')
     await expect
       .poll(async () => (await bbbRoom(friendlyId)).recordings)
       .toEqual([
@@ -241,6 +242,8 @@ test(
     await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
     const publicRow = anonymous.getByTestId('recording-row')
     await expect(publicRow).toHaveCount(1)
+    // The playbacks of a row show on hover
+    await publicRow.hover()
     const playback = publicRow.getByRole('link', {
       name: 'View the presentation'
     })
@@ -250,9 +253,10 @@ test(
     await expect(anonymous.getByTestId('bbb-playback')).toBeVisible()
 
     // Back to unpublished: the link shows nothing, BBB serves no playback
-    await row.getByLabel('Visibility').click()
-    await page.getByRole('option', { name: 'Unpublished', exact: true }).click()
-    await expect(row.getByLabel('Visibility')).toHaveText('Unpublished')
+    await setVisibility(row, 'Unpublished')
+    await expect(row.getByTestId('recording-visibility')).toHaveText(
+      'Unpublished'
+    )
     await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
     await expect(
       anonymous.getByText('This room has no public recording.')

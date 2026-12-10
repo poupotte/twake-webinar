@@ -14,7 +14,8 @@
     "delete": "Eliminar",
     "remove": "Quitar",
     "rename": "Renombrar",
-    "moreActions": "Más acciones para %{name}"
+    "moreActions": "Más acciones para %{name}",
+    "save": "Guardar"
   },
   "nav": {
     "label": "Navegación de Webinar",
@@ -37,19 +38,22 @@
     "noMatch": "Ninguna sala coincide con tu búsqueda.",
     "sharedBy": "Compartida por %{name}",
     "online": "En curso",
-    "inProgress": "En curso",
-    "others": "Otras salas",
-    "lastSession": "Última sesión %{date}",
     "noSession": "Aún no hay sesiones",
     "start": "Iniciar",
     "join": "Unirse",
     "copy": "Copiar enlace",
     "copied": "Enlace copiado",
-    "limit": "Has alcanzado el límite de %{count} salas."
+    "limit": "Has alcanzado el límite de %{count} salas.",
+    "columns": {
+      "name": "Nombre",
+      "lastSession": "Última sesión",
+      "owner": "Propietario"
+    },
+    "created": "Creada el %{date}"
   },
   "room": {
     "detail": "Sala",
-    "edit": "Editar",
+    "settings": "Configuración",
     "participants": "%{smart_count} participante |||| %{smart_count} participantes",
     "delete": "Eliminar sala",
     "deleteConfirm": "¿Eliminar \"%{name}\" y sus grabaciones? Esta acción no se puede deshacer.",
@@ -138,6 +142,12 @@
       "failed": "No se pudo guardar la grabación en Drive. Inténtelo más tarde.",
       "frameTitle": "Twake Drive"
     },
+    "columns": {
+      "name": "Nombre",
+      "date": "Fecha",
+      "length": "Duración"
+    },
+    "changeVisibility": "Cambiar la visibilidad",
     "adminEmptyText": "Las grabaciones de todas las salas de su organización aparecen aquí una vez que BBB las ha procesado."
   },
   "join": {

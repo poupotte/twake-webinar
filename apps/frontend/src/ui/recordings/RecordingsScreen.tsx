@@ -1,4 +1,4 @@
-import { Home, Videos } from '@linagora/twake-icons'
+import { Peoples, Videos } from '@linagora/twake-icons'
 import {
   Alert,
   Chip,
@@ -144,7 +144,7 @@ export function RecordingsScreen(): ReactElement {
       <div className="u-flex u-flex-items-center u-flex-wrap u-mb-1">
         <FilterSelect
           label={t('recordings.room')}
-          icon={Home}
+          icon={Peoples}
           options={(rooms.data ?? []).map(each => ({
             value: each.friendlyId,
             label: each.name

@@ -6,6 +6,7 @@ import { Dots, Icon, type IconProps } from '@linagora/twake-icons'
 import {
   ActionsMenuItem,
   ActionsMenuWrapper,
+  Divider,
   IconButton,
   ListItemIcon,
   ListItemText,
@@ -26,15 +27,21 @@ export interface RowMenuItem {
 export interface RowMenuProps {
   /** Accessible name of the button, also its tooltip */
   label: string
-  items: RowMenuItem[]
+  /**
+   * The actions, in sections a divider separates, as the twake-mui actions
+   * menu does: an empty section shows nothing
+   */
+  sections: RowMenuItem[][]
   'data-testid'?: string
 }
 
 export function RowMenu({
   label,
-  items,
+  sections,
   ...rest
 }: RowMenuProps): ReactElement | null {
+  const shown = sections.filter(section => section.length > 0)
+  const items = shown.flat()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)
   const theme = useTheme()
@@ -68,32 +75,40 @@ export function RowMenu({
             anchor.focus()
           }}
         >
-          {items.map((item, index) => (
-            <ActionsMenuItem
-              key={item.label}
-              autoFocus={index === 0}
-              disabled={item.disabled}
-              onClick={() => {
-                setOpen(false)
-                // A dialog the action opens gives the focus back to the button
-                anchor.focus()
-                item.onClick()
-              }}
-            >
-              <ListItemIcon>
-                <Icon
-                  icon={item.icon}
-                  {...(item.danger ? { color: theme.palette.error.main } : {})}
+          {/* Flat: the menu takes no fragment as a child */}
+          {shown.flatMap((section, index) => [
+            ...(index > 0
+              ? [<Divider key={`divider-${String(index)}`} sx={{ my: 1 }} />]
+              : []),
+            ...section.map(item => (
+              <ActionsMenuItem
+                key={item.label}
+                autoFocus={item === items[0]}
+                disabled={item.disabled}
+                onClick={() => {
+                  setOpen(false)
+                  // A dialog the action opens gives the focus back to the button
+                  anchor.focus()
+                  item.onClick()
+                }}
+              >
+                <ListItemIcon>
+                  <Icon
+                    icon={item.icon}
+                    {...(item.danger
+                      ? { color: theme.palette.error.main }
+                      : {})}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={item.label}
+                  slotProps={
+                    item.danger ? { primary: { color: 'error' } } : undefined
+                  }
                 />
-              </ListItemIcon>
-              <ListItemText
-                primary={item.label}
-                slotProps={
-                  item.danger ? { primary: { color: 'error' } } : undefined
-                }
-              />
-            </ActionsMenuItem>
-          ))}
+              </ActionsMenuItem>
+            ))
+          ])}
         </ActionsMenuWrapper>
       )}
     </>

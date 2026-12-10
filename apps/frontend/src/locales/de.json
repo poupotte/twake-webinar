@@ -14,7 +14,8 @@
     "delete": "Löschen",
     "remove": "Entfernen",
     "rename": "Umbenennen",
-    "moreActions": "Weitere Aktionen für %{name}"
+    "moreActions": "Weitere Aktionen für %{name}",
+    "save": "Speichern"
   },
   "nav": {
     "label": "Webinar-Navigation",
@@ -37,19 +38,22 @@
     "noMatch": "Kein Raum entspricht Ihrer Suche.",
     "sharedBy": "Geteilt von %{name}",
     "online": "Läuft",
-    "inProgress": "Läuft",
-    "others": "Weitere Räume",
-    "lastSession": "Letzte Sitzung %{date}",
     "noSession": "Noch keine Sitzung",
     "start": "Starten",
     "join": "Beitreten",
     "copy": "Link kopieren",
     "copied": "Link kopiert",
-    "limit": "Sie haben das Limit von %{count} Räumen erreicht."
+    "limit": "Sie haben das Limit von %{count} Räumen erreicht.",
+    "columns": {
+      "name": "Name",
+      "lastSession": "Letzte Sitzung",
+      "owner": "Eigentümer"
+    },
+    "created": "Erstellt am %{date}"
   },
   "room": {
     "detail": "Raum",
-    "edit": "Bearbeiten",
+    "settings": "Einstellungen",
     "participants": "%{smart_count} Teilnehmer |||| %{smart_count} Teilnehmer",
     "delete": "Raum löschen",
     "deleteConfirm": "„%{name}“ und seine Aufzeichnungen löschen? Dies kann nicht rückgängig gemacht werden.",
@@ -138,6 +142,12 @@
       "failed": "Die Aufzeichnung konnte nicht in Drive gespeichert werden. Versuchen Sie es später erneut.",
       "frameTitle": "Twake Drive"
     },
+    "columns": {
+      "name": "Name",
+      "date": "Datum",
+      "length": "Dauer"
+    },
+    "changeVisibility": "Sichtbarkeit ändern",
     "adminEmptyText": "Die Aufzeichnungen aller Räume Ihrer Organisation erscheinen hier, sobald BBB sie verarbeitet hat."
   },
   "join": {

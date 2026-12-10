@@ -15,6 +15,7 @@ import {
   settingSwitch,
   signedIn,
   startButton,
+  startMeeting,
   uniqueName
 } from './helpers'
 import { bbbRoom } from './standIns'
@@ -57,13 +58,16 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   const row = roomRow(colleague.page, name)
   await expect(row).toContainText('Shared by User One')
   // A shared user may start and edit it, not share, rename or delete it
+  await row.hover()
   await expect(startButton(colleague.page, name)).toBeVisible()
   await row.getByRole('button', { name: /^More actions for/ }).click()
   await expect(colleague.page.getByRole('menuitem')).toHaveText([
-    'Edit',
+    'Start',
+    'Copy link',
+    'Settings',
     'Recordings'
   ])
-  await colleague.page.getByRole('menuitem', { name: 'Edit' }).click()
+  await colleague.page.getByRole('menuitem', { name: 'Settings' }).click()
   await expect(colleague.page).toHaveURL(new RegExp(`/shared/${friendlyId}$`))
   // Nor change its settings
   await expect(colleague.page.getByTestId('room-title')).toHaveText(name)
@@ -168,7 +172,7 @@ async function prepareLecture(
   await field.press('Enter')
   await expect(roomRow(page, renamed)).toBeVisible()
 
-  await startButton(page, renamed).click()
+  await startMeeting(page, renamed)
   await expectInMeeting(page)
   return { friendlyId, renamed }
 }
@@ -220,7 +224,7 @@ test('a room opens on its page from the menu of its row only', async ({
   await roomRow(page, name).getByText(name).click()
   await expect(page.getByTestId('room-detail')).toHaveCount(0)
 
-  // Edit opens its page, the back button returns to the list
+  // Settings opens it on its presentation, the back button returns to the list
   await editRoom(page, name)
   await expect(page).toHaveURL(/\/rooms\/[^/]+$/)
   await closeRoom(page)

@@ -14,7 +14,8 @@
     "delete": "Delete",
     "remove": "Remove",
     "rename": "Rename",
-    "moreActions": "More actions for %{name}"
+    "moreActions": "More actions for %{name}",
+    "save": "Save"
   },
   "nav": {
     "label": "Webinar navigation",
@@ -37,19 +38,22 @@
     "noMatch": "No room matches your search.",
     "sharedBy": "Shared by %{name}",
     "online": "In progress",
-    "inProgress": "In progress",
-    "others": "Other rooms",
-    "lastSession": "Last session %{date}",
     "noSession": "No session yet",
     "start": "Start",
     "join": "Join",
     "copy": "Copy link",
     "copied": "Link copied",
-    "limit": "You reached the limit of %{count} rooms."
+    "limit": "You reached the limit of %{count} rooms.",
+    "columns": {
+      "name": "Name",
+      "lastSession": "Last session",
+      "owner": "Owner"
+    },
+    "created": "Created %{date}"
   },
   "room": {
     "detail": "Room",
-    "edit": "Edit",
+    "settings": "Settings",
     "participants": "%{smart_count} participant |||| %{smart_count} participants",
     "delete": "Delete room",
     "deleteConfirm": "Delete \"%{name}\" and its recordings? This cannot be undone.",
@@ -138,6 +142,12 @@
       "failed": "The recording could not be saved to Drive. Try again later.",
       "frameTitle": "Twake Drive"
     },
+    "columns": {
+      "name": "Name",
+      "date": "Date",
+      "length": "Length"
+    },
+    "changeVisibility": "Change visibility",
     "adminEmptyText": "Recordings of every room of your organization show here once BBB has processed them."
   },
   "join": {

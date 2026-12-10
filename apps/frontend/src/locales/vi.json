@@ -14,7 +14,8 @@
     "delete": "Xóa",
     "remove": "Gỡ bỏ",
     "rename": "Đổi tên",
-    "moreActions": "Thêm thao tác cho %{name}"
+    "moreActions": "Thêm thao tác cho %{name}",
+    "save": "Lưu"
   },
   "nav": {
     "label": "Điều hướng Webinar",
@@ -37,19 +38,22 @@
     "noMatch": "Không có phòng nào khớp với tìm kiếm của bạn.",
     "sharedBy": "Được chia sẻ bởi %{name}",
     "online": "Đang diễn ra",
-    "inProgress": "Đang diễn ra",
-    "others": "Các phòng khác",
-    "lastSession": "Phiên gần nhất %{date}",
     "noSession": "Chưa có phiên nào",
     "start": "Bắt đầu",
     "join": "Tham gia",
     "copy": "Sao chép liên kết",
     "copied": "Đã sao chép liên kết",
-    "limit": "Bạn đã đạt giới hạn %{count} phòng."
+    "limit": "Bạn đã đạt giới hạn %{count} phòng.",
+    "columns": {
+      "name": "Tên",
+      "lastSession": "Phiên gần nhất",
+      "owner": "Chủ sở hữu"
+    },
+    "created": "Tạo lúc %{date}"
   },
   "room": {
     "detail": "Phòng",
-    "edit": "Chỉnh sửa",
+    "settings": "Cài đặt",
     "participants": "%{smart_count} người tham gia",
     "delete": "Xóa phòng",
     "deleteConfirm": "Xóa \"%{name}\" và các bản ghi của phòng? Không thể hoàn tác.",
@@ -138,6 +142,12 @@
       "failed": "Không thể lưu bản ghi vào Drive. Vui lòng thử lại sau.",
       "frameTitle": "Twake Drive"
     },
+    "columns": {
+      "name": "Tên",
+      "date": "Ngày",
+      "length": "Thời lượng"
+    },
+    "changeVisibility": "Thay đổi chế độ hiển thị",
     "adminEmptyText": "Bản ghi của mọi phòng trong tổ chức của bạn sẽ hiển thị ở đây sau khi BBB xử lý xong."
   },
   "join": {

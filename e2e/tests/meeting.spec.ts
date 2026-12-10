@@ -10,6 +10,7 @@ import {
   roomRow,
   signedIn,
   startButton,
+  startMeeting,
   uniqueName
 } from './helpers'
 import { bbbRoom } from './standIns'
@@ -33,7 +34,7 @@ async function startWithWaitingGuest(browser: Browser) {
   await expect(guest.getByTestId('waiting')).toBeVisible()
 
   await closeRoom(page)
-  await startButton(page, name).click()
+  await startMeeting(page, name)
   await expectInMeeting(page)
   await page.screenshot({ path: 'results/meeting-owner.png' })
 
@@ -82,7 +83,8 @@ test(
     const room = await context.newPage()
     await room.goto('/')
     await expect(roomRow(room, name)).toContainText('2 participants')
-    await expect(startButton(room, name)).toHaveText('Join')
+    await roomRow(room, name).hover()
+    await expect(startButton(room, name)).toHaveAccessibleName(`Join ${name}`)
 
     // Ending it calls meeting_ended: BBB sends everyone back to the app
     await page.getByRole('button', { name: 'End meeting' }).click()
@@ -90,7 +92,8 @@ test(
       await expect(who).toHaveURL(new RegExp(`/rooms/${friendlyId}/join$`))
     expect((await bbbRoom(friendlyId)).meetings).toEqual([])
     await room.reload()
-    await expect(startButton(room, name)).toHaveText('Start')
+    await roomRow(room, name).hover()
+    await expect(startButton(room, name)).toHaveAccessibleName(`Start ${name}`)
     await expect(roomRow(room, name)).not.toContainText('participants')
   }
 )
