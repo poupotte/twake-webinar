@@ -204,7 +204,6 @@ function RoomDetail({
           </div>
           <Button
             variant="contained"
-            size="large"
             className="u-mt-1"
             disabled={start.isPending}
             onClick={() => {
