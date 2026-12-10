@@ -495,6 +495,16 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     expect((await events(recordId)).map(e => e.type)).toEqual([
       'com.twake.bbb.recording.ready.v1'
     ])
+    // Its link opens the recordings of the room
+    expect(
+      await asSystemRaw(
+        tx => tx<{ url: string }[]>`
+          select event->'data'->>'url' as url from outbox
+          where event->>'subject' = ${recordId}`
+      )
+    ).toEqual([
+      { url: `https://bbb-app.test/recordings?room=${room.friendlyId}` }
+    ])
 
     const changed = await call<Recording>(
       'PATCH',

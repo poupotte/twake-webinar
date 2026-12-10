@@ -558,7 +558,7 @@ export function registerMeetings(
               friendlyId: room.row.friendlyId,
               name: room.row.name
             },
-            url: `${deps.config.APP_URL}/rooms/${room.row.friendlyId}`,
+            url: `${deps.config.APP_URL}/recordings?room=${room.row.friendlyId}`,
             recipients: [
               {
                 uuid: room.row.ownerId,
