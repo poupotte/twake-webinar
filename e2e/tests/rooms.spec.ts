@@ -82,18 +82,22 @@ test('a room shared before the first sign-in reaches the colleague', async ({
 test('access codes and sign-in requirement guard the join page', async ({
   browser
 }) => {
-  const { page } = await signedIn(browser, 'user1')
+  const { context, page } = await signedIn(browser, 'user1')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const name = uniqueName('Guarded')
   const friendlyId = await createRoom(page, name)
   const viewerCode = page
     .getByTestId('room-settings')
     .getByRole('listitem')
-    .filter({ hasText: 'Generate access code for viewers' })
+    .filter({ hasText: 'Access code for viewers' })
   await viewerCode.getByRole('button', { name: 'New code' }).click()
   const code =
     (await page.getByTestId('code-glViewerAccessCode').textContent())?.trim() ??
     ''
   expect(code).toMatch(/^[a-z0-9]{6}$/)
+  await viewerCode.getByRole('button', { name: 'Copy the code' }).click()
+  await expect(page.getByText('Code copied')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code)
   await toggle(page, 'Allow any user to start this meeting', true)
 
   const guest = await guestPage(browser)

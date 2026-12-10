@@ -68,10 +68,12 @@
     "glAnyoneCanStart": "Cho phép bất kỳ người dùng nào bắt đầu cuộc họp này",
     "glAnyoneJoinAsModerator": "Tất cả người dùng tham gia với vai trò người điều hành",
     "glRequireAuthentication": "Yêu cầu người dùng đăng nhập trước khi tham gia",
-    "glViewerAccessCode": "Tạo mã truy cập cho người xem",
-    "glModeratorAccessCode": "Tạo mã truy cập cho người điều hành",
+    "glViewerAccessCode": "Mã truy cập cho người xem",
+    "glModeratorAccessCode": "Mã truy cập cho người điều hành",
     "forced": "Do tổ chức của bạn thiết lập",
-    "regenerate": "Mã mới"
+    "regenerate": "Mã mới",
+    "copyCode": "Sao chép mã",
+    "codeCopied": "Đã sao chép mã"
   },
   "share": {
     "section": "Được chia sẻ với",

@@ -1,11 +1,15 @@
+import { Copy, Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   Chip,
+  IconButton,
   List,
   ListItem,
   ListItemText,
-  Switch
+  Switch,
+  Tooltip,
+  useAlert
 } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
@@ -35,6 +39,11 @@ export function RoomSettingsList({
   const canRecord = me.data?.limits.canRecord !== false
   const update = useChangeSetting(room.friendlyId)
   const generate = useGenerateAccessCode(room.friendlyId)
+  const { showAlert } = useAlert()
+  const copyCode = (code: string) => {
+    void navigator.clipboard.writeText(code)
+    showAlert({ message: t('settings.codeCopied'), severity: 'success' })
+  }
   const forcedNote = (forced: boolean) =>
     forced ? t('settings.forced') : undefined
   return (
@@ -61,11 +70,22 @@ export function RoomSettingsList({
                 />
                 <div className="u-flex u-flex-items-center">
                   {value && (
-                    <Chip
-                      label={value}
-                      data-testid={`code-${name}`}
-                      className="u-mr-half"
-                    />
+                    <>
+                      <Chip label={value} data-testid={`code-${name}`} />
+                      <Tooltip title={t('settings.copyCode')}>
+                        <IconButton
+                          size="small"
+                          className="u-mr-half"
+                          aria-label={t('settings.copyCode')}
+                          aria-describedby={labelId}
+                          onClick={() => {
+                            copyCode(value)
+                          }}
+                        >
+                          <Icon icon={Copy} />
+                        </IconButton>
+                      </Tooltip>
+                    </>
                   )}
                   <Button
                     variant="outlined"
@@ -82,6 +102,7 @@ export function RoomSettingsList({
                       variant="outlined"
                       size="small"
                       color="error"
+                      className="u-ml-half"
                       onClick={() => {
                         update.mutate({ name, value: '' })
                       }}

@@ -68,10 +68,12 @@
     "glAnyoneCanStart": "Jedem Benutzer erlauben, dieses Meeting zu starten",
     "glAnyoneJoinAsModerator": "Alle Benutzer treten als Moderatoren bei",
     "glRequireAuthentication": "Anmeldung vor dem Beitritt verlangen",
-    "glViewerAccessCode": "Zugangscode für Zuschauer erzeugen",
-    "glModeratorAccessCode": "Zugangscode für Moderatoren erzeugen",
+    "glViewerAccessCode": "Zugangscode für Zuschauer",
+    "glModeratorAccessCode": "Zugangscode für Moderatoren",
     "forced": "Von Ihrer Organisation festgelegt",
-    "regenerate": "Neuer Code"
+    "regenerate": "Neuer Code",
+    "copyCode": "Code kopieren",
+    "codeCopied": "Code kopiert"
   },
   "share": {
     "section": "Geteilt mit",

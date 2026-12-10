@@ -68,10 +68,12 @@
     "glAnyoneCanStart": "Разрешить любому пользователю начинать эту встречу",
     "glAnyoneJoinAsModerator": "Все входят как модераторы",
     "glRequireAuthentication": "Требовать авторизацию для входа",
-    "glViewerAccessCode": "Создать код доступа для зрителей",
-    "glModeratorAccessCode": "Создать код доступа для модераторов",
+    "glViewerAccessCode": "Код доступа для зрителей",
+    "glModeratorAccessCode": "Код доступа для модераторов",
     "forced": "Задано вашей организацией",
-    "regenerate": "Новый код"
+    "regenerate": "Новый код",
+    "copyCode": "Скопировать код",
+    "codeCopied": "Код скопирован"
   },
   "share": {
     "section": "Доступно",

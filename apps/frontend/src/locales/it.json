@@ -68,10 +68,12 @@
     "glAnyoneCanStart": "Consenti a chiunque di avviare questa riunione",
     "glAnyoneJoinAsModerator": "Tutti entrano come moderatori",
     "glRequireAuthentication": "Richiedi l'accesso prima di entrare",
-    "glViewerAccessCode": "Genera un codice di accesso per i partecipanti",
-    "glModeratorAccessCode": "Genera un codice di accesso per i moderatori",
+    "glViewerAccessCode": "Codice di accesso per i partecipanti",
+    "glModeratorAccessCode": "Codice di accesso per i moderatori",
     "forced": "Definito dalla tua organizzazione",
-    "regenerate": "Nuovo codice"
+    "regenerate": "Nuovo codice",
+    "copyCode": "Copia il codice",
+    "codeCopied": "Codice copiato"
   },
   "share": {
     "section": "Condivisa con",
