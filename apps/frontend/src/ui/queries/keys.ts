@@ -26,5 +26,6 @@ export const keys = {
   adminRooms: (query: string) => [...admin(), 'rooms', query] as const,
   organizationSettings: () => [...admin(), 'settings'] as const,
   roomConfiguration: () => [...admin(), 'configuration'] as const,
-  uploadApp: () => ['workplace', 'uploadApp'] as const
+  uploadApp: () => ['workplace', 'uploadApp'] as const,
+  pickApp: () => ['workplace', 'pickApp'] as const
 }

@@ -84,7 +84,16 @@
     "title": "Présentation",
     "upload": "Importer",
     "remove": "Retirer la présentation",
-    "disabled": "L'import de fichiers est désactivé dans votre organisation."
+    "disabled": "L'import de fichiers est désactivé dans votre organisation.",
+    "drive": {
+      "open": "Choisir dans Drive",
+      "title": "Twake Drive",
+      "use": "Utiliser comme présentation",
+      "loading": "Ouverture de Drive…",
+      "error": "Drive n'a pas pu s'ouvrir.",
+      "retry": "Réessayer",
+      "failed": "Le fichier n'a pas pu être récupéré depuis Drive."
+    }
   },
   "recordings": {
     "title": "Enregistrements",

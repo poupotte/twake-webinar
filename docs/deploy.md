@@ -107,6 +107,8 @@ follows.
   its recordings processing, next to the "presentation" format.
 - The frontend lets the workplace frame in (`CSP_FRAME_SRC`, for example
   `https://*.<domain>`), for the intents of Drive.
+- A presentation chosen from Drive is downloaded by the browser from the
+  link Drive gives: the workplace stacks are in `CSP_CONNECT_SRC`.
 
 ## From Greenlight
 
