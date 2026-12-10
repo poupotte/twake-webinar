@@ -176,6 +176,7 @@ function RoomList({
           {scope === 'mine' && (
             <Button
               variant="contained"
+              className="u-mt-1"
               startIcon={<Icon icon={Plus} />}
               onClick={newRoom}
             >
