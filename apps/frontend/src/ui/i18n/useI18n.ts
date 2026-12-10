@@ -17,3 +17,26 @@ export function formatDate(value: string, lang: string): string {
     timeStyle: 'short'
   }).format(new Date(value))
 }
+
+/**
+ * A date as Twake Mail shows it in its lists: the time for today, the day
+ * and month for this year, the full date otherwise. `formatDate` gives the
+ * full one, for a tooltip.
+ */
+export function formatShortDate(
+  value: string,
+  lang: string,
+  now: Date = new Date()
+): string {
+  const date = new Date(value)
+  const sameYear = date.getFullYear() === now.getFullYear()
+  const today = sameYear && date.toDateString() === now.toDateString()
+  return new Intl.DateTimeFormat(
+    lang,
+    today
+      ? { timeStyle: 'short' }
+      : sameYear
+        ? { day: 'numeric', month: 'short' }
+        : { dateStyle: 'medium' }
+  ).format(date)
+}
