@@ -18,8 +18,6 @@ export interface RecordingsApi {
   roomRecordings: (friendlyId: string) => Promise<Recording[]>
   /** The recordings of a room anyone with its link may watch */
   publicRecordings: (friendlyId: string) => Promise<Recording[]>
-  /** Asks BBB again for the recordings of the room */
-  resyncRecordings: (friendlyId: string) => Promise<void>
   changeRecording: (
     recordId: string,
     changes: RecordingChanges

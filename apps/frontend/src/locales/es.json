@@ -99,7 +99,6 @@
     "rename": "Renombrar grabación",
     "deleteTitle": "Eliminar grabación",
     "deleteConfirm": "¿Eliminar esta grabación? Esta acción no se puede deshacer.",
-    "resync": "Volver a leer las grabaciones desde BBB",
     "public": "Grabaciones públicas de %{name}",
     "publicEmpty": "Esta sala no tiene grabaciones públicas.",
     "search": "Buscar grabaciones",

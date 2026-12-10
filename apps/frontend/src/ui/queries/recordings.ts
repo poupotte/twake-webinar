@@ -52,13 +52,6 @@ function useRecordingsChange<T>(
   })
 }
 
-export function useResyncRecordings(
-  friendlyId: string
-): UseMutationResult<void, Error, void> {
-  const api = useWebinarApi()
-  return useRecordingsChange(() => api.resyncRecordings(friendlyId))
-}
-
 export function useChangeRecording(
   recordId: string,
   onChanged: () => void

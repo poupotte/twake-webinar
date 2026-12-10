@@ -99,7 +99,6 @@
     "rename": "Aufzeichnung umbenennen",
     "deleteTitle": "Aufzeichnung löschen",
     "deleteConfirm": "Diese Aufzeichnung löschen? Dies kann nicht rückgängig gemacht werden.",
-    "resync": "Aufzeichnungen erneut von BBB einlesen",
     "public": "Öffentliche Aufzeichnungen von %{name}",
     "publicEmpty": "Dieser Raum hat keine öffentliche Aufzeichnung.",
     "search": "Aufzeichnungen durchsuchen",

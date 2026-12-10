@@ -99,7 +99,6 @@
     "rename": "Rename recording",
     "deleteTitle": "Delete recording",
     "deleteConfirm": "Delete this recording? This cannot be undone.",
-    "resync": "Read the recordings again from BBB",
     "public": "Public recordings of %{name}",
     "publicEmpty": "This room has no public recording.",
     "search": "Search recordings",

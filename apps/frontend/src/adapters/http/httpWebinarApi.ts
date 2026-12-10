@@ -252,8 +252,6 @@ export function httpWebinarApi(
           route`/rooms/${friendlyId}/public-recordings`
         )
       ).recordings,
-    resyncRecordings: friendlyId =>
-      call('POST', route`/rooms/${friendlyId}/recordings/resync`),
     changeRecording: (recordId, changes) =>
       call(
         'PATCH',

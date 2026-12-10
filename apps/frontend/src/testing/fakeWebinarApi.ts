@@ -342,10 +342,6 @@ export function fakeWebinarApi(
             recording.visibility === 'Public/Protected'
         )
       ),
-    resyncRecordings: friendlyId =>
-      answer(() => {
-        find(friendlyId)
-      }),
     changeRecording: (recordId, changes) =>
       answer(() => {
         changeRecording(recordId, changes)

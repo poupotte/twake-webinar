@@ -99,7 +99,6 @@
     "rename": "Đổi tên bản ghi",
     "deleteTitle": "Xóa bản ghi",
     "deleteConfirm": "Xóa bản ghi này? Không thể hoàn tác.",
-    "resync": "Đọc lại các bản ghi từ BBB",
     "public": "Bản ghi công khai của %{name}",
     "publicEmpty": "Phòng này chưa có bản ghi công khai.",
     "search": "Tìm bản ghi",

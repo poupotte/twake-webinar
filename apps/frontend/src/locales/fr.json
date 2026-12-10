@@ -99,7 +99,6 @@
     "rename": "Renommer l'enregistrement",
     "deleteTitle": "Supprimer l'enregistrement",
     "deleteConfirm": "Supprimer cet enregistrement ? C'est définitif.",
-    "resync": "Relire les enregistrements depuis BBB",
     "public": "Enregistrements publics de %{name}",
     "publicEmpty": "Cette salle n'a aucun enregistrement public.",
     "search": "Rechercher un enregistrement",

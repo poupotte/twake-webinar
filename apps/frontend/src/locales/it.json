@@ -99,7 +99,6 @@
     "rename": "Rinomina registrazione",
     "deleteTitle": "Elimina registrazione",
     "deleteConfirm": "Eliminare questa registrazione? L'azione non può essere annullata.",
-    "resync": "Rileggi le registrazioni da BBB",
     "public": "Registrazioni pubbliche di %{name}",
     "publicEmpty": "Questa sala non ha registrazioni pubbliche.",
     "search": "Cerca registrazioni",
