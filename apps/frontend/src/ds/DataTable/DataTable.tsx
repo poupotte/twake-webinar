@@ -9,9 +9,10 @@ import {
   TableHead,
   TableRow,
   TableSortLabel,
-  styled
+  styled,
+  type TableRowProps
 } from '@linagora/twake-mui'
-import type { ReactElement, ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
 
 /** Width up to which the name column of a list grows */
 export const NAME_MAX_WIDTH = '40rem'
@@ -146,19 +147,52 @@ export function DataTable<Id extends string>({
   )
 }
 
-/**
- * A row. The actions of its MenuCell show on hover, or when the keyboard
- * reaches the row, as in Twake Mail. A touch screen has no hover: the row
- * must offer these actions elsewhere, such as in its menu.
- */
-export const DataTableRow = styled(TableRow)({
+const Row = styled(TableRow)({
   '& .data-table-hover-actions': { display: 'none' },
   '@media (hover: hover)': {
     '&:hover, &:focus-within': {
       '& .data-table-hover-actions': { display: 'flex' }
     }
-  }
+  },
+  // A double click opens the row, as in Twake Drive: it selects no text
+  '&.data-table-openable': { userSelect: 'none' }
 })
+
+/**
+ * A row. The actions of its MenuCell show on hover, or when the keyboard
+ * reaches the row, as in Twake Mail. A touch screen has no hover: the row
+ * must offer these actions elsewhere, such as in its menu.
+ *
+ * `onOpen` runs on a double click on the row, as Twake Drive opens a
+ * folder, not on its buttons, links or menu. The keyboard has no double
+ * click: what it opens must also be reachable from the row's menu.
+ */
+export function DataTableRow({
+  onOpen,
+  className,
+  ...props
+}: TableRowProps & { onOpen?: () => void }): ReactElement {
+  return (
+    <Row
+      {...props}
+      className={
+        onOpen
+          ? [className, 'data-table-openable'].filter(Boolean).join(' ')
+          : className
+      }
+      onDoubleClick={
+        onOpen &&
+        ((event: MouseEvent<HTMLTableRowElement>) => {
+          const target = event.target as Element
+          // Not from the menu, which is rendered outside the row
+          if (!event.currentTarget.contains(target)) return
+          if (target.closest('button, a, input, [role="menuitem"]')) return
+          onOpen()
+        })
+      }
+    />
+  )
+}
 
 export { TableCell as DataTableCell }
 

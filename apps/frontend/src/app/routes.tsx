@@ -26,7 +26,15 @@ export function AppRoutes(): ReactElement {
           element={<RoomScreen scope="mine" />}
         />
         <Route
+          path="/rooms/:friendlyId/:tab"
+          element={<RoomScreen scope="mine" />}
+        />
+        <Route
           path="/shared/:friendlyId"
+          element={<RoomScreen scope="shared" />}
+        />
+        <Route
+          path="/shared/:friendlyId/:tab"
           element={<RoomScreen scope="shared" />}
         />
         <Route path="/recordings" element={<RecordingsScreen />} />
