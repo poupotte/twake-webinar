@@ -79,17 +79,6 @@ function RoomRow({
         />
       </ListItemLink>
       <div className="u-flex u-flex-items-center u-flex-shrink-0 u-ph-half">
-        <Button
-          variant={room.online ? 'contained' : 'outlined'}
-          size="small"
-          disabled={start.isPending}
-          onClick={() => {
-            start.mutate(room.friendlyId)
-          }}
-          aria-label={`${room.online ? t('rooms.join') : t('rooms.start')} ${room.name}`}
-        >
-          {room.online ? t('rooms.join') : t('rooms.start')}
-        </Button>
         <Tooltip title={t('rooms.copy')}>
           <IconButton
             size="small"
@@ -101,6 +90,18 @@ function RoomRow({
             <Icon icon={Copy} />
           </IconButton>
         </Tooltip>
+        <Button
+          variant={room.online ? 'contained' : 'outlined'}
+          size="small"
+          className="u-ml-half"
+          disabled={start.isPending}
+          onClick={() => {
+            start.mutate(room.friendlyId)
+          }}
+          aria-label={`${room.online ? t('rooms.join') : t('rooms.start')} ${room.name}`}
+        >
+          {room.online ? t('rooms.join') : t('rooms.start')}
+        </Button>
       </div>
     </ActionListItem>
   )
