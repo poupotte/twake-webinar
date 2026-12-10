@@ -25,7 +25,6 @@ export interface Me {
   avatarUrl: string | null
   theme: string | null
   limits: Limits
-  maintenanceBanner: string | null
   configuration: RoomConfiguration
 }
 

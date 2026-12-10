@@ -152,8 +152,6 @@
     },
     "save": "Save",
     "saved": "Saved",
-    "maintenanceBanner": "Maintenance banner",
-    "maintenanceBannerHelp": "Shown to members and on the join page, until you empty it.",
     "features": "Features",
     "shareRooms": "Allow users to share rooms",
     "presentationUpload": "Allow users to upload presentations",

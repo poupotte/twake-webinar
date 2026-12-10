@@ -59,19 +59,6 @@ export function SettingsAdmin(): ReactElement {
           save.mutate(draft)
         }}
       >
-        <TextField
-          margin="normal"
-          multiline
-          label={t('admin.maintenanceBanner')}
-          helperText={t('admin.maintenanceBannerHelp')}
-          value={draft.maintenanceBanner ?? ''}
-          onChange={event => {
-            set(
-              'maintenanceBanner',
-              event.target.value.trim() === '' ? null : event.target.value
-            )
-          }}
-        />
         <Typography variant="h5" component="h2" className="u-mt-2">
           {t('admin.features')}
         </Typography>

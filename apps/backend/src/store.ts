@@ -94,7 +94,6 @@ export async function saveSettings(
 }
 
 export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
-  maintenanceBanner: null,
   shareRooms: true,
   presentationUpload: true,
   defaultVisibility: 'Published',

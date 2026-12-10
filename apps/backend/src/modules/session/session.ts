@@ -186,7 +186,6 @@ export async function meOf(
           presentationUpload: true,
           allowedVisibilities: ['Published', 'Unpublished']
         },
-    maintenanceBanner: organization?.maintenanceBanner ?? null,
     configuration
   }
 }

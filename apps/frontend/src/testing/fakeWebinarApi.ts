@@ -61,7 +61,6 @@ export function aMe(overrides: Partial<Me> = {}): Me {
       presentationUpload: true,
       allowedVisibilities: ['Published', 'Unpublished']
     },
-    maintenanceBanner: null,
     configuration: aConfiguration(),
     ...overrides
   }
@@ -107,7 +106,6 @@ export function aRecording(overrides: Partial<Recording> = {}): Recording {
 }
 
 const anOrganizationSettings = (): OrganizationSettings => ({
-  maintenanceBanner: null,
   shareRooms: true,
   presentationUpload: true,
   defaultVisibility: 'Published',
@@ -207,7 +205,6 @@ export function fakeWebinarApi(
     moderatorAccessCode: room.settings.glModeratorAccessCode !== '',
     record: room.settings.record === 'true',
     anyoneCanStart: room.settings.glAnyoneCanStart === 'true',
-    maintenanceBanner: data.settings.maintenanceBanner,
     canStart: room.access !== 'shared'
   })
   const ofRoom = (friendlyId: string) => {

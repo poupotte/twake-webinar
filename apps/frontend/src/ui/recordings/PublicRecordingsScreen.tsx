@@ -17,7 +17,6 @@ import { useT } from '@/ui/i18n/useI18n'
 import { usePublicRecordings } from '@/ui/queries/recordings'
 import { usePublicRoom } from '@/ui/queries/rooms'
 import { RecordingList } from '@/ui/recordings/RecordingList'
-import { Banner } from '@/ui/shell/Banner'
 import { PlatformBar } from '@/ui/shell/PlatformBar'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
@@ -30,14 +29,7 @@ export function PublicRecordingsScreen(): ReactElement {
     room.data ? t('recordings.public', { name: room.data.name }) : null
   )
   return (
-    <AppFrame
-      top={
-        <>
-          <PlatformBar />
-          <Banner message={room.data?.maintenanceBanner} />
-        </>
-      }
-    >
+    <AppFrame top={<PlatformBar />}>
       <Layout monoColumn withTopBar={false}>
         <Main>
           <Content role={undefined} className="u-p-2">

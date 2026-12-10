@@ -153,7 +153,6 @@ async function importSite(organizationId: string) {
     ).map(row => [row.name, row.value])
   )
   const settings: Record<string, unknown> = {}
-  if (site.Maintenance) settings.maintenanceBanner = site.Maintenance
   if (site.ShareRooms !== undefined)
     settings.shareRooms = truthy(site.ShareRooms)
   if (site.PreuploadPresentation !== undefined) {

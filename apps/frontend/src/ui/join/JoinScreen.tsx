@@ -29,7 +29,6 @@ import { useT } from '@/ui/i18n/useI18n'
 import { useJoinMeeting, usePublicRoom } from '@/ui/queries/rooms'
 import { useWebinarApi } from '@/ui/api/WebinarApiProvider'
 import { useSession } from '@/ui/session/SessionProvider'
-import { Banner } from '@/ui/shell/Banner'
 import { PlatformBar } from '@/ui/shell/PlatformBar'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 
@@ -94,14 +93,7 @@ export function JoinScreen(): ReactElement {
   const data = room.data
   useDocumentTitle(data ? t('join.pageTitle', { name: data.name }) : null)
   return (
-    <AppFrame
-      top={
-        <>
-          <PlatformBar />
-          <Banner message={data?.maintenanceBanner} />
-        </>
-      }
-    >
+    <AppFrame top={<PlatformBar />}>
       <Layout monoColumn withTopBar={false}>
         <Main>
           <Content

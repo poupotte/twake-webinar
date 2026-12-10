@@ -62,9 +62,6 @@ export const organizationRoles = [
 export type OrganizationRole = (typeof organizationRoles)[number]
 
 export const organizationSettingsSchema = z.object({
-  // Shown to the members and on the join page; the rest of the branding
-  // (theme, logo, help and legal links) belongs to the workplace.
-  maintenanceBanner: z.string().max(500).nullable(),
   shareRooms: z.boolean(),
   presentationUpload: z.boolean(),
   defaultVisibility: visibility,
@@ -92,7 +89,6 @@ export interface Me {
     presentationUpload: boolean
     allowedVisibilities: Visibility[]
   }
-  maintenanceBanner: string | null
   configuration: RoomConfiguration
 }
 
@@ -133,7 +129,6 @@ export interface PublicRoom {
   moderatorAccessCode: boolean
   record: boolean
   anyoneCanStart: boolean
-  maintenanceBanner: string | null
   // Set when the caller is signed in and may manage the room.
   canStart: boolean
 }

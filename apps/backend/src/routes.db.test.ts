@@ -563,7 +563,6 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     expect((await call('GET', '/api/admin/rooms', bob)).status).toBe(403)
 
     const settings: OrganizationSettings = {
-      maintenanceBanner: 'Maintenance tonight',
       shareRooms: false,
       presentationUpload: true,
       defaultVisibility: 'Unpublished',
@@ -584,9 +583,6 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
       { name: 'record', value: 'true' }
     )
     expect(configuration.body.record).toBe('true')
-    expect((await call<Me>('GET', '/api/me', bob)).body.maintenanceBanner).toBe(
-      'Maintenance tonight'
-    )
     // The organization allows one room per person, alice has hers
     expect(
       (await call('POST', '/api/rooms', alice, { name: 'Second' })).status

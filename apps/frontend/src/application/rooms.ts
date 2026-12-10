@@ -11,7 +11,6 @@ export interface PublicRoom {
   moderatorAccessCode: boolean
   record: boolean
   anyoneCanStart: boolean
-  maintenanceBanner: string | null
   /** The person is signed in and may manage the room */
   canStart: boolean
 }

@@ -259,7 +259,7 @@ export function registerMeetings(
     return inTenant(deps.db, tenant, async tx => {
       const room = await findRoom(tx, params.data.friendlyId)
       if (!room) return reply.code(404).send({ error: 'not_found' })
-      const { settings, organization } = await roomSettingsOf(tx, room)
+      const { settings } = await roomSettingsOf(tx, room)
       const answer: PublicRoom = {
         friendlyId: room.row.friendlyId,
         name: room.row.name,
@@ -270,7 +270,6 @@ export function registerMeetings(
         moderatorAccessCode: settings.glModeratorAccessCode !== '',
         record: settings.record === 'true',
         anyoneCanStart: settings.glAnyoneCanStart === 'true',
-        maintenanceBanner: organization?.maintenanceBanner ?? null,
         canStart: can(actorOf(user), roomFacts(room), 'start')
       }
       return answer

@@ -36,7 +36,6 @@ import { ADMIN_SECTIONS } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
 import { useMe } from '@/ui/queries/account'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
-import { Banner } from '@/ui/shell/Banner'
 import { PlatformBar } from '@/ui/shell/PlatformBar'
 import { AppFeedback } from '@/ui/shell/AppFeedback'
 
@@ -140,14 +139,7 @@ export function Shell(): ReactElement {
   }
   return (
     <NewRoomContext.Provider value={openNewRoom}>
-      <AppFrame
-        top={
-          <>
-            <PlatformBar />
-            <Banner message={me.data?.maintenanceBanner} />
-          </>
-        }
-      >
+      <AppFrame top={<PlatformBar />}>
         <Layout withTopBar={false}>
           <Sidebar aria-label={t('nav.label')}>
             <DesktopOnly className="u-ph-1 u-pt-1">

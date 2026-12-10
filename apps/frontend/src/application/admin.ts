@@ -8,7 +8,6 @@ import type {
 
 export interface OrganizationSettings {
   /** Shown to the members and on the join page */
-  maintenanceBanner: string | null
   shareRooms: boolean
   presentationUpload: boolean
   defaultVisibility: Visibility

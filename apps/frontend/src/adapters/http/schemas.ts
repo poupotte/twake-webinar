@@ -53,7 +53,6 @@ export const publicRoom = z.object({
   moderatorAccessCode: z.boolean(),
   record: z.boolean(),
   anyoneCanStart: z.boolean(),
-  maintenanceBanner: z.string().nullable(),
   canStart: z.boolean()
 }) satisfies z.ZodType<wire.PublicRoom>
 
@@ -94,7 +93,6 @@ export const me = z.object({
     presentationUpload: z.boolean(),
     allowedVisibilities: z.array(wire.visibility)
   }),
-  maintenanceBanner: z.string().nullable(),
   configuration: roomConfiguration
 }) satisfies z.ZodType<wire.Me>
 

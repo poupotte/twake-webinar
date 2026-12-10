@@ -3,7 +3,6 @@ import { expect, test, type Page } from '@playwright/test'
 import {
   closeAll,
   createRoom,
-  guestPage,
   settingSwitch,
   signedIn,
   uniqueName
@@ -63,29 +62,8 @@ test('an organization admin sees its rooms and sets what members may change', as
     await expect(
       member.page.getByText('Allow room to be recorded')
     ).toHaveCount(0)
-
-    // Branding and the maintenance banner reach the members, the join page too
-    await page.goto('/admin/settings')
-    await page
-      .getByLabel('Maintenance banner')
-      .fill('Maintenance tonight at 22:00')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Saved')).toBeVisible()
-    await member.page.reload()
-    await expect(member.page.getByTestId('maintenance-banner')).toHaveText(
-      'Maintenance tonight at 22:00'
-    )
-    const guest = await guestPage(browser)
-    await guest.goto(`/rooms/${friendlyId}/join`)
-    await expect(guest.getByTestId('maintenance-banner')).toHaveText(
-      'Maintenance tonight at 22:00'
-    )
   } finally {
     await configure(page, 'Mute users when they join', 'Optional')
     await configure(page, 'Allow room to be recorded', 'Optional')
-    await page.goto('/admin/settings')
-    await page.getByLabel('Maintenance banner').fill('')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Saved')).toBeVisible()
   }
 })
