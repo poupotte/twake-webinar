@@ -19,6 +19,7 @@ twake-ui component would. The lint enforces both (see
 | `ActionListItem`                                             | A list row made of a link and of buttons, with one hover and one selection for the whole row, as in Twake Drive                                                                            | A styled `ListItem`                                                     | Rooms list, admin rooms                       | `ListItem` draws the hover and the selection on its `ListItemButton` only, not behind the buttons beside it                          |
 | `SidebarButton`                                              | The New room button above the navigation                                                                                                                                                   | A styled `Button`                                                       | Sidebar                                       | A sidebar variant of `Button`, as the Create button of Twake Drive                                                                   |
 | `SearchBar`                                                  | The search at the top of the list views, as in Twake Contacts                                                                                                                              | twake-mui's `SearchBar` with a hidden magnifier and the theme's colours | Rooms, recordings, admin rooms and recordings | A `SearchBar` whose icon is hidden from screen readers and that follows the colour scheme                                            |
+| `FilterSelect`                                               | A filter of a list, as the Type and Contact filters of Twake Drive: a button opening a list of options to search, and a button removing the filter                                         | A styled `Button`, a `Popover` holding an open `Autocomplete`           | Recordings, by room                           | A filter component: Drive builds the same on cozy-ui                                                                                 |
 
 ## Problems in twake-mui
 
@@ -27,6 +28,9 @@ twake-ui component would. The lint enforces both (see
   click; there is no `href`, so a middle click does not open a new tab.
 - `Main` renders `<main>` and `Content` adds `role="main"`: two main
   landmarks. The app passes `role={undefined}` to `Content`.
+- `Chip` draws its delete icon as an `IconButton` without a name, inside a
+  chip that is itself a button once clickable (axe `button-name`,
+  `nested-interactive`). The app does not delete chips.
 - `ActionsMenuWrapper` returns nothing when closed, so the focus is lost when
   the menu closes; `RowMenu` gives it back to its button.
 - The palette is under the 4.5:1 contrast of WCAG 2.1 AA for normal text:
