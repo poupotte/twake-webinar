@@ -87,7 +87,8 @@ test('a room is created and opened with the keyboard only', async ({
   await expect(row).toBeVisible()
 
   // The menu of the row opens with the keyboard on its first action, the
-  // arrows reach Settings past the meeting section, which opens the room again
+  // arrows reach the Settings tab past the meeting section and the General
+  // tab, which opens the room again
   const menu = row.getByTestId('room-menu')
   await menu.focus()
   await page.keyboard.press('Enter')
@@ -95,6 +96,7 @@ test('a room is created and opened with the keyboard only', async ({
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
   await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeFocused()

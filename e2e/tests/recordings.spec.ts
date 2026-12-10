@@ -10,6 +10,7 @@ import {
   guestPage,
   joinAudio,
   moreAction,
+  openRoomTab,
   roomRecordings,
   settingSwitch,
   setVisibility,
@@ -31,6 +32,7 @@ test(
     const { page } = await signedIn(browser, 'user1')
     const name = uniqueName('Recorded')
     const friendlyId = await createRoom(page, name)
+    await openRoomTab(page, 'Settings')
     const record = settingSwitch(page, 'Allow room to be recorded')
     await record.click()
     await expect(record).toBeChecked()
@@ -187,6 +189,7 @@ test(
     const { page } = await signedIn(browser, 'user1')
     const name = uniqueName('Recorded')
     const friendlyId = await createRoom(page, name)
+    await openRoomTab(page, 'Settings')
     const record = settingSwitch(page, 'Allow room to be recorded')
     await record.click()
     await expect(record).toBeChecked()
