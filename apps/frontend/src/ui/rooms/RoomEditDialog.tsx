@@ -16,7 +16,7 @@ import { RoomSettingsList } from '@/ui/rooms/RoomSettingsList'
 
 /**
  * The room opened from its "Edit" action, in a modal as Twake Drive edits a
- * folder: its settings, presentation and recordings, each saved as soon as it
+ * folder: its presentation, settings and recordings, each saved as soon as it
  * changes. Its address is the room's, so that it can be linked to.
  */
 export function RoomEditDialog({
@@ -47,8 +47,8 @@ export function RoomEditDialog({
           // The modal hides the rest of the page from screen readers, the
           // alerts of the app included: its own show inside it
           <AlertProvider>
-            {manage && <RoomSettingsList room={room.data} />}
             <RoomPresentation room={room.data} manage={manage} />
+            {manage && <RoomSettingsList room={room.data} />}
             <RoomRecordings room={room.data} />
           </AlertProvider>
         ) : room.isPending ? (
