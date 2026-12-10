@@ -406,6 +406,10 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     expect(new URL(joined.body.url).searchParams.get('fullName')).toBe('Guest')
     expect(details.body.online).toBe(true)
     expect(details.body.participants).toBe(2)
+    const list = await call<{ rooms: Room[] }>('GET', '/api/rooms', alice)
+    expect(
+      list.body.rooms.find(listed => listed.friendlyId === room.friendlyId)
+    ).toMatchObject({ online: true, participants: 2 })
   })
 
   it('ends the meeting on the callback of BBB', async () => {

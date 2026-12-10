@@ -111,6 +111,16 @@ export async function presentationName(tx: Tx, roomId: string) {
   return row?.filename ?? null
 }
 
+/** Who is in the meeting of a running room, as BBB counts them. */
+async function participantsOf(
+  deps: Pick<Deps, 'bbb'>,
+  row: RoomRow
+): Promise<number | null> {
+  if (!row.online) return null
+  const info = await deps.bbb.getMeetingInfo(row.meetingId).catch(() => null)
+  return info?.participantCount ?? null
+}
+
 export async function detailsOf(
   deps: Deps,
   tx: Tx,
@@ -124,15 +134,9 @@ export async function detailsOf(
     relation === 'none' ? 'shared' : relation,
     await presentationName(tx, room.row.id)
   )
-  let participants: number | null = null
-  if (room.row.online) {
-    participants =
-      (await deps.bbb.getMeetingInfo(room.row.meetingId).catch(() => null))
-        ?.participantCount ?? null
-  }
   return {
     ...base,
-    participants,
+    participants: await participantsOf(deps, room.row),
     settings: effectiveSettings(room.stored, configuration),
     members: await membersOf(tx, room.row.id),
     invites: await invitesOf(tx, room.row.id)
@@ -149,8 +153,8 @@ export function registerRooms(
     const user = await requireUser(resolve, request, reply)
     if (!user) return reply
     const userId = user.identity.userId
-    return inTenant(deps.db, user.tenant, async tx => {
-      const rows = await tx
+    const rows = await inTenant(deps.db, user.tenant, tx =>
+      tx
         .select({
           ...getColumns(rooms),
           shared: sql<boolean>`${rooms.ownerId} <> ${userId}`,
@@ -179,12 +183,16 @@ export function registerRooms(
           sql`${rooms.lastSession} desc nulls last`,
           desc(rooms.createdAt)
         )
-      return {
-        rooms: rows.map(row =>
-          roomOf(row, row.shared ? 'shared' : 'owner', row.presentation)
-        )
-      }
-    })
+    )
+    // Asked to BBB once the transaction is over: only the running rooms
+    return {
+      rooms: await Promise.all(
+        rows.map(async row => ({
+          ...roomOf(row, row.shared ? 'shared' : 'owner', row.presentation),
+          participants: await participantsOf(deps, row)
+        }))
+      )
+    }
   })
 
   app.post('/api/rooms', async (request, reply) => {

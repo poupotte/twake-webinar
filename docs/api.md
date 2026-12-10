@@ -14,20 +14,20 @@ shapes are the zod schemas of `packages/api-contract`.
 
 ## Rooms
 
-| Route                                          |                                                                         |
-| ---------------------------------------------- | ----------------------------------------------------------------------- |
-| `GET /api/rooms?q=`                            | Own rooms and rooms shared with the user                                |
-| `POST /api/rooms` `{name}`                     | `201`; `409 room_limit`                                                 |
-| `GET /api/rooms/:fid`                          | Details: settings, members, invites, presentation                       |
-| `PATCH /api/rooms/:fid` `{name}`               | Rename                                                                  |
-| `DELETE /api/rooms/:fid`                       | Deletes the room and its recordings in BBB                              |
-| `PUT /api/rooms/:fid/settings` `{name, value}` | `409 forced_by_organization`                                            |
-| `POST /api/rooms/:fid/access-codes/:name`      | New viewer or moderator code                                            |
-| `POST /api/rooms/:fid/members` `{emails}`      | Share; unknown people become invites until their first sign-in          |
-| `DELETE /api/rooms/:fid/members/:userId`       | Unshare, or leave a room shared with you                                |
-| `DELETE /api/rooms/:fid/invites/:email`        |                                                                         |
-| `PUT /api/rooms/:fid/presentation?filename=`   | Raw body: PDF, office document or image, up to `PRESENTATION_MAX_BYTES` |
-| `DELETE /api/rooms/:fid/presentation`          |                                                                         |
+| Route                                          |                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /api/rooms?q=`                            | Own rooms and rooms shared with the user, with BBB's participant count of the running ones |
+| `POST /api/rooms` `{name}`                     | `201`; `409 room_limit`                                                                    |
+| `GET /api/rooms/:fid`                          | Details: settings, members, invites, presentation                                          |
+| `PATCH /api/rooms/:fid` `{name}`               | Rename                                                                                     |
+| `DELETE /api/rooms/:fid`                       | Deletes the room and its recordings in BBB                                                 |
+| `PUT /api/rooms/:fid/settings` `{name, value}` | `409 forced_by_organization`                                                               |
+| `POST /api/rooms/:fid/access-codes/:name`      | New viewer or moderator code                                                               |
+| `POST /api/rooms/:fid/members` `{emails}`      | Share; unknown people become invites until their first sign-in                             |
+| `DELETE /api/rooms/:fid/members/:userId`       | Unshare, or leave a room shared with you                                                   |
+| `DELETE /api/rooms/:fid/invites/:email`        |                                                                                            |
+| `PUT /api/rooms/:fid/presentation?filename=`   | Raw body: PDF, office document or image, up to `PRESENTATION_MAX_BYTES`                    |
+| `DELETE /api/rooms/:fid/presentation`          |                                                                                            |
 
 ## Meetings
 
