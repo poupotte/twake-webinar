@@ -67,9 +67,7 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   await expect(colleague.page).toHaveURL(new RegExp(`/shared/${friendlyId}$`))
   // Nor change its settings
   await expect(colleague.page.getByTestId('room-title')).toHaveText(name)
-  await expect(
-    colleague.page.getByRole('heading', { name: 'Settings' })
-  ).toHaveCount(0)
+  await expect(colleague.page.getByTestId('room-settings')).toHaveCount(0)
 
   await page.reload()
   await moreAction(roomRow(page, name), 'Share')
@@ -209,25 +207,25 @@ test(
   }
 )
 
-test('a room opens in a modal from the menu of its row only', async ({
+test('a room opens on its page from the menu of its row only', async ({
   browser
 }) => {
   const { page } = await signedIn(browser, 'user1')
-  const name = uniqueName('Modal')
+  const name = uniqueName('Page')
   await createRoom(page, name)
-  await expect(page.getByRole('dialog', { name })).toBeFocused()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
   await closeRoom(page)
 
   // The row itself opens nothing
   await roomRow(page, name).getByText(name).click()
   await expect(page.getByTestId('room-detail')).toHaveCount(0)
 
-  // Edit opens it, Escape closes it and gives the focus back to the menu
+  // Edit opens its page, the back button returns to the list
   await editRoom(page, name)
-  await expect(page).toHaveURL(/\/rooms\//)
-  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/rooms\/[^/]+$/)
+  await closeRoom(page)
   await expect(page).toHaveURL(/\/$/)
-  await expect(roomRow(page, name).getByTestId('room-menu')).toBeFocused()
+  await expect(roomRow(page, name)).toBeVisible()
 })
 
 test('a room is deleted from the menu of its row, after a confirmation', async ({

@@ -57,7 +57,7 @@ export async function signedIn(
 export const uniqueName = (prefix: string) =>
   `${prefix} ${Date.now().toString(36)}`
 
-/** Creates a room from the rooms page; its edit modal opens over the list. */
+/** Creates a room from the rooms page; its page opens. */
 export async function createRoom(page: Page, name: string): Promise<string> {
   await page.goto('/')
   await page.getByRole('button', { name: 'New room' }).first().click()
@@ -78,12 +78,9 @@ export const roomRow = (page: Page, name: string): Locator =>
 export const startButton = (page: Page, name: string): Locator =>
   roomRow(page, name).getByTestId('start-meeting')
 
-/** Closes the edit modal of a room, back to the list. */
+/** Leaves the page of a room, back to the list. */
 export async function closeRoom(page: Page): Promise<void> {
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Close', exact: true })
-    .click()
+  await page.getByRole('button', { name: /^Back to/ }).click()
   await expect(page.getByTestId('room-detail')).toHaveCount(0)
 }
 
@@ -107,7 +104,7 @@ export async function moreAction(
   await page.getByRole('menuitem', { name: action }).click()
 }
 
-/** Opens the edit modal of a room from the menu of its row. */
+/** Opens the page of a room from the menu of its row. */
 export async function editRoom(page: Page, name: string): Promise<void> {
   await moreAction(roomRow(page, name), 'Edit')
   await expect(page.getByTestId('room-title')).toHaveText(name)

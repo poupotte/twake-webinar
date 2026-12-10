@@ -23,7 +23,6 @@ import {
   useAlert
 } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
-import { Navigate, useParams } from 'react-router'
 
 import {
   isInScope,
@@ -34,15 +33,13 @@ import {
 import { ApiError } from '@/application/api'
 import { ListPane } from '@/ds/AppFrame/AppFrame'
 import { formatDate, useLang, useT } from '@/ui/i18n/useI18n'
-import { useRoom, useRooms, useStartMeeting } from '@/ui/queries/rooms'
-import { RoomEditDialog } from '@/ui/rooms/RoomEditDialog'
+import { useRooms, useStartMeeting } from '@/ui/queries/rooms'
 import { useCopyLink } from '@/ui/rooms/roomLink'
 import { RoomMenu } from '@/ui/rooms/RoomMenu'
 import { ListSearch } from '@/ui/shell/ListSearch'
 import { useNewRoom } from '@/ui/shell/Shell'
 import { useDocumentTitle } from '@/ui/useDocumentTitle'
 const BASE: Record<RoomScope, string> = { mine: '/rooms', shared: '/shared' }
-const HOME: Record<RoomScope, string> = { mine: '/', shared: '/shared' }
 
 /** A room of the list: what it is, and its actions. The row itself is inert. */
 function RoomRow({
@@ -211,26 +208,10 @@ function RoomList({ scope }: { scope: RoomScope }): ReactElement {
 
 export function RoomsScreen({ scope }: { scope: RoomScope }): ReactElement {
   const t = useT()
-  const { friendlyId } = useParams()
-  const room = useRoom(friendlyId)
-  useDocumentTitle(
-    room.data?.name ??
-      (scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle'))
-  )
-  // A room shared with the user opens under "Shared with me"
-  if (friendlyId && scope === 'mine' && room.data?.access === 'shared') {
-    return <Navigate to={`/shared/${friendlyId}`} replace />
-  }
+  useDocumentTitle(scope === 'mine' ? t('rooms.title') : t('rooms.sharedTitle'))
   return (
     <ListPane>
       <RoomList scope={scope} />
-      {friendlyId && (
-        <RoomEditDialog
-          key={friendlyId}
-          friendlyId={friendlyId}
-          closeTo={HOME[scope]}
-        />
-      )}
     </ListPane>
   )
 }

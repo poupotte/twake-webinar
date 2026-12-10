@@ -55,7 +55,8 @@
     "deleteConfirm": "Eliminare \"%{name}\" e le sue registrazioni? L'azione non può essere annullata.",
     "renameTitle": "Rinomina sala",
     "processing": "%{smart_count} registrazione in elaborazione |||| %{smart_count} registrazioni in elaborazione",
-    "blocked": "Al momento la tua organizzazione non può avviare riunioni."
+    "blocked": "Al momento la tua organizzazione non può avviare riunioni.",
+    "back": "Torna a %{list}"
   },
   "settings": {
     "title": "Impostazioni",
