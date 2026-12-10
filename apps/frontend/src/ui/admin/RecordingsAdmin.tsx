@@ -1,4 +1,5 @@
-import { ListSkeleton, Typography } from '@linagora/twake-mui'
+import { Videos } from '@linagora/twake-icons'
+import { Empty, ListSkeleton } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 
 import { VISIBILITIES } from '@/domain/recording'
@@ -21,7 +22,7 @@ export function RecordingsAdmin(): ReactElement {
     >
       {recordings.isPending && <ListSkeleton count={4} />}
       {recordings.data?.length === 0 && (
-        <Typography color="text.secondary">{t('recordings.empty')}</Typography>
+        <Empty iconLook="tile" icon={Videos} title={t('recordings.empty')} />
       )}
       {recordings.data && (
         <RecordingList

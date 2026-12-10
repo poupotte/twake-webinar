@@ -1,11 +1,11 @@
 import { Home, Icon, Trash } from '@linagora/twake-icons'
 import {
   Chip,
+  Empty,
   List,
   ListItemIcon,
   ListItemText,
-  ListSkeleton,
-  Typography
+  ListSkeleton
 } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router'
@@ -107,7 +107,7 @@ export function RoomsAdmin(): ReactElement {
     >
       {rooms.isPending && <ListSkeleton count={4} />}
       {rooms.data?.length === 0 && (
-        <Typography color="text.secondary">{t('rooms.noMatch')}</Typography>
+        <Empty iconLook="tile" icon={Home} title={t('rooms.noMatch')} />
       )}
       {rooms.data && (
         <List disablePadding data-testid="admin-rooms">

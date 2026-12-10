@@ -10,7 +10,12 @@ export function NotFoundScreen(): ReactElement {
   const t = useT()
   useDocumentTitle(t('app.notFound'))
   return (
-    <Empty icon={Forbidden} title={t('app.notFound')} className="u-m-auto">
+    <Empty
+      iconLook="tile"
+      icon={Forbidden}
+      title={t('app.notFound')}
+      className="u-m-auto"
+    >
       <Button component={RouterLink} to="/" variant="contained">
         {t('app.back')}
       </Button>

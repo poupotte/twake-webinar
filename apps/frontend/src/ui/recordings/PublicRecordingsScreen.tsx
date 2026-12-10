@@ -68,7 +68,11 @@ export function PublicRecordingsScreen(): ReactElement {
                   </Button>
                 </div>
                 {recordings.data.length === 0 ? (
-                  <Empty icon={Videos} title={t('recordings.publicEmpty')} />
+                  <Empty
+                    iconLook="tile"
+                    icon={Videos}
+                    title={t('recordings.publicEmpty')}
+                  />
                 ) : (
                   <RecordingList
                     recordings={recordings.data}

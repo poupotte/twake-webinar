@@ -1,4 +1,12 @@
-import { Copy, Home, Icon, Online, Plus, Sharings } from '@linagora/twake-icons'
+import {
+  Copy,
+  Home,
+  Icon,
+  Magnifier,
+  Online,
+  Plus,
+  Sharings
+} from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -156,6 +164,7 @@ function RoomList({
       )}
       {rooms.data && inScope.length === 0 && (
         <Empty
+          iconLook="tile"
           icon={scope === 'mine' ? Home : Sharings}
           title={
             scope === 'mine'
@@ -176,7 +185,7 @@ function RoomList({
         </Empty>
       )}
       {rooms.data && inScope.length > 0 && shown.length === 0 && (
-        <Typography color="text.secondary">{t('rooms.noMatch')}</Typography>
+        <Empty iconLook="tile" icon={Magnifier} title={t('rooms.noMatch')} />
       )}
       {online.length > 0 && (
         <List

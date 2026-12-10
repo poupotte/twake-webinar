@@ -35,6 +35,7 @@ export function RecordingsScreen(): ReactElement {
       )}
       {recordings.data?.length === 0 && (
         <Empty
+          iconLook="tile"
           icon={Videos}
           title={t('recordings.emptyTitle')}
           text={q ? t('recordings.noMatch') : t('recordings.emptyText')}
