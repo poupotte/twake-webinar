@@ -1,8 +1,6 @@
 {
   "id": "8a46f128-45d4-4250-a595-02a51ee897fe",
-  "prevIds": [
-    "226550d9-b357-4924-9133-153739f32656"
-  ],
+  "prevIds": ["226550d9-b357-4924-9133-153739f32656"],
   "version": "8",
   "dialect": "postgres",
   "ddl": [
@@ -1514,14 +1512,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "room_id"
-      ],
+      "columns": ["room_id"],
       "schemaTo": "public",
       "tableTo": "rooms",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "recordings_room_id_fkey",
@@ -1531,14 +1525,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "room_id"
-      ],
+      "columns": ["room_id"],
       "schemaTo": "public",
       "tableTo": "rooms",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "room_invites_room_id_fkey",
@@ -1548,14 +1538,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "room_id"
-      ],
+      "columns": ["room_id"],
       "schemaTo": "public",
       "tableTo": "rooms",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "room_members_room_id_fkey",
@@ -1565,14 +1551,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "room_id"
-      ],
+      "columns": ["room_id"],
       "schemaTo": "public",
       "tableTo": "rooms",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "room_presentations_room_id_fkey",
@@ -1582,14 +1564,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "room_id"
-      ],
+      "columns": ["room_id"],
       "schemaTo": "public",
       "tableTo": "rooms",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "room_settings_room_id_fkey",
@@ -1598,10 +1576,7 @@
       "table": "room_settings"
     },
     {
-      "columns": [
-        "source",
-        "id"
-      ],
+      "columns": ["source", "id"],
       "nameExplicit": false,
       "name": "parked_events_pkey",
       "entityType": "pks",
@@ -1609,10 +1584,7 @@
       "table": "parked_events"
     },
     {
-      "columns": [
-        "source",
-        "id"
-      ],
+      "columns": ["source", "id"],
       "nameExplicit": false,
       "name": "processed_events_pkey",
       "entityType": "pks",
@@ -1620,10 +1592,7 @@
       "table": "processed_events"
     },
     {
-      "columns": [
-        "org_id",
-        "name"
-      ],
+      "columns": ["org_id", "name"],
       "nameExplicit": false,
       "name": "org_room_configuration_pkey",
       "entityType": "pks",
@@ -1631,10 +1600,7 @@
       "table": "org_room_configuration"
     },
     {
-      "columns": [
-        "room_id",
-        "email"
-      ],
+      "columns": ["room_id", "email"],
       "nameExplicit": false,
       "name": "room_invites_pkey",
       "entityType": "pks",
@@ -1642,10 +1608,7 @@
       "table": "room_invites"
     },
     {
-      "columns": [
-        "room_id",
-        "user_id"
-      ],
+      "columns": ["room_id", "user_id"],
       "nameExplicit": false,
       "name": "room_members_pkey",
       "entityType": "pks",
@@ -1653,10 +1616,7 @@
       "table": "room_members"
     },
     {
-      "columns": [
-        "room_id",
-        "name"
-      ],
+      "columns": ["room_id", "name"],
       "nameExplicit": false,
       "name": "room_settings_pkey",
       "entityType": "pks",
@@ -1664,10 +1624,7 @@
       "table": "room_settings"
     },
     {
-      "columns": [
-        "org_id",
-        "user_id"
-      ],
+      "columns": ["org_id", "user_id"],
       "nameExplicit": false,
       "name": "org_members_pkey",
       "entityType": "pks",
@@ -1675,9 +1632,7 @@
       "table": "org_members"
     },
     {
-      "columns": [
-        "object"
-      ],
+      "columns": ["object"],
       "nameExplicit": false,
       "name": "last_changes_pkey",
       "schema": "public",
@@ -1685,9 +1640,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "outbox_pkey",
       "schema": "public",
@@ -1695,9 +1648,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "org_id"
-      ],
+      "columns": ["org_id"],
       "nameExplicit": false,
       "name": "org_settings_pkey",
       "schema": "public",
@@ -1705,9 +1656,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "record_id"
-      ],
+      "columns": ["record_id"],
       "nameExplicit": false,
       "name": "recordings_pkey",
       "schema": "public",
@@ -1715,9 +1664,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "friendly_id"
-      ],
+      "columns": ["friendly_id"],
       "nameExplicit": false,
       "name": "imported_rooms_pkey",
       "schema": "public",
@@ -1725,9 +1672,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "room_id"
-      ],
+      "columns": ["room_id"],
       "nameExplicit": false,
       "name": "room_presentations_pkey",
       "schema": "public",
@@ -1735,9 +1680,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "rooms_pkey",
       "schema": "public",
@@ -1745,9 +1688,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "session_id"
-      ],
+      "columns": ["session_id"],
       "nameExplicit": false,
       "name": "revoked_sessions_pkey",
       "schema": "public",
@@ -1755,9 +1696,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "email"
-      ],
+      "columns": ["email"],
       "nameExplicit": false,
       "name": "user_settings_pkey",
       "schema": "public",
@@ -1766,9 +1705,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "meeting_id"
-      ],
+      "columns": ["meeting_id"],
       "nullsNotDistinct": false,
       "name": "imported_rooms_meeting_id_key",
       "schema": "public",
@@ -1777,9 +1714,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "friendly_id"
-      ],
+      "columns": ["friendly_id"],
       "nullsNotDistinct": false,
       "name": "rooms_friendly_id_key",
       "schema": "public",
@@ -1788,9 +1723,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "meeting_id"
-      ],
+      "columns": ["meeting_id"],
       "nullsNotDistinct": false,
       "name": "rooms_meeting_id_key",
       "schema": "public",
@@ -1800,9 +1733,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system()",
       "withCheck": "app_system()",
       "name": "system",
@@ -1813,9 +1744,7 @@
     {
       "as": "PERMISSIVE",
       "for": "INSERT",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": null,
       "withCheck": "true",
       "name": "write",
@@ -1826,9 +1755,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system()",
       "withCheck": null,
       "name": "relay",
@@ -1839,9 +1766,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system()",
       "withCheck": "app_system()",
       "name": "system",
@@ -1852,9 +1777,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system()",
       "withCheck": "app_system()",
       "name": "system",
@@ -1865,9 +1788,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system() or (org_id = app_org())",
       "withCheck": "app_system() or (org_id = app_org())",
       "name": "tenant",
@@ -1878,9 +1799,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system() or (org_id = app_org())",
       "withCheck": "app_system() or (org_id = app_org())",
       "name": "tenant",
@@ -1891,9 +1810,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "org_id is not distinct from app_org() or app_system()",
       "withCheck": "org_id is not distinct from app_org() or app_system()",
       "name": "tenant",
@@ -1904,9 +1821,7 @@
     {
       "as": "RESTRICTIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "exists (select 1 from rooms r where r.id = room_id)",
       "withCheck": "exists (select 1 from rooms r where r.id = room_id)",
       "name": "room",
@@ -1917,9 +1832,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system() or owner_email = app_email()",
       "withCheck": "app_system()",
       "name": "own",
@@ -1930,9 +1843,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "org_id is not distinct from app_org() or app_system()",
       "withCheck": "org_id is not distinct from app_org() or app_system()",
       "name": "tenant",
@@ -1943,9 +1854,7 @@
     {
       "as": "RESTRICTIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "exists (select 1 from rooms r where r.id = room_id)",
       "withCheck": "exists (select 1 from rooms r where r.id = room_id)",
       "name": "room",
@@ -1956,9 +1865,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "org_id is not distinct from app_org() or app_system()",
       "withCheck": "org_id is not distinct from app_org() or app_system()",
       "name": "tenant",
@@ -1969,9 +1876,7 @@
     {
       "as": "RESTRICTIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "exists (select 1 from rooms r where r.id = room_id)",
       "withCheck": "exists (select 1 from rooms r where r.id = room_id)",
       "name": "room",
@@ -1982,9 +1887,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "org_id is not distinct from app_org() or app_system()",
       "withCheck": "org_id is not distinct from app_org() or app_system()",
       "name": "tenant",
@@ -1995,9 +1898,7 @@
     {
       "as": "RESTRICTIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "exists (select 1 from rooms r where r.id = room_id)",
       "withCheck": "exists (select 1 from rooms r where r.id = room_id)",
       "name": "room",
@@ -2008,9 +1909,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "org_id is not distinct from app_org() or app_system()",
       "withCheck": "org_id is not distinct from app_org() or app_system()",
       "name": "tenant",
@@ -2021,9 +1920,7 @@
     {
       "as": "RESTRICTIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "exists (select 1 from rooms r where r.id = room_id)",
       "withCheck": "exists (select 1 from rooms r where r.id = room_id)",
       "name": "room",
@@ -2034,9 +1931,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "room_in_tenant(org_id, owner_id, id)",
       "withCheck": "room_in_tenant(org_id, owner_id, id)",
       "name": "tenant",
@@ -2047,9 +1942,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system() or (org_id = app_org())",
       "withCheck": "app_system() or (org_id = app_org())",
       "name": "tenant",
@@ -2060,9 +1953,7 @@
     {
       "as": "PERMISSIVE",
       "for": "ALL",
-      "roles": [
-        "public"
-      ],
+      "roles": ["public"],
       "using": "app_system() or email = app_email()",
       "withCheck": "app_system() or email = app_email()",
       "name": "own",
