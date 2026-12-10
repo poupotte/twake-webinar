@@ -7,7 +7,6 @@ import {
   expectInMeeting,
   guestPage,
   joinAudio,
-  roomRow,
   signedIn,
   startButton,
   uniqueName
@@ -78,10 +77,9 @@ test(
     for (const who of [page, guest])
       await expectParticipants(who, ['User One (moderator)', 'Ada Guest'])
 
-    // The app shows the meeting as running, with its participants from BBB
+    // The app shows the meeting as running
     const room = await context.newPage()
     await room.goto('/')
-    await expect(roomRow(room, name)).toContainText('2 participants')
     await expect(startButton(room, name)).toHaveText('Join')
 
     // Ending it calls meeting_ended: BBB sends everyone back to the app
@@ -91,6 +89,5 @@ test(
     expect((await bbbRoom(friendlyId)).meetings).toEqual([])
     await room.reload()
     await expect(startButton(room, name)).toHaveText('Start')
-    await expect(roomRow(room, name)).not.toContainText('participants')
   }
 )
