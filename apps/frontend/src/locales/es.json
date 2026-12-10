@@ -89,6 +89,9 @@
   "recordings": {
     "title": "Grabaciones",
     "room": "Sala",
+    "watchVideo": "Ver el vídeo",
+    "viewPresentation": "Ver la presentación",
+    "openFormat": "Abrir %{format}",
     "emptyTitle": "Aún no hay grabaciones",
     "emptyText": "Las grabaciones de tus reuniones aparecerán aquí cuando BBB las haya procesado.",
     "noMatch": "Ninguna grabación coincide con tu búsqueda.",

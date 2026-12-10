@@ -89,6 +89,9 @@
   "recordings": {
     "title": "Recordings",
     "room": "Room",
+    "watchVideo": "Watch the video",
+    "viewPresentation": "View the presentation",
+    "openFormat": "Open %{format}",
     "emptyTitle": "No recording yet",
     "emptyText": "Recordings of your meetings show here once BBB has processed them.",
     "noMatch": "No recording matches your search.",

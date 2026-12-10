@@ -102,7 +102,9 @@ test(
     // it from its URL (UPLOAD intent), in the folder of the meeting recordings
     await expect(async () => {
       await page.reload()
-      await expect(row.getByRole('link', { name: 'video' })).toBeVisible({
+      await expect(
+        row.getByRole('link', { name: 'Watch the video' })
+      ).toBeVisible({
         timeout: 5_000
       })
     }).toPass({ timeout: 5 * 60_000, intervals: [10_000] })
@@ -144,7 +146,9 @@ test(
     await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
     const publicRow = anonymous.getByTestId('recording-row')
     await expect(publicRow).toHaveCount(1)
-    const playback = publicRow.getByRole('link', { name: 'presentation' })
+    const playback = publicRow.getByRole('link', {
+      name: 'View the presentation'
+    })
     const href = await playback.getAttribute('href')
     expect(href).toContain(`${BBB_SERVER}/playback/presentation/`)
     await anonymous.goto(href ?? '')
@@ -237,7 +241,9 @@ test(
     await anonymous.goto(`/rooms/${friendlyId}/public_recordings`)
     const publicRow = anonymous.getByTestId('recording-row')
     await expect(publicRow).toHaveCount(1)
-    const playback = publicRow.getByRole('link', { name: 'presentation' })
+    const playback = publicRow.getByRole('link', {
+      name: 'View the presentation'
+    })
     const href = (await playback.getAttribute('href')) ?? ''
     expect(href).toContain(`${BBB_SERVER}/playback/presentation/`)
     await anonymous.goto(href)

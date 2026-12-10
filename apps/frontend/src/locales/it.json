@@ -89,6 +89,9 @@
   "recordings": {
     "title": "Registrazioni",
     "room": "Stanza",
+    "watchVideo": "Guarda il video",
+    "viewPresentation": "Vedi la presentazione",
+    "openFormat": "Apri %{format}",
     "emptyTitle": "Ancora nessuna registrazione",
     "emptyText": "Le registrazioni delle tue riunioni compaiono qui dopo l'elaborazione da parte di BBB.",
     "noMatch": "Nessuna registrazione corrisponde alla tua ricerca.",

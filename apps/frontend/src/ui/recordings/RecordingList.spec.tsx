@@ -45,6 +45,29 @@ describe('RecordingList', () => {
     expect(frameTitle).toBe('Twake Drive')
   })
 
+  it('names its playbacks by what they show', async () => {
+    const recording = aRecording({
+      formats: [
+        { type: 'presentation', url: 'https://bbb.test/presentation' },
+        { type: 'video', url: 'https://bbb.test/video' },
+        { type: 'podcast', url: 'https://bbb.test/podcast' }
+      ]
+    })
+    renderWithProviders(
+      <RecordingList recordings={[recording]} editable={false} allowed={[]} />
+    )
+    expect(
+      await screen.findByRole('link', { name: 'View the presentation' })
+    ).toHaveAttribute('href', 'https://bbb.test/presentation')
+    expect(
+      screen.getByRole('link', { name: 'Watch the video' })
+    ).toHaveAttribute('href', 'https://bbb.test/video')
+    expect(screen.getByRole('link', { name: 'Open podcast' })).toHaveAttribute(
+      'href',
+      'https://bbb.test/podcast'
+    )
+  })
+
   it('offers no Drive off the Workplace', async () => {
     const recording = aRecording({ name: 'Weekly' })
     renderWithProviders(

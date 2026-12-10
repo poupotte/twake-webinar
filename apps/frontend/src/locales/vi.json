@@ -89,6 +89,9 @@
   "recordings": {
     "title": "Bản ghi",
     "room": "Phòng",
+    "watchVideo": "Xem video",
+    "viewPresentation": "Xem bản trình chiếu",
+    "openFormat": "Mở %{format}",
     "emptyTitle": "Chưa có bản ghi nào",
     "emptyText": "Các bản ghi cuộc họp của bạn sẽ hiển thị ở đây sau khi BBB xử lý xong.",
     "noMatch": "Không có bản ghi nào khớp với tìm kiếm của bạn.",

@@ -112,7 +112,11 @@ function RecordingRow({
             target="_blank"
             rel="noreferrer"
           >
-            {format.type}
+            {format.type === 'video'
+              ? t('recordings.watchVideo')
+              : format.type === 'presentation'
+                ? t('recordings.viewPresentation')
+                : t('recordings.openFormat', { format: format.type })}
           </Button>
         ))}
         {editable ? (
