@@ -88,10 +88,12 @@
   },
   "recordings": {
     "title": "Recordings",
-    "empty": "No recording yet.",
+    "room": "Room",
     "emptyTitle": "No recording yet",
     "emptyText": "Recordings of your meetings show here once BBB has processed them.",
     "noMatch": "No recording matches your search.",
+    "roomFilter": "Remove the filter on %{name}",
+    "roomEmptyText": "Recordings of this room show here once BBB has processed them.",
     "name": "Name",
     "minutes": "%{count} min",
     "users": "%{smart_count} participant |||| %{smart_count} participants",

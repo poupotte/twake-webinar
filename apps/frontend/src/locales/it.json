@@ -88,10 +88,12 @@
   },
   "recordings": {
     "title": "Registrazioni",
-    "empty": "Ancora nessuna registrazione.",
+    "room": "Stanza",
     "emptyTitle": "Ancora nessuna registrazione",
     "emptyText": "Le registrazioni delle tue riunioni compaiono qui dopo l'elaborazione da parte di BBB.",
     "noMatch": "Nessuna registrazione corrisponde alla tua ricerca.",
+    "roomFilter": "Rimuovi il filtro su %{name}",
+    "roomEmptyText": "Le registrazioni di questa stanza compaiono qui dopo l'elaborazione di BBB.",
     "name": "Nome",
     "minutes": "%{count} min",
     "users": "%{smart_count} partecipante |||| %{smart_count} partecipanti",

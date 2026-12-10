@@ -59,7 +59,10 @@ test('a room shared before the first sign-in reaches the colleague', async ({
   // A shared user may start and edit it, not share, rename or delete it
   await expect(startButton(colleague.page, name)).toBeVisible()
   await row.getByRole('button', { name: /^More actions for/ }).click()
-  await expect(colleague.page.getByRole('menuitem')).toHaveText(['Edit'])
+  await expect(colleague.page.getByRole('menuitem')).toHaveText([
+    'Edit',
+    'Recordings'
+  ])
   await colleague.page.getByRole('menuitem', { name: 'Edit' }).click()
   await expect(colleague.page).toHaveURL(new RegExp(`/shared/${friendlyId}$`))
   // Nor change its settings

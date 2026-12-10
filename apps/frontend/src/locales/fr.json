@@ -88,10 +88,12 @@
   },
   "recordings": {
     "title": "Enregistrements",
-    "empty": "Aucun enregistrement pour l'instant.",
+    "room": "Salle",
     "emptyTitle": "Aucun enregistrement pour l'instant",
     "emptyText": "Les enregistrements de vos réunions s'affichent ici une fois traités par BBB.",
     "noMatch": "Aucun enregistrement ne correspond à votre recherche.",
+    "roomFilter": "Retirer le filtre sur %{name}",
+    "roomEmptyText": "Les enregistrements de cette salle apparaissent ici une fois traités par BBB.",
     "name": "Nom",
     "minutes": "%{count} min",
     "users": "%{smart_count} participant |||| %{smart_count} participants",

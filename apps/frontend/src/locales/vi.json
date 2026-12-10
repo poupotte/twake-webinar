@@ -88,10 +88,12 @@
   },
   "recordings": {
     "title": "Bản ghi",
-    "empty": "Chưa có bản ghi nào.",
+    "room": "Phòng",
     "emptyTitle": "Chưa có bản ghi nào",
     "emptyText": "Các bản ghi cuộc họp của bạn sẽ hiển thị ở đây sau khi BBB xử lý xong.",
     "noMatch": "Không có bản ghi nào khớp với tìm kiếm của bạn.",
+    "roomFilter": "Bỏ bộ lọc %{name}",
+    "roomEmptyText": "Các bản ghi của phòng này sẽ hiển thị ở đây khi BBB xử lý xong.",
     "name": "Tên",
     "minutes": "%{count} phút",
     "users": "%{smart_count} người tham gia",

@@ -113,6 +113,13 @@ export async function editRoom(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId('room-title')).toHaveText(name)
 }
 
+/** Opens the recordings page on the room, from the menu of its row */
+export async function roomRecordings(page: Page, name: string): Promise<void> {
+  await page.goto('/')
+  await moreAction(roomRow(page, name), 'Recordings')
+  await expect(page.getByTestId('room-filter')).toHaveText(name)
+}
+
 // Known violations of the Twake libraries, listed in docs/twake-mui-gaps.md:
 // the twake-mui palette is under 4.5:1 for its primary blue and its secondary
 // text. They are reported on each run as annotations, not hidden.

@@ -88,10 +88,12 @@
   },
   "recordings": {
     "title": "Grabaciones",
-    "empty": "Aún no hay grabaciones.",
+    "room": "Sala",
     "emptyTitle": "Aún no hay grabaciones",
     "emptyText": "Las grabaciones de tus reuniones aparecerán aquí cuando BBB las haya procesado.",
     "noMatch": "Ninguna grabación coincide con tu búsqueda.",
+    "roomFilter": "Quitar el filtro de %{name}",
+    "roomEmptyText": "Las grabaciones de esta sala aparecen aquí cuando BBB las ha procesado.",
     "name": "Nombre",
     "minutes": "%{count} min",
     "users": "%{smart_count} participante |||| %{smart_count} participantes",

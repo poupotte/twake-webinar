@@ -1,4 +1,4 @@
-import { Gear, Pen, Share, Trash } from '@linagora/twake-icons'
+import { Gear, Pen, Share, Trash, Videos } from '@linagora/twake-icons'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -27,8 +27,9 @@ function RoomShareDialog({
 }
 
 /**
- * The "more actions" of a room row: its owner edits, shares, renames and
- * deletes it; a member edits it only.
+ * The "more actions" of a room row: its owner edits it, lists its
+ * recordings, shares, renames and deletes it; a member edits it and lists
+ * its recordings.
  */
 export function RoomMenu({
   room,
@@ -57,6 +58,14 @@ export function RoomMenu({
       label: t('room.edit'),
       icon: Gear,
       onClick: () => void navigate(editTo)
+    },
+    {
+      label: t('recordings.title'),
+      icon: Videos,
+      onClick: () =>
+        void navigate(
+          `/recordings?${new URLSearchParams({ room: room.friendlyId }).toString()}`
+        )
     },
     ...(canShare
       ? [

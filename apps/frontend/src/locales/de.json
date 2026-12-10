@@ -88,10 +88,12 @@
   },
   "recordings": {
     "title": "Aufzeichnungen",
-    "empty": "Noch keine Aufzeichnung.",
+    "room": "Raum",
     "emptyTitle": "Noch keine Aufzeichnung",
     "emptyText": "Aufzeichnungen Ihrer Meetings erscheinen hier, sobald BBB sie verarbeitet hat.",
     "noMatch": "Keine Aufzeichnung entspricht Ihrer Suche.",
+    "roomFilter": "Filter auf %{name} entfernen",
+    "roomEmptyText": "Die Aufzeichnungen dieses Raums erscheinen hier, sobald BBB sie verarbeitet hat.",
     "name": "Name",
     "minutes": "%{count} Min.",
     "users": "%{smart_count} Teilnehmer |||| %{smart_count} Teilnehmer",

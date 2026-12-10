@@ -10,6 +10,7 @@ import {
   guestPage,
   joinAudio,
   moreAction,
+  roomRecordings,
   settingSwitch,
   signedIn,
   startButton,
@@ -74,7 +75,7 @@ test(
     // meeting_ended reached the app: the recording is on its way
     // (BBB may be done with a short recording a few seconds later, so the
     // recording itself counts too)
-    await page.goto(`/rooms/${friendlyId}`)
+    await roomRecordings(page, name)
     await expect(async () => {
       await page.reload()
       await expect(
@@ -205,7 +206,7 @@ test(
     await page.getByRole('button', { name: 'End meeting' }).click()
 
     // meeting_ended reached the app: the recording is on its way
-    await page.goto(`/rooms/${friendlyId}`)
+    await roomRecordings(page, name)
     await expect(page.getByText('1 recording processing')).toBeVisible()
     await expect(page.getByTestId('recording-row')).toHaveCount(0)
 
@@ -268,3 +269,39 @@ test(
     expect((await bbbRoom(friendlyId)).recordings).toEqual([])
   }
 )
+
+test('the recordings page filters on a room chosen in its filter', async ({
+  browser
+}) => {
+  const { page } = await signedIn(browser, 'user1')
+  const name = uniqueName('Filtered')
+  const friendlyId = await createRoom(page, name)
+  await closeRoom(page)
+
+  await page.goto('/recordings')
+  await page.getByRole('button', { name: 'Room', exact: true }).click()
+  const search = page.getByRole('combobox', { name: 'Search rooms' })
+  await expect(search).toBeFocused()
+  await expectNoA11yViolations(page)
+  await search.fill(name)
+  await page.getByRole('option', { name }).click()
+
+  await expect(page).toHaveURL(new RegExp(`/recordings\\?room=${friendlyId}$`))
+  await expect(
+    page.getByRole('button', { name: `Room: ${name}` })
+  ).toBeFocused()
+  await expect(
+    page.getByText(
+      'Recordings of this room show here once BBB has processed them.'
+    )
+  ).toBeVisible()
+  await expectNoA11yViolations(page)
+
+  await page
+    .getByRole('button', { name: `Remove the filter on ${name}` })
+    .click()
+  await expect(page).toHaveURL(/\/recordings$/)
+  await expect(
+    page.getByRole('button', { name: 'Room', exact: true })
+  ).toBeFocused()
+})

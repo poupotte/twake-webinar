@@ -11,12 +11,11 @@ import { ApiError } from '@/application/api'
 import { useT } from '@/ui/i18n/useI18n'
 import { useRoom } from '@/ui/queries/rooms'
 import { RoomPresentation } from '@/ui/rooms/RoomPresentation'
-import { RoomRecordings } from '@/ui/rooms/RoomRecordings'
 import { RoomSettingsList } from '@/ui/rooms/RoomSettingsList'
 
 /**
  * The room opened from its "Edit" action, in a modal as Twake Drive edits a
- * folder: its presentation, settings and recordings, each saved as soon as it
+ * folder: its presentation and settings, each saved as soon as it
  * changes. Its address is the room's, so that it can be linked to.
  */
 export function RoomEditDialog({
@@ -30,7 +29,7 @@ export function RoomEditDialog({
   const navigate = useNavigate()
   const room = useRoom(friendlyId)
   const close = useCallback(() => void navigate(closeTo), [navigate, closeTo])
-  // A member of a shared room manages its presentation and recordings only
+  // A member of a shared room manages its presentation only
   const manage = room.data?.access !== 'shared'
   return (
     <FixedDialog
@@ -49,7 +48,6 @@ export function RoomEditDialog({
           <AlertProvider>
             <RoomPresentation room={room.data} manage={manage} />
             {manage && <RoomSettingsList room={room.data} />}
-            <RoomRecordings room={room.data} />
           </AlertProvider>
         ) : room.isPending ? (
           <CircularProgress aria-label={t('app.loading')} />

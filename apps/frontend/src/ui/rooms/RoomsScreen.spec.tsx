@@ -68,11 +68,11 @@ describe('RoomsScreen', () => {
     )
     const items = await screen.findAllByRole('menuitem')
     expect(items.map(item => item.textContent)).toEqual(
-      expect.arrayContaining(['Edit', 'Rename', 'Delete room'])
+      expect.arrayContaining(['Edit', 'Recordings', 'Rename', 'Delete room'])
     )
   })
 
-  it('offers a member of a shared room to edit it only', async () => {
+  it('offers a member of a shared room to edit it and list its recordings', async () => {
     const api = fakeWebinarApi({ rooms: [shared] })
     renderRoute('/shared', { api })
     fireEvent.click(
@@ -81,7 +81,7 @@ describe('RoomsScreen', () => {
       })
     )
     const items = await screen.findAllByRole('menuitem')
-    expect(items.map(item => item.textContent)).toEqual(['Edit'])
+    expect(items.map(item => item.textContent)).toEqual(['Edit', 'Recordings'])
   })
 
   it('closes the room with Escape', async () => {

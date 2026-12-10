@@ -19,13 +19,16 @@ export function useMyRecordings(query: string): UseQueryResult<Recording[]> {
   })
 }
 
+/** Read again every 10 seconds while BBB still processes some */
 export function useRoomRecordings(
-  friendlyId: string
+  friendlyId: string,
+  processing: boolean
 ): UseQueryResult<Recording[]> {
   const api = useWebinarApi()
   return useQuery({
     queryKey: keys.roomRecordings(friendlyId),
-    queryFn: () => api.roomRecordings(friendlyId)
+    queryFn: () => api.roomRecordings(friendlyId),
+    refetchInterval: processing ? 10_000 : false
   })
 }
 
