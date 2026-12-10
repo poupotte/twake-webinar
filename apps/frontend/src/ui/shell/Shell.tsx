@@ -31,7 +31,6 @@ import {
   FabSlot,
   ViewRoot
 } from '@/ds/AppFrame/AppFrame'
-import { PanelHost, PanelHostContext } from '@/ds/SidePanel/SidePanel'
 import { SidebarButton } from '@/ds/SidebarButton/SidebarButton'
 import { ADMIN_SECTIONS } from '@/ui/admin/sections'
 import { useT } from '@/ui/i18n/useI18n'
@@ -118,7 +117,6 @@ export function Shell(): ReactElement {
   const mobile = useMediaQuery(theme.breakpoints.down('lg'))
   const { pathname } = useLocation()
   const [creating, setCreating] = useState(false)
-  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null)
   const content = useRef<HTMLDivElement>(null)
   const firstPath = useRef(pathname)
 
@@ -197,12 +195,9 @@ export function Shell(): ReactElement {
                     {t('app.error')}
                   </Alert>
                 ) : (
-                  <PanelHostContext value={panelHost}>
-                    <Outlet />
-                  </PanelHostContext>
+                  <Outlet />
                 )}
               </ViewRoot>
-              <PanelHost ref={setPanelHost} />
             </Content>
           </Main>
         </Layout>
