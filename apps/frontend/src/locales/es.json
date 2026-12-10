@@ -83,9 +83,7 @@
   "presentation": {
     "title": "Presentación",
     "upload": "Subir",
-    "replace": "Reemplazar",
     "remove": "Quitar la presentación",
-    "none": "Sin presentación: BBB muestra su diapositiva predeterminada.",
     "disabled": "La subida de archivos está desactivada en tu organización."
   },
   "recordings": {

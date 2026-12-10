@@ -83,9 +83,7 @@
   "presentation": {
     "title": "Presentation",
     "upload": "Upload",
-    "replace": "Replace",
     "remove": "Remove the presentation",
-    "none": "No presentation: BBB shows its default slide.",
     "disabled": "Uploads are turned off in your organization."
   },
   "recordings": {

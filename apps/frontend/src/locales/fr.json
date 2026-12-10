@@ -83,9 +83,7 @@
   "presentation": {
     "title": "Présentation",
     "upload": "Importer",
-    "replace": "Remplacer",
     "remove": "Retirer la présentation",
-    "none": "Aucune présentation : BBB affiche sa diapositive par défaut.",
     "disabled": "L'import de fichiers est désactivé dans votre organisation."
   },
   "recordings": {

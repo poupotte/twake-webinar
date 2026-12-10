@@ -159,6 +159,8 @@ async function prepareLecture(
     buffer: SLIDES
   })
   await expect(page.getByTestId('presentation-name')).toHaveText('slides.pdf')
+  // Replaced only once removed
+  await expect(page.getByTestId('presentation-input')).toHaveCount(0)
 
   await closeRoom(page)
   const renamed = `${name} renamed`

@@ -83,9 +83,7 @@
   "presentation": {
     "title": "Bài trình bày",
     "upload": "Tải lên",
-    "replace": "Thay thế",
     "remove": "Gỡ bài trình bày",
-    "none": "Không có bài trình bày: BBB hiển thị trang chiếu mặc định.",
     "disabled": "Tính năng tải lên đã bị tắt trong tổ chức của bạn."
   },
   "recordings": {

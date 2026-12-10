@@ -2,7 +2,6 @@ import { FileTypePdf, Icon, Trash, Upload } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  CircularProgress,
   IconButton,
   List,
   ListItem,
@@ -22,7 +21,7 @@ import {
 } from '@/ui/queries/rooms'
 import { DetailSection } from '@/ui/rooms/DetailSection'
 
-/** The document the meeting opens with, to upload, replace or remove */
+/** The document the meeting opens with, to upload or remove */
 export function RoomPresentation({
   room,
   manage
@@ -36,35 +35,7 @@ export function RoomPresentation({
   const remove = useRemovePresentation(room.friendlyId)
   const allowed = me.data?.limits.presentationUpload !== false
   return (
-    <DetailSection
-      title={t('presentation.title')}
-      action={
-        allowed && (
-          <Button
-            variant="outlined"
-            size="small"
-            component="label"
-            startIcon={<Icon icon={Upload} />}
-            disabled={upload.isPending}
-          >
-            {room.presentation
-              ? t('presentation.replace')
-              : t('presentation.upload')}
-            <input
-              hidden
-              type="file"
-              data-testid="presentation-input"
-              accept=".pdf,.ppt,.pptx,.odp,.png,.jpg,.jpeg"
-              onChange={event => {
-                const file = event.target.files?.[0]
-                if (file) upload.mutate(file)
-                event.target.value = ''
-              }}
-            />
-          </Button>
-        )
-      }
-    >
+    <DetailSection title={t('presentation.title')}>
       {!allowed ? (
         <Typography variant="body2" color="text.secondary">
           {t('presentation.disabled')}
@@ -100,12 +71,27 @@ export function RoomPresentation({
           </ListItem>
         </List>
       ) : (
-        <Typography variant="body2" color="text.secondary">
-          {t('presentation.none')}
-        </Typography>
-      )}
-      {upload.isPending && (
-        <CircularProgress size={20} aria-label={t('app.loading')} />
+        <Button
+          variant="outlined"
+          size="small"
+          component="label"
+          startIcon={<Icon icon={Upload} />}
+          loading={upload.isPending}
+          loadingPosition="start"
+        >
+          {t('presentation.upload')}
+          <input
+            hidden
+            type="file"
+            data-testid="presentation-input"
+            accept=".pdf,.ppt,.pptx,.odp,.png,.jpg,.jpeg"
+            onChange={event => {
+              const file = event.target.files?.[0]
+              if (file) upload.mutate(file)
+              event.target.value = ''
+            }}
+          />
+        </Button>
       )}
       {upload.isError && (
         <Alert severity="error" role="alert" className="u-mt-half">

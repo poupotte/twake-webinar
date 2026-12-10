@@ -123,6 +123,31 @@ describe('RoomsScreen', () => {
     expect(mute).toBeChecked()
   })
 
+  it('offers to upload a presentation until the room has one', async () => {
+    const api = fakeWebinarApi({ rooms: [weekly] })
+    renderRoute(`/rooms/${weekly.friendlyId}`, { api })
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly' })
+    expect(within(dialog).getByText('Upload')).toBeInTheDocument()
+
+    fireEvent.change(within(dialog).getByTestId('presentation-input'), {
+      target: {
+        files: [new File(['%PDF'], 'slides.pdf', { type: 'application/pdf' })]
+      }
+    })
+    expect(
+      await within(dialog).findByTestId('presentation-name')
+    ).toHaveTextContent('slides.pdf')
+    // Replaced only once removed
+    expect(within(dialog).queryByTestId('presentation-input')).toBeNull()
+
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Remove the presentation' })
+    )
+    expect(
+      await within(dialog).findByTestId('presentation-input')
+    ).toBeInTheDocument()
+  })
+
   it('says so when the room does not exist', async () => {
     renderRoute('/rooms/abc-def-ghi-zzz')
     expect(
