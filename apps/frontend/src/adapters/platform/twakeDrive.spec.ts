@@ -1,7 +1,13 @@
 import type { App } from '@linagora/twake-sdk'
 import { describe, expect, it } from 'vitest'
 
-import { findUploadApp, readSavedFile } from '@/adapters/platform/twakeDrive'
+import {
+  findPickApp,
+  findUploadApp,
+  pickerData,
+  readPickedFile,
+  readSavedFile
+} from '@/adapters/platform/twakeDrive'
 
 const app = (slug: string, intents?: unknown): App => ({
   id: slug,
@@ -46,5 +52,64 @@ describe('readSavedFile', () => {
   it('refuses an empty file or no document', () => {
     expect(readSavedFile({ ...document, size: '0' }, 42)).toBe(null)
     expect(readSavedFile(null, 42)).toBe(null)
+  })
+})
+
+describe('findPickApp', () => {
+  it('finds the app that picks files, not the one that only stores them', () => {
+    const apps = [
+      app('store', [{ action: 'UPLOAD', type: ['io.cozy.files'] }]),
+      app('drive', [{ action: 'pick', type: ['io.cozy.files'] }])
+    ]
+    expect(findPickApp(apps)?.slug).toBe('drive')
+  })
+})
+
+describe('pickerData', () => {
+  it('offers one file to take, and no sharing link', () => {
+    expect(
+      pickerData({
+        label: 'Use as presentation',
+        accept: ['application/pdf'],
+        maxFileSize: 10,
+        theme: 'dark'
+      })
+    ).toEqual({
+      multiple: false,
+      sharingLink: null,
+      downloadLink: {
+        label: 'Use as presentation',
+        accept: ['application/pdf'],
+        maxFileSize: 10
+      },
+      theme: { type: 'dark' }
+    })
+  })
+})
+
+describe('readPickedFile', () => {
+  const entry = {
+    id: 'file-id',
+    name: 'slides.pdf',
+    size: 1234,
+    mimeType: 'application/pdf',
+    downloadLink: 'https://alice.example/files/downloads/secret/slides.pdf'
+  }
+
+  it('reads the first entry of the picker', () => {
+    expect(readPickedFile([entry])).toEqual({
+      name: 'slides.pdf',
+      size: 1234,
+      mimeType: 'application/pdf',
+      downloadLink: entry.downloadLink
+    })
+  })
+
+  it('refuses a link that is not https, or none', () => {
+    expect(
+      readPickedFile([{ ...entry, downloadLink: 'http://evil.example/x' }])
+    ).toBe(null)
+    expect(readPickedFile([{ ...entry, downloadLink: undefined }])).toBe(null)
+    expect(readPickedFile([])).toBe(null)
   })
 })

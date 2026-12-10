@@ -84,7 +84,16 @@
     "title": "Bài trình bày",
     "upload": "Tải lên",
     "remove": "Gỡ bài trình bày",
-    "disabled": "Tính năng tải lên đã bị tắt trong tổ chức của bạn."
+    "disabled": "Tính năng tải lên đã bị tắt trong tổ chức của bạn.",
+    "drive": {
+      "open": "Chọn từ Drive",
+      "title": "Twake Drive",
+      "use": "Dùng làm bản trình bày",
+      "loading": "Đang mở Drive…",
+      "error": "Không thể mở Drive.",
+      "retry": "Thử lại",
+      "failed": "Không thể lấy tệp từ Drive."
+    }
   },
   "recordings": {
     "title": "Bản ghi",

@@ -84,7 +84,16 @@
     "title": "Presentazione",
     "upload": "Carica",
     "remove": "Rimuovi la presentazione",
-    "disabled": "Il caricamento di file è disattivato nella tua organizzazione."
+    "disabled": "Il caricamento di file è disattivato nella tua organizzazione.",
+    "drive": {
+      "open": "Scegli da Drive",
+      "title": "Twake Drive",
+      "use": "Usa come presentazione",
+      "loading": "Apertura di Drive…",
+      "error": "Impossibile aprire Drive.",
+      "retry": "Riprova",
+      "failed": "Impossibile recuperare il file da Drive."
+    }
   },
   "recordings": {
     "title": "Registrazioni",

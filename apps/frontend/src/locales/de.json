@@ -84,7 +84,16 @@
     "title": "Präsentation",
     "upload": "Hochladen",
     "remove": "Präsentation entfernen",
-    "disabled": "Uploads sind in Ihrer Organisation deaktiviert."
+    "disabled": "Uploads sind in Ihrer Organisation deaktiviert.",
+    "drive": {
+      "open": "Aus Drive wählen",
+      "title": "Twake Drive",
+      "use": "Als Präsentation verwenden",
+      "loading": "Drive wird geöffnet…",
+      "error": "Drive konnte nicht geöffnet werden.",
+      "retry": "Erneut versuchen",
+      "failed": "Die Datei konnte nicht aus Drive geladen werden."
+    }
   },
   "recordings": {
     "title": "Aufzeichnungen",

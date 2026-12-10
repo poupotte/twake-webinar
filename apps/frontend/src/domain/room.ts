@@ -132,3 +132,16 @@ export function initials(person: {
     .map(part => part[0]?.toUpperCase() ?? '')
     .join('')
 }
+
+/** The files a room may open with: PDF, slides, images */
+export const PRESENTATION_TYPES = [
+  'application/pdf',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.oasis.opendocument.presentation',
+  'image/png',
+  'image/jpeg'
+] as const
+
+/** The backend's default PRESENTATION_MAX_BYTES */
+export const PRESENTATION_MAX_BYTES = 30 * 1024 * 1024

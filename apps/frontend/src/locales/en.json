@@ -84,7 +84,16 @@
     "title": "Presentation",
     "upload": "Upload",
     "remove": "Remove the presentation",
-    "disabled": "Uploads are turned off in your organization."
+    "disabled": "Uploads are turned off in your organization.",
+    "drive": {
+      "open": "Choose from Drive",
+      "title": "Twake Drive",
+      "use": "Use as presentation",
+      "loading": "Opening Drive…",
+      "error": "Drive could not open.",
+      "retry": "Try again",
+      "failed": "The file could not be fetched from Drive."
+    }
   },
   "recordings": {
     "title": "Recordings",
