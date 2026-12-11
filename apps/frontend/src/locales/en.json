@@ -211,5 +211,9 @@
       "optional": "Optional",
       "default_enabled": "Optional, on by default"
     }
+  },
+  "liveRooms": {
+    "label": "Rooms in progress",
+    "inProgress": "%{name} is in progress"
   }
 }

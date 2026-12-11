@@ -1,0 +1,41 @@
+// A banner of one line under the bar, as the notifications of Twake Drive:
+// twake-mui's ProgressionBanner without its progress bar, its padding and its
+// heading-sized text, so that several fit one above the other.
+// Upstream candidate: twake-mui has no plain Banner, only ProgressionBanner.
+import { ProgressionBanner, styled, Typography } from '@linagora/twake-mui'
+import type { ReactElement, ReactNode } from 'react'
+
+const Root = styled(ProgressionBanner)({
+  alignItems: 'center',
+  paddingTop: 0,
+  paddingBottom: 0
+})
+
+export interface LineBannerProps {
+  icon: ReactElement
+  text: ReactNode
+  /** The buttons at the end of the line */
+  actions: ReactNode
+  'data-testid'?: string
+}
+
+export function LineBanner({
+  icon,
+  text,
+  actions,
+  ...props
+}: LineBannerProps): ReactElement {
+  return (
+    <Root
+      {...props}
+      progressBar={false}
+      icon={icon}
+      button={actions}
+      text={
+        <Typography variant="body1" component="span">
+          {text}
+        </Typography>
+      }
+    />
+  )
+}

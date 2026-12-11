@@ -24,6 +24,7 @@ twake-ui component would. The lint enforces both (see
 | `PdfPage` | A page of a PDF drawn with pdf.js, fitted to its box | A canvas drawn by pdf.js, loaded on first use | Presentation thumbnail and viewer | A file viewer able to draw PDFs, shared with Twake Drive |
 | `DocumentThumbnail` | The first page of a document as a 16:9 card that opens it | A `ButtonBase` with a `PdfPage` or an image | Presentation of a room | A file card with thumbnail, as in Twake Drive |
 | `SlideViewer` | A document full screen, one page at a time, with arrows and a counter | A `Modal` with a dark stage and a `PdfPage` | Presentation of a room | Twake Drive's viewer, as a component |
+| `LineBanner` | A banner of one line under the bar, as the notifications of Twake Drive | twake-mui's `ProgressionBanner` without its progress bar, padding and heading text | Rooms in progress, on every view | A plain `Banner` in twake-mui |
 
 ## Problems in twake-mui
 

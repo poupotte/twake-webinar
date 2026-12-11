@@ -61,10 +61,6 @@ function RoomRow({
   const navigate = useNavigate()
   const { start, pending } = useStartRoom()
   const copyLink = useCopyLink()
-  const participants =
-    room.online && room.participants !== null
-      ? t('room.participants', { smart_count: room.participants })
-      : null
   const startLabel = room.online ? t('rooms.join') : t('rooms.start')
   return (
     <DataTableRow
@@ -92,17 +88,7 @@ function RoomRow({
       <DataTableCell>
         <div className="u-flex u-flex-items-center">
           {room.online && (
-            <Chip
-              size="small"
-              color="success"
-              label={t('rooms.online')}
-              className="u-mr-half"
-            />
-          )}
-          {participants && (
-            <Typography variant="body2" color="textSecondary" noWrap>
-              {participants}
-            </Typography>
+            <Chip size="small" color="success" label={t('rooms.online')} />
           )}
           {!room.online &&
             (room.lastSession ? (

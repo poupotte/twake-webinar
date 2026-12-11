@@ -211,5 +211,9 @@
       "optional": "Optional",
       "default_enabled": "Optional, standardmäßig aktiviert"
     }
+  },
+  "liveRooms": {
+    "label": "Laufende Räume",
+    "inProgress": "%{name} läuft gerade"
   }
 }

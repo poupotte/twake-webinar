@@ -211,5 +211,9 @@
       "optional": "Au choix",
       "default_enabled": "Au choix, activé par défaut"
     }
+  },
+  "liveRooms": {
+    "label": "Salles en cours",
+    "inProgress": "%{name} est en cours"
   }
 }

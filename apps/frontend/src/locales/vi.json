@@ -211,5 +211,9 @@
       "optional": "Tùy chọn",
       "default_enabled": "Tùy chọn, mặc định bật"
     }
+  },
+  "liveRooms": {
+    "label": "Phòng đang diễn ra",
+    "inProgress": "%{name} đang diễn ra"
   }
 }

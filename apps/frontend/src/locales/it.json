@@ -211,5 +211,9 @@
       "optional": "Facoltativo",
       "default_enabled": "Facoltativo, attivo per impostazione predefinita"
     }
+  },
+  "liveRooms": {
+    "label": "Sale in corso",
+    "inProgress": "%{name} è in corso"
   }
 }
