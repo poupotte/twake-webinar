@@ -360,7 +360,11 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     )
     expect(uploaded.body).toEqual({ filename: 'slides.pdf' })
     expect((await call<RoomDetails>('GET', path, alice)).body).toMatchObject({
-      presentation: { filename: 'slides.pdf' }
+      presentation: {
+        filename: 'slides.pdf',
+        bytes: pdf.length,
+        uploadedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as string
+      }
     })
     const expires = String(Date.now() + 60_000)
     const file = await app.inject({
@@ -370,6 +374,20 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
     expect(file.statusCode).toBe(200)
     expect(file.headers['content-type']).toBe('application/pdf')
     expect(file.rawPayload.equals(pdf)).toBe(true)
+  })
+
+  it('gives the presentation to those who can see the room', async () => {
+    const own = await app.inject({
+      method: 'GET',
+      url: `${path}/presentation`,
+      headers: { authorization: `Bearer token-${alice.subject}` }
+    })
+    expect(own.statusCode).toBe(200)
+    expect(own.headers['content-type']).toBe('application/pdf')
+    expect(own.headers['x-content-type-options']).toBe('nosniff')
+    expect(own.rawPayload.toString()).toBe('%PDF-1.4 slides')
+    expect((await call('GET', `${path}/presentation`, carol)).status).toBe(404)
+    expect((await call('GET', `${path}/presentation`, null)).status).toBe(401)
   })
 
   it('starts the meeting and lets a guest with the code join', async () => {

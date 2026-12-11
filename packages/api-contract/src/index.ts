@@ -113,7 +113,15 @@ export interface Room {
   presentation: { filename: string } | null
 }
 
+/** The presentation of a room, as its page shows it */
+export interface PresentationFile {
+  filename: string
+  bytes: number
+  uploadedAt: string
+}
+
 export interface RoomDetails extends Room {
+  presentation: PresentationFile | null
   settings: RoomSettings
   members: Person[]
   invites: string[]
