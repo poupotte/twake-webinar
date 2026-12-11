@@ -1,8 +1,19 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { aRoom, fakeWebinarApi } from '@/testing/fakeWebinarApi'
 import { renderRoute } from '@/testing/renderWithProviders'
+
+// pdf.js needs a canvas and a worker, which jsdom has not: each PDF has
+// three pages, which draw nothing.
+vi.mock('@/ds/PdfPage/pdf', () => ({
+  openPdf: () =>
+    Promise.resolve({
+      numPages: 3,
+      loadingTask: { destroy: () => Promise.resolve() },
+      getPage: () => new Promise(() => undefined)
+    })
+}))
 
 const weekly = aRoom({ name: 'Weekly' })
 const shared = aRoom({
@@ -198,12 +209,92 @@ describe('RoomScreen', () => {
     expect(await screen.findByTestId('presentation-name')).toHaveTextContent(
       'slides.pdf'
     )
-    // Replaced only once removed
-    expect(screen.queryByTestId('presentation-input')).toBeNull()
+    // Replaced from its card, no longer uploaded beside it
+    expect(screen.queryByText('Upload')).toBeNull()
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Remove the presentation' })
     )
     expect(await screen.findByTestId('presentation-input')).toBeInTheDocument()
+  })
+
+  it('shows the presentation as a card, and its pages full screen', async () => {
+    const room = aRoom({
+      presentation: {
+        filename: 'slides.pdf',
+        bytes: 2_400_000,
+        uploadedAt: '2020-03-04T10:00:00Z'
+      }
+    })
+    renderRoute(`/rooms/${room.friendlyId}`, {
+      api: fakeWebinarApi({ rooms: [room] })
+    })
+    const thumbnail = await screen.findByRole('button', {
+      name: 'Preview slides.pdf'
+    })
+    expect(await within(thumbnail).findByText('3 pages')).toBeInTheDocument()
+    expect(screen.getByText(/^2\.4 MB · /)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const viewer = await screen.findByRole('dialog', { name: 'slides.pdf' })
+    expect(await within(viewer).findByText('1 / 3')).toBeInTheDocument()
+    // No page before the first one
+    expect(
+      within(viewer).queryByRole('button', { name: 'Previous page' })
+    ).toBeNull()
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Next page' }))
+    expect(within(viewer).getByText('2 / 3')).toBeInTheDocument()
+    fireEvent.keyDown(within(viewer).getByText('2 / 3'), { key: 'End' })
+    expect(within(viewer).getByText('3 / 3')).toBeInTheDocument()
+    expect(
+      within(viewer).getByRole('link', { name: 'Download' })
+    ).toHaveAttribute('download', 'slides.pdf')
+
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
+  it('only offers to download a format the browser cannot show', async () => {
+    const room = aRoom({
+      presentation: {
+        filename: 'deck.pptx',
+        bytes: 80_000,
+        uploadedAt: '2020-03-04T10:00:00Z'
+      }
+    })
+    renderRoute(`/rooms/${room.friendlyId}`, {
+      api: fakeWebinarApi({ rooms: [room] })
+    })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Preview deck.pptx' })
+    )
+    const viewer = await screen.findByRole('dialog', { name: 'deck.pptx' })
+    expect(
+      await within(viewer).findByText(/This format can't be shown here/)
+    ).toBeInTheDocument()
+    expect(
+      within(viewer).getAllByRole('link', { name: 'Download' })[0]
+    ).toHaveAttribute('download', 'deck.pptx')
+  })
+
+  it('replaces the presentation without removing it first', async () => {
+    renderRoute(`/rooms/${weekly.friendlyId}`, {
+      api: fakeWebinarApi({ rooms: [weekly] })
+    })
+    const upload = async (name: string) => {
+      fireEvent.change(await screen.findByTestId('presentation-input'), {
+        target: {
+          files: [new File(['%PDF'], name, { type: 'application/pdf' })]
+        }
+      })
+      await waitFor(() => {
+        expect(screen.getByTestId('presentation-name')).toHaveTextContent(name)
+      })
+    }
+    await upload('first.pdf')
+    expect(screen.getByRole('button', { name: /Replace/ })).toBeInTheDocument()
+    await upload('second.pdf')
   })
 })

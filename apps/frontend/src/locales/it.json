@@ -110,7 +110,18 @@
     "title": "Presentazione",
     "upload": "Carica",
     "remove": "Rimuovi la presentazione",
-    "disabled": "Il caricamento di file è disattivato nella tua organizzazione."
+    "disabled": "Il caricamento di file è disattivato nella tua organizzazione.",
+    "preview": "Anteprima",
+    "download": "Scarica",
+    "noPreview": "Questo formato non può essere mostrato qui. Scaricalo per aprirlo.",
+    "previewOf": "Anteprima di %{name}",
+    "close": "Chiudi",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} pagina |||| %{smart_count} pagine",
+    "details": "%{size} · %{date}",
+    "replace": "Sostituisci"
   },
   "recordings": {
     "title": "Registrazioni",

@@ -110,7 +110,18 @@
     "title": "Bài trình bày",
     "upload": "Tải lên",
     "remove": "Gỡ bài trình bày",
-    "disabled": "Tính năng tải lên đã bị tắt trong tổ chức của bạn."
+    "disabled": "Tính năng tải lên đã bị tắt trong tổ chức của bạn.",
+    "preview": "Xem trước",
+    "download": "Tải xuống",
+    "noPreview": "Không thể hiển thị định dạng này tại đây. Hãy tải xuống để mở.",
+    "previewOf": "Xem trước %{name}",
+    "close": "Đóng",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} trang",
+    "details": "%{size} · %{date}",
+    "replace": "Thay thế"
   },
   "recordings": {
     "title": "Bản ghi",

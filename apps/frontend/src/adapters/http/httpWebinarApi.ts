@@ -216,6 +216,8 @@ export function httpWebinarApi(
       ),
     removePresentation: friendlyId =>
       call('DELETE', route`/rooms/${friendlyId}/presentation`),
+    downloadPresentation: async friendlyId =>
+      (await respond('GET', route`/rooms/${friendlyId}/presentation`)).blob(),
     shareRoom: (friendlyId, emails) =>
       call('POST', route`/rooms/${friendlyId}/members`, {
         emails

@@ -110,7 +110,18 @@
     "title": "Präsentation",
     "upload": "Hochladen",
     "remove": "Präsentation entfernen",
-    "disabled": "Uploads sind in Ihrer Organisation deaktiviert."
+    "disabled": "Uploads sind in Ihrer Organisation deaktiviert.",
+    "preview": "Vorschau",
+    "download": "Herunterladen",
+    "noPreview": "Dieses Format kann hier nicht angezeigt werden. Laden Sie es herunter, um es zu öffnen.",
+    "previewOf": "Vorschau von %{name}",
+    "close": "Schließen",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} Seite |||| %{smart_count} Seiten",
+    "details": "%{size} · %{date}",
+    "replace": "Ersetzen"
   },
   "recordings": {
     "title": "Aufzeichnungen",

@@ -55,7 +55,15 @@ export interface Room {
   presentation: { filename: string } | null
 }
 
+/** The presentation of a room, as its page shows it */
+export interface PresentationFile {
+  filename: string
+  bytes: number
+  uploadedAt: string
+}
+
 export interface RoomDetails extends Room {
+  presentation: PresentationFile | null
   settings: RoomSettings
   members: Person[]
   invites: string[]
@@ -160,4 +168,17 @@ export function sortedRooms<T extends Room>(
         : sign * (Date.parse(roomDate(a)) - Date.parse(roomDate(b))) ||
           byName.compare(a.name, b.name))
   )
+}
+
+/** How the browser can show a presentation as it is, if it can */
+export type PresentationPreview = 'pdf' | 'image'
+
+/**
+ * Only these types are shown in the page: the type comes from the uploader,
+ * and anything else (HTML, SVG) could run in the app's origin.
+ */
+export function presentationPreview(type: string): PresentationPreview | null {
+  if (type === 'application/pdf') return 'pdf'
+  if (type === 'image/png' || type === 'image/jpeg') return 'image'
+  return null
 }

@@ -7,6 +7,11 @@ import { afterEach } from 'vitest'
 // second on a busy machine.
 configure({ reactStrictMode: true, asyncUtilTimeout: 3000 })
 
+// jsdom has no object URLs: each file gets a URL of its own, as in a browser.
+let objectUrls = 0
+URL.createObjectURL = () => `blob:test/${String((objectUrls += 1))}`
+URL.revokeObjectURL = () => undefined
+
 afterEach(() => {
   cleanup()
   localStorage.clear()

@@ -8,6 +8,7 @@ import {
   createRoom,
   editRoom,
   expectInMeeting,
+  expectNoA11yViolations,
   guestPage,
   joinAudio,
   moreAction,
@@ -167,6 +168,15 @@ async function prepareLecture(
   await expect(page.getByTestId('presentation-name')).toHaveText('slides.pdf')
   // Replaced only once removed
   await expect(page.getByTestId('presentation-input')).toHaveCount(0)
+
+  // Its pages, drawn from the file the backend stored
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const viewer = page.getByRole('dialog', { name: 'slides.pdf' })
+  await expect(viewer.getByTestId('slide-viewer-page')).toBeVisible()
+  await expect(viewer.getByText(/^1 \/ \d+$/)).toBeVisible()
+  await expectNoA11yViolations(page)
+  await viewer.getByRole('button', { name: 'Close' }).click()
+  await expect(viewer).toHaveCount(0)
 
   await closeRoom(page)
   const renamed = `${name} renamed`

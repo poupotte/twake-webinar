@@ -28,6 +28,7 @@
     "@tanstack/react-query": "^5.104.1",
     "@twake-webinar/api-contract": "*",
     "cozy-interapp": "0.24.2",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.4.0",

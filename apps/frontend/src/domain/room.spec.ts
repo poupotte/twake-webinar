@@ -7,6 +7,7 @@ import {
   isInScope,
   isSettingOn,
   matchingRooms,
+  presentationPreview,
   ROOM_SETTING_NAMES,
   sharedWith,
   switchedSetting,
@@ -154,5 +155,20 @@ describe('sortedRooms', () => {
         names(sortedRooms([...rooms, live], { by: 'name', direction }, 'en'))[0]
       ).toBe('Live')
     }
+  })
+})
+
+describe('presentationPreview', () => {
+  it('shows only PDFs and images the browser draws safely', () => {
+    expect(presentationPreview('application/pdf')).toBe('pdf')
+    expect(presentationPreview('image/png')).toBe('image')
+    expect(presentationPreview('image/jpeg')).toBe('image')
+    expect(presentationPreview('image/svg+xml')).toBeNull()
+    expect(presentationPreview('text/html')).toBeNull()
+    expect(
+      presentationPreview(
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      )
+    ).toBeNull()
   })
 })

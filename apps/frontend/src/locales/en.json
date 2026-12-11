@@ -110,7 +110,18 @@
     "title": "Presentation",
     "upload": "Upload",
     "remove": "Remove the presentation",
-    "disabled": "Uploads are turned off in your organization."
+    "disabled": "Uploads are turned off in your organization.",
+    "preview": "Preview",
+    "download": "Download",
+    "noPreview": "This format can't be shown here. Download it to open it.",
+    "previewOf": "Preview %{name}",
+    "close": "Close",
+    "previous": "Previous page",
+    "next": "Next page",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} page |||| %{smart_count} pages",
+    "details": "%{size} · %{date}",
+    "replace": "Replace"
   },
   "recordings": {
     "title": "Recordings",

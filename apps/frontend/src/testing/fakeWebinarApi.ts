@@ -155,6 +155,15 @@ function answer<T>(run: () => T): Promise<T> {
   }
 }
 
+/** The type a seeded presentation is served with, from its extension */
+function typeOf(filename: string): string {
+  const extension = filename.split('.').pop()?.toLowerCase()
+  if (extension === 'pdf') return 'application/pdf'
+  if (extension === 'png') return 'image/png'
+  if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg'
+  return 'application/octet-stream'
+}
+
 const contains = (value: string, query: string) =>
   value.toLowerCase().includes(query.trim().toLowerCase())
 
@@ -177,6 +186,8 @@ export function fakeWebinarApi(
     configuration: aConfiguration(),
     ...seed
   }
+  // The files uploaded as presentations, by room
+  const files = new Map<string, Blob>()
   const watchers = new Map<string, Set<(online: boolean) => void>>()
 
   const find = (friendlyId: string): RoomDetails => {
@@ -290,11 +301,28 @@ export function fakeWebinarApi(
       }),
     uploadPresentation: (friendlyId, file) =>
       answer(() => {
-        change(friendlyId, { presentation: { filename: file.name } })
+        change(friendlyId, {
+          presentation: {
+            filename: file.name,
+            bytes: file.size,
+            uploadedAt: new Date().toISOString()
+          }
+        })
+        files.set(friendlyId, file)
       }),
     removePresentation: friendlyId =>
       answer(() => {
         change(friendlyId, { presentation: null })
+        files.delete(friendlyId)
+      }),
+    downloadPresentation: friendlyId =>
+      answer(() => {
+        const { presentation } = find(friendlyId)
+        if (!presentation) throw new ApiError(404, 'not_found')
+        return (
+          files.get(friendlyId) ??
+          new Blob(['%PDF-1.4'], { type: typeOf(presentation.filename) })
+        )
       }),
     shareRoom: (friendlyId, emails) =>
       answer(() => {

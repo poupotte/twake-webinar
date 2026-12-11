@@ -13,6 +13,8 @@ export const keys = {
   roomDetails,
   room: (friendlyId: string | undefined) =>
     [...roomDetails(), friendlyId] as const,
+  presentation: (friendlyId: string, uploadedAt: string) =>
+    [...roomDetails(), friendlyId, 'presentation', uploadedAt] as const,
   publicRoom: (friendlyId: string) => ['public-room', friendlyId] as const,
   recordings,
   myRecordings: (query: string) => [...recordings(), 'mine', query] as const,

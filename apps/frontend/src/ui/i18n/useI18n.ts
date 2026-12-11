@@ -40,3 +40,14 @@ export function formatShortDate(
         : { dateStyle: 'medium' }
   ).format(date)
 }
+
+/** A file size in kB or MB, as file managers show it */
+export function formatFileSize(bytes: number, lang: string): string {
+  const mega = bytes >= 1_000_000
+  return new Intl.NumberFormat(lang, {
+    style: 'unit',
+    unit: mega ? 'megabyte' : 'kilobyte',
+    unitDisplay: 'short',
+    maximumFractionDigits: mega ? 1 : 0
+  }).format(Math.max(bytes / (mega ? 1_000_000 : 1_000), mega ? 0 : 1))
+}

@@ -69,6 +69,8 @@ export interface RoomsApi {
   ) => Promise<void>
   uploadPresentation: (friendlyId: string, file: File) => Promise<void>
   removePresentation: (friendlyId: string) => Promise<void>
+  /** The presentation's file, with the type it was uploaded with */
+  downloadPresentation: (friendlyId: string) => Promise<Blob>
   /** Shares with the people, or invites the addresses nobody signed in with */
   shareRoom: (friendlyId: string, emails: string[]) => Promise<void>
   unshareRoom: (friendlyId: string, userId: string) => Promise<void>

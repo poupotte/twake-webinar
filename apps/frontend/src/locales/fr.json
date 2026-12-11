@@ -110,7 +110,18 @@
     "title": "Présentation",
     "upload": "Importer",
     "remove": "Retirer la présentation",
-    "disabled": "L'import de fichiers est désactivé dans votre organisation."
+    "disabled": "L'import de fichiers est désactivé dans votre organisation.",
+    "preview": "Aperçu",
+    "download": "Télécharger",
+    "noPreview": "Ce format ne peut pas être affiché ici. Téléchargez-le pour l'ouvrir.",
+    "previewOf": "Aperçu de %{name}",
+    "close": "Fermer",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} page |||| %{smart_count} pages",
+    "details": "%{size} · %{date}",
+    "replace": "Remplacer"
   },
   "recordings": {
     "title": "Enregistrements",

@@ -110,7 +110,18 @@
     "title": "Presentación",
     "upload": "Subir",
     "remove": "Quitar la presentación",
-    "disabled": "La subida de archivos está desactivada en tu organización."
+    "disabled": "La subida de archivos está desactivada en tu organización.",
+    "preview": "Vista previa",
+    "download": "Descargar",
+    "noPreview": "Este formato no se puede mostrar aquí. Descárgalo para abrirlo.",
+    "previewOf": "Vista previa de %{name}",
+    "close": "Cerrar",
+    "previous": "Página anterior",
+    "next": "Página siguiente",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} página |||| %{smart_count} páginas",
+    "details": "%{size} · %{date}",
+    "replace": "Reemplazar"
   },
   "recordings": {
     "title": "Grabaciones",
