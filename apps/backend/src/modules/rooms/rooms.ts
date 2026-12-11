@@ -103,6 +103,21 @@ export async function withRoom<T>(
   return result.value
 }
 
+/** The presentation as the room's page shows it, without its bytes */
+async function presentationFile(tx: Tx, roomId: string) {
+  const [row] = await tx
+    .select({
+      filename: roomPresentations.filename,
+      bytes: sql<number>`octet_length(${roomPresentations.data})`.mapWith(
+        Number
+      ),
+      uploadedAt: roomPresentations.uploadedAt
+    })
+    .from(roomPresentations)
+    .where(eq(roomPresentations.roomId, roomId))
+  return row ? { ...row, uploadedAt: row.uploadedAt.toISOString() } : null
+}
+
 export async function presentationName(tx: Tx, roomId: string) {
   const [row] = await tx
     .select({ filename: roomPresentations.filename })
@@ -129,13 +144,15 @@ export async function detailsOf(
 ): Promise<RoomDetails> {
   const relation = relationTo(actorOf(user), roomFacts(room))
   const configuration = await roomConfiguration(tx, room.row.orgId)
+  const presentation = await presentationFile(tx, room.row.id)
   const base = roomOf(
     room.row,
     relation === 'none' ? 'shared' : relation,
-    await presentationName(tx, room.row.id)
+    presentation?.filename ?? null
   )
   return {
     ...base,
+    presentation,
     participants: await participantsOf(deps, room.row),
     settings: effectiveSettings(room.stored, configuration),
     members: await membersOf(tx, room.row.id),
@@ -532,6 +549,39 @@ export function registerRooms(
             }
           })
         return { filename: query.data.filename }
+      }
+    )
+  })
+
+  // The file itself, for those who can see the room to preview it.
+  app.get('/api/rooms/:friendlyId/presentation', async (request, reply) => {
+    const user = await requireUser(resolve, request, reply)
+    if (!user) return reply
+    return withRoom(
+      deps,
+      user,
+      request.params,
+      'view',
+      reply,
+      async (tx, room) => {
+        const [file] = await tx
+          .select({
+            filename: roomPresentations.filename,
+            contentType: roomPresentations.contentType,
+            data: roomPresentations.data
+          })
+          .from(roomPresentations)
+          .where(eq(roomPresentations.roomId, room.row.id))
+        if (!file) return reply.code(404).send({ error: 'not_found' })
+        return reply
+          .header('content-type', file.contentType)
+          .header(
+            'content-disposition',
+            `attachment; filename="${encodeURIComponent(file.filename)}"`
+          )
+          .header('x-content-type-options', 'nosniff')
+          .header('cache-control', 'private, no-store')
+          .send(file.data)
       }
     )
   })
