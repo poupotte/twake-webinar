@@ -38,6 +38,7 @@ import { useMe } from '@/ui/queries/account'
 import { NewRoomDialog } from '@/ui/rooms/NewRoomDialog'
 import { PlatformBar } from '@/ui/shell/PlatformBar'
 import { AppFeedback } from '@/ui/shell/AppFeedback'
+import { LiveRoomsBanner } from '@/ui/shell/LiveRoomsBanner'
 
 const NewRoomContext = createContext<() => void>(() => undefined)
 /** Opens the dialog that creates a room. */
@@ -139,7 +140,14 @@ export function Shell(): ReactElement {
   }
   return (
     <NewRoomContext.Provider value={openNewRoom}>
-      <AppFrame top={<PlatformBar />}>
+      <AppFrame
+        top={
+          <>
+            <PlatformBar />
+            <LiveRoomsBanner />
+          </>
+        }
+      >
         <Layout withTopBar={false}>
           <Sidebar aria-label={t('nav.label')}>
             <DesktopOnly className="u-ph-1 u-pt-1">
