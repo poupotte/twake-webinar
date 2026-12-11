@@ -118,7 +118,18 @@
       "error": "No se pudo abrir Drive.",
       "retry": "Reintentar",
       "failed": "No se pudo obtener el archivo de Drive."
-    }
+    },
+    "preview": "Vista previa",
+    "download": "Descargar",
+    "noPreview": "Este formato no se puede mostrar aquí. Descárgalo para abrirlo.",
+    "previewOf": "Vista previa de %{name}",
+    "close": "Cerrar",
+    "previous": "Página anterior",
+    "next": "Página siguiente",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} página |||| %{smart_count} páginas",
+    "details": "%{size} · %{date}",
+    "replace": "Reemplazar"
   },
   "recordings": {
     "title": "Grabaciones",

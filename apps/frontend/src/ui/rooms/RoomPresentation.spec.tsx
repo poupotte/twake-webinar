@@ -29,7 +29,7 @@ describe('RoomPresentation', () => {
       await screen.findByRole('button', { name: 'Choose from Drive' })
     )
     await waitFor(async () => {
-      expect((await api.room(room.friendlyId)).presentation).toEqual({
+      expect((await api.room(room.friendlyId)).presentation).toMatchObject({
         filename: 'slides.pdf'
       })
     })

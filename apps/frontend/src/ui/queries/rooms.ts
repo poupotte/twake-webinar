@@ -32,6 +32,24 @@ export function useRoom(
   })
 }
 
+/**
+ * The presentation's file. Its upload date is in the key, so that a file
+ * replaced by someone else is read again.
+ */
+export function usePresentationFile(
+  friendlyId: string,
+  uploadedAt: string,
+  enabled: boolean
+): UseQueryResult<Blob> {
+  const api = useWebinarApi()
+  return useQuery({
+    queryKey: keys.presentation(friendlyId, uploadedAt),
+    queryFn: () => api.downloadPresentation(friendlyId),
+    enabled,
+    staleTime: Infinity
+  })
+}
+
 export function usePublicRoom(friendlyId: string): UseQueryResult<PublicRoom> {
   const api = useWebinarApi()
   return useQuery({

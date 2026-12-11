@@ -36,6 +36,9 @@ export const room = z.object({
 }) satisfies z.ZodType<wire.Room>
 
 export const roomDetails = room.extend({
+  presentation: z
+    .object({ filename: z.string(), bytes: z.number(), uploadedAt: z.string() })
+    .nullable(),
   settings: roomSettings,
   members: z.array(person),
   invites: z.array(z.string())

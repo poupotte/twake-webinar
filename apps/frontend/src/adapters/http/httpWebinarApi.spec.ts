@@ -73,6 +73,19 @@ describe('httpWebinarApi', () => {
     expect(request?.headers.get('content-type')).toBe('application/pdf')
   })
 
+  it('downloads the presentation with its type', async () => {
+    const { api, requests } = backend(
+      () =>
+        new Response('%PDF', { headers: { 'content-type': 'application/pdf' } })
+    )
+    const file = await api.downloadPresentation('abc-def-ghi-jkl')
+    expect(requests[0]?.url).toBe(
+      'https://webinar.test/api/rooms/abc-def-ghi-jkl/presentation'
+    )
+    expect(file.type).toBe('application/pdf')
+    expect(await file.text()).toBe('%PDF')
+  })
+
   it('encodes the ids it puts in a path, and refuses "." and ".."', async () => {
     const { api, requests } = backend(() => new Response(null, { status: 204 }))
     await api.removeInvite('abc-def-ghi-jkl', 'bob/../x@example.com')

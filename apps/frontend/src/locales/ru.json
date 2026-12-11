@@ -118,7 +118,18 @@
       "error": "Не удалось открыть Drive.",
       "retry": "Повторить",
       "failed": "Не удалось получить файл из Drive."
-    }
+    },
+    "preview": "Предпросмотр",
+    "download": "Скачать",
+    "noPreview": "Этот формат нельзя показать здесь. Скачайте файл, чтобы открыть его.",
+    "previewOf": "Предпросмотр %{name}",
+    "close": "Закрыть",
+    "previous": "Предыдущая страница",
+    "next": "Следующая страница",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} страница |||| %{smart_count} страницы |||| %{smart_count} страниц",
+    "details": "%{size} · %{date}",
+    "replace": "Заменить"
   },
   "recordings": {
     "title": "Записи",

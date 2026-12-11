@@ -118,7 +118,18 @@
       "error": "Không thể mở Drive.",
       "retry": "Thử lại",
       "failed": "Không thể lấy tệp từ Drive."
-    }
+    },
+    "preview": "Xem trước",
+    "download": "Tải xuống",
+    "noPreview": "Không thể hiển thị định dạng này tại đây. Hãy tải xuống để mở.",
+    "previewOf": "Xem trước %{name}",
+    "close": "Đóng",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} trang",
+    "details": "%{size} · %{date}",
+    "replace": "Thay thế"
   },
   "recordings": {
     "title": "Bản ghi",

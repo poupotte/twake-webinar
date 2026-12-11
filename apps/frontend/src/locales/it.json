@@ -118,7 +118,18 @@
       "error": "Impossibile aprire Drive.",
       "retry": "Riprova",
       "failed": "Impossibile recuperare il file da Drive."
-    }
+    },
+    "preview": "Anteprima",
+    "download": "Scarica",
+    "noPreview": "Questo formato non può essere mostrato qui. Scaricalo per aprirlo.",
+    "previewOf": "Anteprima di %{name}",
+    "close": "Chiudi",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva",
+    "position": "%{page} / %{pages}",
+    "slides": "%{smart_count} pagina |||| %{smart_count} pagine",
+    "details": "%{size} · %{date}",
+    "replace": "Sostituisci"
   },
   "recordings": {
     "title": "Registrazioni",
