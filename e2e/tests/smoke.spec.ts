@@ -58,6 +58,7 @@ test(
     await expect(page.getByRole('link', { name: 'Recordings' })).toBeVisible()
     const name = uniqueName('Standalone')
     await createRoom(page, name)
+    await closeRoom(page)
     await expect(roomRow(page, name)).toBeVisible()
   }
 )
