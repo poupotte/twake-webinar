@@ -25,6 +25,13 @@ describe('LiveRoomsBanner', () => {
     ])
   })
 
+  it('interrupts no screen reader as rooms start and their counts change', async () => {
+    const api = fakeWebinarApi({ rooms: [live] })
+    renderRoute('/', { api })
+    expect(await screen.findByTestId('live-room')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBe(null)
+  })
+
   it('stays above the other views', async () => {
     const api = fakeWebinarApi({ rooms: [sharedLive] })
     renderRoute('/recordings', { api })

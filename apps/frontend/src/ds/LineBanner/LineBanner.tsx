@@ -28,6 +28,9 @@ export function LineBanner({
   return (
     <Root
       {...props}
+      // Not an alert: a banner that changes as the rooms change would
+      // interrupt a screen reader each time
+      role="none"
       progressBar={false}
       icon={icon}
       button={actions}
