@@ -11,6 +11,16 @@ const Root = styled(ProgressionBanner)({
   paddingBottom: 0
 })
 
+/**
+ * Holds the banners. Past a few lines it scrolls, so that on a phone they
+ * leave room to the view under them.
+ */
+export const LineBanners = styled('section')({
+  maxHeight: 'min(12rem, 30vh)',
+  overflowY: 'auto',
+  flexShrink: 0
+})
+
 export interface LineBannerProps {
   icon: ReactElement
   text: ReactNode
