@@ -17,6 +17,9 @@ the first failure, retried on its next pass. Sent rows are kept one day.
 | `com.twake.bbb.recording.ready.v1` | record id | `recording {id, name}`, `room`, `url`, `recipients: [{uuid, email, reason: 'owner'}]` |
 | `com.twake.bbb.room.shared.v1`     | room id   | `room`, `url`, `recipients: [{uuid, email, reason: 'shared'}]`                        |
 
+`recording.ready` goes to the owner of the room, and its `url` opens the
+Recordings tab of the room's page.
+
 `room.shared` goes out when a known member is added, or, for a share made to
 an email, when that person signs in for the first time and the invite turns
 into a share.
