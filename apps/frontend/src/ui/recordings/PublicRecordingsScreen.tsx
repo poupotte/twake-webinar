@@ -70,6 +70,7 @@ export function PublicRecordingsScreen(): ReactElement {
                     recordings={recordings.data}
                     editable={false}
                     allowed={[]}
+                    playbacks="buttons"
                   />
                 )}
               </>

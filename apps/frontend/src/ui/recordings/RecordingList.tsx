@@ -9,7 +9,7 @@ import {
   Trash,
   Videos
 } from '@linagora/twake-icons'
-import { IconButton, Tooltip, Typography } from '@linagora/twake-mui'
+import { Button, IconButton, Tooltip, Typography } from '@linagora/twake-mui'
 import { useState, type ReactElement } from 'react'
 
 import {
@@ -40,6 +40,13 @@ import { ShortDate } from '@/ui/shell/ShortDate'
 
 type Column = 'name' | 'room' | 'date' | 'length' | 'visibility' | 'menu'
 
+/**
+ * Where the playbacks of a row are: icons on hover and in its menu, as the
+ * actions of a Drive list, or always shown as buttons named by what they
+ * play, for the visitors of the public page who come to play them.
+ */
+type Playbacks = 'hover' | 'buttons'
+
 /** What a playback is called, and its icon */
 function usePlayback(): (format: RecordingFormat) => {
   label: string
@@ -61,18 +68,44 @@ const open = (url: string) => {
   window.open(url, '_blank', 'noreferrer')
 }
 
+/** The playbacks of a row as icons, shown on hover */
+function hoverPlaybacks(
+  recording: Recording,
+  playback: ReturnType<typeof usePlayback>
+): ReactElement[] {
+  return recording.formats.map(format => {
+    const { label, icon } = playback(format)
+    return (
+      <Tooltip key={format.type} title={label}>
+        <IconButton
+          size="small"
+          component="a"
+          href={format.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={label}
+        >
+          <Icon icon={icon} />
+        </IconButton>
+      </Tooltip>
+    )
+  })
+}
+
 function RecordingRow({
   recording,
   editable,
   allowed,
   showRoom,
-  drive
+  drive,
+  playbacks
 }: {
   recording: Recording
   editable: boolean
   allowed: readonly Visibility[]
   showRoom: boolean
   drive: SaveToDrive
+  playbacks: Playbacks
 }): ReactElement {
   const t = useT()
   const playback = usePlayback()
@@ -89,12 +122,14 @@ function RecordingRow({
   // The playbacks (also shown on hover: a touch screen finds them here),
   // then Drive, then the recording, its deletion apart at the end
   const sections: RowMenuItem[][] = [
-    recording.formats.map(format => ({
-      ...playback(format),
-      onClick: () => {
-        open(format.url)
-      }
-    })),
+    playbacks === 'hover'
+      ? recording.formats.map(format => ({
+          ...playback(format),
+          onClick: () => {
+            open(format.url)
+          }
+        }))
+      : [],
     canSave
       ? [
           {
@@ -183,24 +218,30 @@ function RecordingRow({
         </DataTableCell>
       )}
       <MenuCell
-        actions={recording.formats.map(format => {
-          const { label, icon } = playback(format)
-          return (
-            <Tooltip key={format.type} title={label}>
-              <IconButton
+        actions={
+          playbacks === 'hover'
+            ? hoverPlaybacks(recording, playback)
+            : undefined
+        }
+      >
+        {playbacks === 'buttons' && (
+          <div className="u-flex u-flex-wrap u-flex-justify-end u-flex-items-center">
+            {recording.formats.map((format, index) => (
+              <Button
+                key={format.type}
+                variant="outlined"
                 size="small"
+                className={index > 0 ? 'u-ml-half' : undefined}
                 component="a"
                 href={format.url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={label}
               >
-                <Icon icon={icon} />
-              </IconButton>
-            </Tooltip>
-          )
-        })}
-      >
+                {playback(format).label}
+              </Button>
+            ))}
+          </div>
+        )}
         {sections.some(section => section.length > 0) && (
           <RowMenu
             label={t('common.moreActions', { name: recording.name })}
@@ -252,7 +293,8 @@ export function RecordingList({
   editable,
   allowed,
   showRoom = false,
-  saveToDrive = false
+  saveToDrive = false,
+  playbacks = 'hover'
 }: {
   recordings: Recording[]
   editable: boolean
@@ -260,6 +302,7 @@ export function RecordingList({
   showRoom?: boolean
   /** Offers "Save to Drive", to the users who may list the recordings */
   saveToDrive?: boolean
+  playbacks?: Playbacks
 }): ReactElement {
   const t = useT()
   const drive = useSaveToDrive(saveToDrive)
@@ -296,8 +339,10 @@ export function RecordingList({
           }
         ]
       : []),
-    // The menu, and the playbacks on hover
-    { id: 'menu', width: '10rem', narrowWidth: '3.5rem' }
+    // The menu, and the playbacks on hover; or the playback buttons
+    playbacks === 'hover'
+      ? { id: 'menu', width: '10rem', narrowWidth: '3.5rem' }
+      : { id: 'menu', width: '22rem', narrowWidth: '11rem' }
   ]
   return (
     <div data-testid="recordings-list">
@@ -310,6 +355,7 @@ export function RecordingList({
             allowed={allowed}
             showRoom={showRoom}
             drive={drive}
+            playbacks={playbacks}
           />
         ))}
       </DataTable>
