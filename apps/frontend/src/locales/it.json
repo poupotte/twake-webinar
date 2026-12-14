@@ -63,7 +63,6 @@
     "back": "Torna a %{list}"
   },
   "settings": {
-    "title": "Impostazioni",
     "record": "Consenti la registrazione della sala",
     "muteOnStart": "Disattiva il microfono dei partecipanti quando entrano",
     "guestPolicy": "Richiedi l'approvazione di un moderatore prima dell'ingresso",

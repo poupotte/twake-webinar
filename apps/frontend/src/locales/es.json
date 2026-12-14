@@ -63,7 +63,6 @@
     "back": "Volver a %{list}"
   },
   "settings": {
-    "title": "Ajustes",
     "record": "Permitir grabar la sala",
     "muteOnStart": "Silenciar a los usuarios al unirse",
     "guestPolicy": "Requerir la aprobación de un moderador para unirse",

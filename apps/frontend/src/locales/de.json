@@ -63,7 +63,6 @@
     "back": "Zurück zu %{list}"
   },
   "settings": {
-    "title": "Einstellungen",
     "record": "Aufzeichnung des Raums erlauben",
     "muteOnStart": "Teilnehmer beim Beitritt stummschalten",
     "guestPolicy": "Vor dem Beitritt Freigabe durch einen Moderator verlangen",
