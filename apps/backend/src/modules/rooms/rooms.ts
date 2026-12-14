@@ -402,7 +402,7 @@ export function registerRooms(
                   friendlyId: room.row.friendlyId,
                   name: room.row.name
                 },
-                url: `${deps.config.APP_URL}/rooms/${room.row.friendlyId}`,
+                url: `${deps.config.APP_URL}/shared/${room.row.friendlyId}`,
                 recipients: [
                   {
                     uuid: member.userId,
