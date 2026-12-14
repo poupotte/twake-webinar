@@ -63,7 +63,6 @@
     "back": "Retour à %{list}"
   },
   "settings": {
-    "title": "Réglages",
     "record": "Autoriser l'enregistrement de la salle",
     "muteOnStart": "Couper le micro des participants à leur arrivée",
     "guestPolicy": "Faire valider l'entrée par un modérateur",

@@ -63,7 +63,6 @@
     "back": "Back to %{list}"
   },
   "settings": {
-    "title": "Settings",
     "record": "Allow room to be recorded",
     "muteOnStart": "Mute users when they join",
     "guestPolicy": "Require moderator approval before joining",

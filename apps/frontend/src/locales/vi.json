@@ -63,7 +63,6 @@
     "back": "Quay lại %{list}"
   },
   "settings": {
-    "title": "Cài đặt",
     "record": "Cho phép ghi lại phòng",
     "muteOnStart": "Tắt tiếng người dùng khi họ tham gia",
     "guestPolicy": "Yêu cầu người điều hành duyệt trước khi tham gia",
