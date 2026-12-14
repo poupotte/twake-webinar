@@ -83,7 +83,7 @@ export async function onFirstSeen(
         subject: room.id,
         data: {
           room: { id: room.id, friendlyId: room.friendlyId, name: room.name },
-          url: `${appUrl}/rooms/${room.friendlyId}`,
+          url: `${appUrl}/shared/${room.friendlyId}`,
           recipients: [
             { uuid: identity.userId, email: identity.email, reason: 'shared' }
           ]

@@ -339,6 +339,17 @@ describe.skipIf(!url)('the routes against PostgreSQL', () => {
       'com.twake.bbb.room.shared.v1',
       'com.twake.bbb.room.shared.v1'
     ])
+    // Both open the room where a member sees it
+    expect(
+      await asSystemRaw(
+        tx => tx<{ url: string }[]>`
+          select event->'data'->>'url' as url from outbox
+          where event->>'subject' = ${room.id} order by id`
+      )
+    ).toEqual([
+      { url: `https://bbb-app.test/shared/${room.friendlyId}` },
+      { url: `https://bbb-app.test/shared/${room.friendlyId}` }
+    ])
 
     const found = await call<{ people: { email: string }[] }>(
       'GET',

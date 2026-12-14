@@ -22,7 +22,7 @@ Recordings tab of the room's page.
 
 `room.shared` goes out when a known member is added, or, for a share made to
 an email, when that person signs in for the first time and the invite turns
-into a share.
+into a share. Its `url` opens the room among those shared with the member.
 
 ## Consumed
 
