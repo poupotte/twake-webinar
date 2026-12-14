@@ -83,8 +83,10 @@ login: they try a silent sign-in and fall back to a guest form.
 
 The screens follow the other Twake apps rather than Greenlight: the twake-mui
 `Layout` with a `Sidebar` (a bottom navigation on mobile), "New room" at the
-top of it (a floating button on mobile), the rooms as a list whose rows have
-a menu (edit in a modal, recordings, share, rename, delete), and the administration
+top of it (a floating button on mobile), the rooms and recordings as tables
+sorted from their headers, as in Twake Drive, whose rows show their main
+actions on hover and keep all of them in a menu, a room on its own page
+(`/rooms/:id`: its presentation, then its settings), and the administration
 sections under its sidebar entry. Screens use twake-mui components and
 twake-css classes only; what twake-mui lacks lives in `src/ds/`, listed in
 [twake-mui gaps](twake-mui-gaps.md).
