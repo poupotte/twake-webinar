@@ -5,11 +5,16 @@
 import { ProgressionBanner, styled, Typography } from '@linagora/twake-mui'
 import type { ReactElement, ReactNode } from 'react'
 
-const Root = styled(ProgressionBanner)({
+const Root = styled(ProgressionBanner)(({ theme }) => ({
   alignItems: 'center',
   paddingTop: 0,
-  paddingBottom: 0
-})
+  paddingBottom: 0,
+  // The primary text buttons stay under 4.5:1 on the grey of the banner,
+  // its dark shade too: the buttons take the colour of its text
+  '& .MuiAlert-action .MuiButton-root': {
+    color: theme.vars.palette.text.primary
+  }
+}))
 
 /**
  * Holds the banners. Past a few lines it scrolls, so that on a phone they
