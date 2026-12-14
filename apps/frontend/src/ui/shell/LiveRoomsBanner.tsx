@@ -3,7 +3,7 @@ import { Button } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
 
 import type { Room } from '@/domain/room'
-import { LineBanner } from '@/ds/LineBanner/LineBanner'
+import { LineBanner, LineBanners } from '@/ds/LineBanner/LineBanner'
 import { useT } from '@/ui/i18n/useI18n'
 import { useRooms } from '@/ui/queries/rooms'
 import { useCopyLink } from '@/ui/rooms/roomLink'
@@ -62,10 +62,10 @@ export function LiveRoomsBanner(): ReactElement | null {
   const live = (rooms.data ?? []).filter(room => room.online)
   if (live.length === 0) return null
   return (
-    <section aria-label={t('liveRooms.label')}>
+    <LineBanners aria-label={t('liveRooms.label')}>
       {live.map(room => (
         <LiveRoom key={room.id} room={room} />
       ))}
-    </section>
+    </LineBanners>
   )
 }

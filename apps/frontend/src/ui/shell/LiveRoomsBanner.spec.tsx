@@ -30,6 +30,9 @@ describe('LiveRoomsBanner', () => {
     renderRoute('/', { api })
     expect(await screen.findByTestId('live-room')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBe(null)
+    expect(screen.getByRole('region', { name: 'Rooms in progress' })).toBe(
+      screen.getByTestId('live-room').parentElement
+    )
   })
 
   it('stays above the other views', async () => {
