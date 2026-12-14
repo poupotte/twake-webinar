@@ -85,6 +85,34 @@ describe('RecordingList', () => {
     ])
   })
 
+  it('shows its playbacks as named buttons to the visitors of the public page', async () => {
+    const recording = aRecording({
+      name: 'Weekly',
+      formats: [
+        { type: 'presentation', url: 'https://bbb.test/presentation' },
+        { type: 'video', url: 'https://bbb.test/video' }
+      ]
+    })
+    renderWithProviders(
+      <RecordingList
+        recordings={[recording]}
+        editable={false}
+        allowed={[]}
+        playbacks="buttons"
+      />
+    )
+    expect(
+      await screen.findByRole('link', { name: 'View the presentation' })
+    ).toHaveAttribute('href', 'https://bbb.test/presentation')
+    expect(
+      screen.getByRole('link', { name: 'Watch the video' })
+    ).toHaveAttribute('href', 'https://bbb.test/video')
+    // Nothing else to do with the recording: no menu
+    expect(
+      screen.queryByRole('button', { name: 'More actions for Weekly' })
+    ).toBe(null)
+  })
+
   it('offers no Drive off the Workplace', async () => {
     const recording = aRecording({ name: 'Weekly' })
     renderWithProviders(
